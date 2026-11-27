@@ -60,6 +60,7 @@ when you need the corresponding feature:
 | Media upload | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (Cloudflare dashboard) |
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` — see [google-oauth-setup.md](./google-oauth-setup.md) |
 | Activation emails | `MAIL_DRIVER=console` writes the link to the Wrangler stdout — no SMTP needed |
+| Online payments (sandbox) | `PAYMENTS_PROVIDERS`, `PAYMENTS_KEY_MODE` and the two `PAYMENTS_MERCADOPAGO_*` secrets — see [operations/payments.md](./operations/payments.md#local-recipe-with-the-sandbox). Off (`none`) by default |
 | Staging / production targets | `pnpm --filter api exec wrangler login` |
 
 ---
@@ -362,6 +363,39 @@ deletes every *preview* deployment of that Pages branch (listed with
 run it from the candidate branch with `label` (one label or `all`) and an
 optional `candidate`; each leg runs the same CLI and writes both URLs and the
 bookmark to the job summary (`--summary-file "$GITHUB_STEP_SUMMARY"`).
+
+### Payments (RFC 0026)
+
+Online payments are **off by default**: every environment is `PAYMENTS_PROVIDERS = none`
+except **budo staging**, which binds Mercado Pago on sandbox credentials
+(`mercadopago:pix+card`). With `none` there is no *Pay* button, the checkout routes and the
+webhook answer `404`, and the hourly reconcile run records nothing — a fresh clone needs no
+payment credential.
+
+Everything an operator does with payments is in the runbook,
+[`docs/operations/payments.md`](./operations/payments.md): enabling, retiring and rolling back
+a provider, rotating secrets, the exceptions tab, refunds, disputes, the reconcile run, the
+staging walk and the production go-live checklist. The four facts worth knowing before opening
+it:
+
+- **Two vars, two secrets.** `PAYMENTS_PROVIDERS` and `PAYMENTS_KEY_MODE` live in
+  `apps/api/wrangler.jsonc` → `env.<label>[-staging].vars`; each bound provider needs
+  `PAYMENTS_<PROVIDER>_SECRET_KEY` and `PAYMENTS_<PROVIDER>_WEBHOOK_SECRET` on the Worker, set
+  with `bash scripts/create-secrets.sh <NAME> --env <label>[-staging]` (the value is typed at a
+  hidden prompt). **Secrets first, list second:** a deployed list whose secrets are missing
+  makes every payment route answer `500 PAYMENTS_CONFIG_INVALID`.
+- **`make infra-check-<staging|production> LABEL=<label>` before a deploy.** It lists the
+  secrets a committed list needs. The deploy CLI's preflight does not know about the provider
+  list and will not stop the deploy.
+- **`PAYMENTS_KEY_MODE` (`test` | `live`) is a declaration.** Nothing can tell a sandbox key
+  from a live one — a Mercado Pago test user's credentials look exactly like production ones.
+  Putting the right key in the right environment is the operator's check, in the runbook.
+- **Previews run with payments off.** The preview vars carry no provider list, and the deploy
+  CLI cannot ship the provider secrets to a preview yet (`AQ_PREVIEW_PAYMENTS_*` is ignored) —
+  see the runbook's *Previews* section.
+
+Locally, migration `0033` was edited in place before it reached `main`: run
+`make db-reset-local` once on a replica created from an earlier build of this milestone.
 
 ### Bringing up a new tenant
 
@@ -853,4 +887,6 @@ rather than fixed, so they do not block you unexpectedly.
 - [`CONTRIBUTING.md`](../CONTRIBUTING.md) — branch strategy, commit style, PR flow
 - [`CLAUDE.md`](../CLAUDE.md) — architecture, conventions, CORS policy
 - [`docs/google-oauth-setup.md`](./google-oauth-setup.md) — Google sign-in setup
+- [`docs/operations/payments.md`](./operations/payments.md) — payments runbook (providers, secrets, refunds, reconcile, go-live)
+- [`docs/operations/backup-restore.md`](./operations/backup-restore.md) — backup and restore runbook
 - `make help` — the authoritative command list
