@@ -61,8 +61,10 @@ GOOGLE_REDIRECT_URI=http://localhost:8787/auth/google/callback
 # method offered by two providers or one the provider cannot settle, a provider
 # with no adapter or with either secret missing) makes the payment routes
 # answer 500 PAYMENTS_CONFIG_INVALID — never a silent `none`.
-# PAYMENTS_KEY_MODE is `test` (the default) or `live` and must match the mode
-# every bound provider's secret key declares by its prefix.
+# PAYMENTS_KEY_MODE is `test` (the default) or `live`: a declaration of which
+# kind of credentials you installed, verified against nothing (a Mercado Pago
+# test user's keys look exactly like live ones). Any other value is invalid.
+# Local recipe with the sandbox: docs/operations/payments.md.
 # PAYMENTS_PROVIDERS=none
 # PAYMENTS_KEY_MODE=test
 # Each bound provider needs both secrets (sandbox values locally):

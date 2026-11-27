@@ -665,13 +665,25 @@ test('committedEnvVars reads the Worker vars and the previews vars of one env bl
   }
 });
 
-test('every committed label is on none: its check plan names no payment secret and no reminder', () => {
+// Budo staging is the one environment with a bound provider (M30 Task 16):
+// Mercado Pago on sandbox credentials. Everything else stays dark.
+const BOUND_ENVIRONMENTS = { 'budo/staging': 'mercadopago:pix+card' };
+
+test('every committed label is on none except budo staging: only that check plan names payment secrets and a reminder', () => {
   for (const label of ['arenaquest', 'spaziord', 'budo']) {
     const profile = parseJsonc(readFileSync(join(HERE, '..', '..', 'config', 'labels', `${label}.jsonc`), 'utf8'));
     for (const env of ['staging', 'production']) {
       const vars = committedEnvVars(label, env);
-      assert.equal(vars.worker?.PAYMENTS_PROVIDERS, 'none', `${label}/${env}`);
       const plan = buildCheckPlan(profile, env, realSchema, vars);
+      const bound = BOUND_ENVIRONMENTS[`${label}/${env}`];
+      if (bound) {
+        assert.equal(vars.worker?.PAYMENTS_PROVIDERS, bound, `${label}/${env}`);
+        assert.deepEqual(paymentNames(plan.secrets.worker), MP_SECRETS, `${label}/${env}`);
+        assert.deepEqual(paymentNames(plan.secrets.preview), [], `${label}/${env}`);
+        assert.deepEqual(plan.reminders.map((r) => r.key), ['payments-webhook-mercadopago'], `${label}/${env}`);
+        continue;
+      }
+      assert.equal(vars.worker?.PAYMENTS_PROVIDERS, 'none', `${label}/${env}`);
       assert.deepEqual(paymentNames([...plan.secrets.worker, ...plan.secrets.preview]), [], `${label}/${env}`);
       assert.deepEqual(plan.reminders, [], `${label}/${env}`);
       assert.ok(!Object.keys(plan.fixes).some((k) => k.includes('PAYMENTS_')), `${label}/${env}`);

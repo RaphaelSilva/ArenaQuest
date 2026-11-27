@@ -150,8 +150,13 @@
 				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
 				// `provider:method+method` entries; a list that breaks a rule is
 				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
-				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
-				"PAYMENTS_PROVIDERS": "none",
+				// Budo staging is the one environment with a bound provider: Mercado Pago
+				// on SANDBOX (test user) credentials. Both secrets must be on the Worker
+				// BEFORE this list is deployed — PAYMENTS_MERCADOPAGO_SECRET_KEY and
+				// PAYMENTS_MERCADOPAGO_WEBHOOK_SECRET (docs/operations/payments.md).
+				// PAYMENTS_KEY_MODE (`test` | `live`) is a declaration of which kind of
+				// credentials the operator installed here. Nothing verifies it against a key.
+				"PAYMENTS_PROVIDERS": "mercadopago:pix+card",
 				"PAYMENTS_KEY_MODE": "test"
 			},
 			"observability": {

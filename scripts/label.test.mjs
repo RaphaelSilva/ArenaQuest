@@ -723,7 +723,7 @@ test('scaffoldWranglerText carries a committed provider list over a regeneration
   assert.equal(scaffoldWranglerText(bound, 'acme', p), scaffoldWranglerText(scaffoldWranglerText(bound, 'acme', p), 'acme', p));
 });
 
-test('regenerating a committed label leaves its payment vars as committed (every label stays dark)', () => {
+test('regenerating a committed label leaves its payment vars as committed (every label stays dark except budo staging)', () => {
   const text = readFileSync(join(ROOT, 'apps', 'api', 'wrangler.jsonc'), 'utf8');
   const committed = parseJsonc(text).env;
   for (const label of ['arenaquest', 'spaziord', 'budo']) {
@@ -733,7 +733,9 @@ test('regenerating a committed label leaves its payment vars as committed (every
       for (const key of ['PAYMENTS_PROVIDERS', 'PAYMENTS_KEY_MODE']) {
         assert.equal(regenerated[name].vars[key], committed[name].vars[key], `${name}.${key}`);
       }
-      assert.equal(committed[name].vars.PAYMENTS_PROVIDERS, 'none', `${name} must stay dark`);
+      // Budo staging is the one environment with a bound provider (M30 Task 16).
+      const expected = name === 'budo-staging' ? 'mercadopago:pix+card' : 'none';
+      assert.equal(committed[name].vars.PAYMENTS_PROVIDERS, expected, `${name} must stay ${expected === 'none' ? 'dark' : 'on the sandbox list'}`);
       assert.equal(committed[name].vars.PAYMENTS_KEY_MODE, mode, name);
     }
   }
