@@ -140,7 +140,7 @@
 				"MAIL_FROM": "Budo Staging <noreply@budo.app>",
 				"WEB_BASE_URL": "https://budo-web-staging.pages.dev",
 				// "GOOGLE_CLIENT_ID": it was setted manually in Cloudflare dashboard, because we don't want to expose it in the repo.
-				"GOOGLE_REDIRECT_URI": "https://api-budo-staging.spaziord.com.br/auth/google/callback",
+				"GOOGLE_REDIRECT_URI": "https://api-staging.taibudo.com/auth/google/callback",
 				// Student submissions (RFC 0020 section 3). Absent = default; present but
 				// invalid = 500 SUBMISSION_CONFIG_INVALID. Tune per label and environment.
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
@@ -194,7 +194,7 @@
 					"MAIL_DRIVER": "console",
 					"MAIL_FROM": "Budo Staging <noreply@budo.app>",
 					"WEB_BASE_URL": "https://budo-web-staging.pages.dev",
-					"GOOGLE_REDIRECT_URI": "https://api-budo-staging.spaziord.com.br/auth/google/callback",
+					"GOOGLE_REDIRECT_URI": "https://api-staging.taibudo.com/auth/google/callback",
 					"APP_PREVIEW": "1"
 				},
 				"observability": {
