@@ -63,8 +63,8 @@ means it never arrives, and the mission step it would have satisfied stays open.
 - **Any change to staff uploading for themselves.** It works today and stays as it is.
 - **Staff as mission participants.** `auto` enrollment still skips `admin` and
   `content_creator` (RFC 0022); a staff member's own upload earns nothing new.
-- **`tutor` uploading for students.** A tutor remains a student here (RFC 0020 §7). See Open
-  Questions.
+- **`tutor` uploading for students.** A tutor remains a student here (RFC 0020 §7); decided,
+  see Resolved Decisions.
 - **Uploader rights after the upload.** Once `ready`, the uploader has no more power over the
   row than any other staff member — no edit, no move, no delete.
 - **Bulk upload** (one file per student for a whole class in one action).
@@ -302,12 +302,18 @@ Ships alone: the API accepts proxy uploads, and no client sends `onBehalfOf` yet
 
 ## Open Questions
 
-1. **Does `tutor` get proxy upload?** If the "professor" holding the phone is a `tutor`, this
-   RFC does not serve them. Adding it means the first power a tutor has over other students,
-   and a scope rule (their groups only). *Owner: product.*
-2. **Should staff be valid targets?** As written the picker lists non-staff only, while the API
+1. **Should staff be valid targets?** As written the picker lists non-staff only, while the API
    would accept any user who can read the topic. Tighten the API to match, or leave it open?
-3. **Is 120 proxy presigns per hour the right ceiling** for the largest class a label runs?
+   *Owner: product.*
+2. **Is 120 proxy presigns per hour the right ceiling?** One presign is spent per file started,
+   including cancelled and failed attempts, per staff member; past the ceiling that person is
+   locked out of proxy uploads for an hour. The number to compare against is the largest class
+   one instructor uploads for in a single sitting × files per student. *Owner: product.*
+
+## Resolved Decisions
+
+- **2026-12-03 — `tutor` does not get proxy upload** (raphaelsilva). Only `admin` and
+  `content_creator` may upload for a student; a tutor remains a student here, as in RFC 0020 §7.
 
 ## References
 
