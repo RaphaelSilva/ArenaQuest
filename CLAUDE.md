@@ -421,3 +421,10 @@ Next.js 15 + React 19 frontend deployed to Cloudflare Pages via `@cloudflare/nex
   - Client Components: use the `useDict()` hook from `@web/context/dict-context`.
   - Dictionaries: `dict-en.ts` and `dict-pt.ts` must maintain identical keys.
   - Build: set `NEXT_PUBLIC_LANGUAGE=en` to build/run in English; defaults to `pt`. No runtime switcher UI is implemented.
+
+## Deferred product decisions
+
+Decisions the product owner parked on purpose. Raise them when the related area is next touched; do not resolve them silently.
+
+- **Topic page header content** (deferred 2026-12-03, RFC 0028) — the stat tiles, the progress bar that is always 0 % on a leaf topic and the badges strip repeated on every topic page were left unchanged by RFC 0028. What to keep, move or remove is to be discussed in a separate RFC.
+- **Video thumbnails in the topic playlist** (deferred 2026-12-03, RFC 0028) — the playlist ships with numbered tiles. Real first frames are recognised as important but were kept out of that deliverable; RFC 0028 *Alternatives §7* holds the design notes (capture at upload, a second stored object per video, its cleanup).
