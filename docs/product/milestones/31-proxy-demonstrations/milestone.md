@@ -3,7 +3,7 @@
 **Status:** 📝 Draft
 **Scope:** `packages/shared` (`uploadedBy` on the submission record and entity, the topic-to-users read on the enrollment port), `apps/api` (one additive migration, proxy presign, uploader finalize and cancel, the proxy rate limiter, the mission hook keyed on the author, the candidates route), `apps/web` (the *Upload for* field and student picker in the existing upload form, the *Uploaded by* line), `docs` (`CLAUDE.md`, RFC 0020 amendment note). Derived from [RFC 0027](../../RFCs/0027-proxy-demonstrations-staff-upload-a-submission-on-behalf-of-.md).
 
-> **Hard scope guardrail — read before opening any task.** This milestone may touch **only**: one new migration `apps/api/migrations/00NN_add_submission_uploaded_by.sql` (the next free number when its task opens — `0033` today, later if M29 or M30 land first — holding a single `ALTER TABLE topic_submissions ADD COLUMN uploaded_by`); in `packages/shared`: `ports/i-submission-repository.ts` (`uploadedBy` / `uploadedByName` on the record, `uploadedBy` on `CreatePendingSubmission`), `ports/i-enrollment-repository.ts` (**one added read**, `listUsersWithTopicAccess`) and `types/entities.ts` (`Entities.Engagement.Submission.uploadedBy`); on the API: `src/adapters/db/d1-submission-repository.ts`, `src/adapters/db/d1-enrollment-repository.ts` (the added read only), `src/controllers/submissions.controller.ts`, `src/routes/submissions.router.ts`, `src/container.ts` (the second limiter), `src/openapi/components/entities.ts`, `apps/api/openapi.json`, and the matching specs under `apps/api/test/**`; on the web: `src/lib/submissions-api.ts`, the regenerated `src/lib/api-types.gen.ts`, `src/components/catalog/submissions/{UploadForm,MineTab,SubmissionCard,StaffSubmissionCard}.tsx`, new `src/components/catalog/submissions/StudentPicker.tsx`, their tests, and `src/i18n/dict-{en,pt}.ts`; on docs: `CLAUDE.md` (the submissions paragraph), an amendment note in `docs/product/RFCs/0020-student-submissions.md`, the RFC 0027 status line with its `docs/product/RFCs/README.md` row (closeout only), and this milestone folder. **Deliberately unchanged:** a staff upload with no `onBehalfOf` (its existing tests pass unmodified), the quota SQL in `createPending` beyond the extra column, every mission rule, evidence query and reward key, `routes/admin/**`, the pending-row sweep, the demo seed. It is **not** an opportunity to: change how staff upload for themselves; enrol staff in missions or make them earn rewards; give `tutor` proxy upload or any power over other students; give the uploader any right over a `ready` row (edit, move, share, delete, an undo window); add bulk upload; notify the student; add an accept step before the file becomes the student's; add a separate recordings table; expose e-mail addresses in the picker; or open `/v1/admin/users/*` to content creators. If a refactor opportunity is spotted outside this scope, file a separate task — do not bundle it.
+> **Hard scope guardrail — read before opening any task.** This milestone may touch **only**: one new migration `apps/api/migrations/00NN_add_submission_uploaded_by.sql` (the next free number when its task opens — `0033` today, later if M29 or M30 land first — holding a single `ALTER TABLE topic_submissions ADD COLUMN uploaded_by`); in `packages/shared`: `ports/i-submission-repository.ts` (`uploadedBy` / `uploadedByName` on the record, `uploadedBy` on `CreatePendingSubmission`), `ports/i-enrollment-repository.ts` (**one added read**, `listUsersWithTopicAccess`) and `types/entities.ts` (`Entities.Engagement.Submission.uploadedBy`); on the API: `src/adapters/db/d1-submission-repository.ts`, `src/adapters/db/d1-enrollment-repository.ts` (the added read only), `src/controllers/submissions.controller.ts`, `src/routes/submissions.router.ts`, `src/container.ts` (the second limiter), `src/openapi/components/entities.ts`, `apps/api/openapi.json`, and the matching specs under `apps/api/test/**`; on the web: `src/lib/submissions-api.ts`, the regenerated `src/lib/api-types.gen.ts`, `src/components/catalog/submissions/{UploadForm,MineTab,SubmissionCard,StaffSubmissionCard}.tsx`, new `src/components/catalog/submissions/StudentPicker.tsx`, `src/components/catalog/submissions/submission-errors.ts`, their tests, and `src/i18n/dict-{en,pt}.ts`; on docs: `CLAUDE.md` (the submissions paragraph), an amendment note in `docs/product/RFCs/0020-student-submissions.md`, `docs/ReleaseNotes.md`, the RFC 0027 status line with its `docs/product/RFCs/README.md` row (closeout only), and this milestone folder. **Deliberately unchanged:** a staff upload with no `onBehalfOf` (its existing tests pass unmodified), the quota SQL in `createPending` beyond the extra column, every mission rule, evidence query and reward key, `routes/admin/**`, the pending-row sweep, the demo seed. It is **not** an opportunity to: change how staff upload for themselves; enrol staff in missions or make them earn rewards; give `tutor` proxy upload or any power over other students; give the uploader any right over a `ready` row (edit, move, share, delete, an undo window); add bulk upload; notify the student; add an accept step before the file becomes the student's; add a separate recordings table; expose e-mail addresses in the picker; or open `/v1/admin/users/*` to content creators. If a refactor opportunity is spotted outside this scope, file a separate task — do not bundle it.
 
 ---
 
@@ -79,25 +79,24 @@ Out of scope (explicit, from RFC 0027 Non-Goals):
 
 ## 5. Task Breakdown
 
-The execution plan. Each row is a `.task.md` file authored separately with
-`task-writer` — split backend and frontend into distinct tasks (frontend gets
-the `--frontend` suffix and depends on its backend task). Fill the table once
-the task files exist; keep the dependency graph and recommended order in sync.
-
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | [<title>](./01-<slug>.task.md) | 0 | Backend | ☐ Open |
+| 01 | [Uploaded-by column, ports and repository](./01-uploaded-by-schema-and-repository.task.md) | 1 | Backend | ☐ Open |
+| 02 | [Proxy presign, uploader finalize and author-keyed mission hook](./02-proxy-presign-and-uploader-rights.task.md) | 1 | Backend | ☐ Open |
+| 03 | [Upload candidates route](./03-upload-candidates-route.task.md) | 1 | Backend | ☐ Open |
+| 04 | [Upload for someone else on the Demonstrations page](./04-upload-for-field-and-picker.task.md) | 2 | Frontend | ☐ Open |
+| 05 | [Documentation and closeout](./05-docs-and-closeout.task.md) | 3 | Backend | ☐ Open |
 
 Dependency graph:
 
 ```
-01 (independent)
-      │
-      ▼
-02 ──► 03
+01 ──► 02 ──┐
+            ├──► 04 ──► 05
+03 ─────────┘
 ```
 
-**Recommended execution order:** `01` → `02` → `03`.
+**Recommended execution order:** `01` → `02` → `03` → `04` → `05`. `03` is independent of
+`01` and `02` and may run in parallel with them.
 
 Each task is intended to land as an independent PR with `make lint`,
 `make test-api`, and `make test-web` passing.
