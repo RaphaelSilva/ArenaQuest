@@ -33,6 +33,7 @@ it lives in the linked milestone, and is summarised in
 | [0023](./0023-media-acknowledgment-read-and-watched-marks-as-mission-evide.md) | Media acknowledgment — read and watched marks as mission evidence | 📝 Draft | — | 2026-10-11 |
 | [0025](./0025-ai-admin-assistant.md) | AI Admin Assistant: Content Authoring, Operational Queries and Backups | In Progress | [M28](../milestones/28-ai-admin-assistant/milestone.md) | 2026-10-02 |
 | [0026](./0026-payment-gateway-hosted-checkout-collection-for-invoices-and-.md) | Payment gateway: hosted checkout collection for invoices and event charges | ✅ Approved | [M30](../milestones/30-payment-gateway/milestone.md) | 2026-11-16 |
+| [0027](./0027-proxy-demonstrations-staff-upload-a-submission-on-behalf-of-.md) | Proxy demonstrations: staff upload a submission on behalf of a student | 📝 Draft | — | 2026-12-03 |
 
 Milestones 1–7 predate this process and derive directly from
 [`../specification.md`](../specification.md).
