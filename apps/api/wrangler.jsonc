@@ -110,6 +110,14 @@
 		// >>> label:budo (generated) >>>
 		"budo-staging": {
 			"name": "api-budo-staging",
+			// The API's own host on the tenant's zone, attached by
+			// `make set-new-label LABEL=budo WITH_DOMAIN=1 ONLY=domain`.
+			"routes": [
+				{
+					"pattern": "api-staging.taibudo.com",
+					"custom_domain": true
+				}
+			],
 			"d1_databases": [
 				{
 					"binding": "DB",
