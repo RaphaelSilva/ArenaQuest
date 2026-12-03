@@ -7,11 +7,11 @@
 
 ## Summary
 
-Give the catalog topic page its new skeleton. A shared layout for `/catalog/{id}` renders the breadcrumb, **today's header unchanged** (title, stat tiles, progress bar, badges), a tab bar, the active tab, and — as a separate sibling block below the tab block — the discussion. The tabs are nested routes: *Aula* at `/catalog/{id}`, *Notas* at `/catalog/{id}/notes`, *Subtópicos* at `/catalog/{id}/subtopics`, and a *Demonstrações* entry that links to the existing `/catalog/{id}/submissions` address (re-homed by Task 02). The topic, its trail and the progress map are loaded once by the layout and shared through a context, so switching tabs refetches nothing. In this task *Aula* still shows the existing text and media components; the playlist arrives in Task 03. The demonstrations button is removed from the page and its count moves to the tab label.
+Give the catalog topic page its new skeleton. A shared layout for `/catalog/{id}` renders the breadcrumb, **today's header unchanged** (title, stat tiles, progress bar, badges), a tab bar, the active tab, and — as a separate sibling block below the tab block — the discussion. The tabs are nested routes: *Aula* at `/catalog/{id}`, *Notas* at `/catalog/{id}/notes`, *Subtópicos* at `/catalog/{id}/subtopics`, and a *Demonstrações* entry that links to the existing `/catalog/{id}/submissions` address (re-homed by Task 02). The topic, its trail and the progress map are loaded once by the layout and shared through a context, so switching tabs refetches nothing. In this task *Aula* still shows the existing text and media components; the playlist arrives in Task 03. The demonstrations button is removed from the page; the tab replaces it. Tab labels are plain words with no counters.
 
 ## Dependencies
 
-- None — this is the first task. It consumes only existing clients: `client.topics.getById`, `list`, `listProgress`, `client.account.getBadges` and `client.submissions.summary`.
+- None — this is the first task. It consumes only existing clients: `client.topics.getById`, `list`, `listProgress` and `client.account.getBadges`.
 - Existing components reused as they are: `TopicHeader`, `BadgesStrip`, `CatalogBreadcrumb`, `ContentSection`, `MediaList`, `NotesPanel`, `SubtopicCard`, `Discussion`, `MainPaneSkeleton`.
 
 ## Technical Constraints
@@ -37,7 +37,8 @@ In:
 - The shared layout and the context that holds the topic, trail, progress map and badges, including the loading and not-found states the page has today.
 - The tab bar with the visibility rules of RFC 0028 §2: *Aula* when the topic has text or a ready media or has no subtopics; *Notas* when the topic is not a root; *Demonstrações* always; *Subtópicos* last and only when the topic has subtopics.
 - `/catalog/{id}` renders the topic's first available tab in place — *Subtópicos* on a topic with subtopics and no text and no media — with no redirect.
-- The *Demonstrações* label shows the summary count (mine plus class for a student, the topic total for staff); *Subtópicos* shows the number of subtopics.
+- Tab labels are plain words with no counters; the topic page no longer requests the submissions summary.
+- Tabs are at least 44 px tall and inactive labels use `--aq-text2` (the darker `--aq-text3` is below AA contrast at this size).
 - The tab bar stays reachable while scrolling (sticky) and scrolls sideways, keeping the active tab in view, when the labels do not fit.
 - *Aula* renders the existing text and media components, each omitted when empty; a leaf with neither shows a single empty state.
 - *Notas* renders `NotesPanel`; *Subtópicos* renders the `SubtopicCard` grid with each card's status and has no empty state.
@@ -55,7 +56,8 @@ Out:
 
 - [ ] A leaf topic shows *Aula*, *Notas* and *Demonstrações* and no *Subtópicos*; a topic with subtopics shows *Subtópicos* as its last tab; a topic with subtopics and no text and no media has no *Aula* tab and opens on *Subtópicos*.
 - [ ] `/catalog/{id}/notes` and `/catalog/{id}/subtopics` open on their tab after a reload, and Back returns to the previous tab.
-- [ ] Opening `/catalog/{id}` issues no request to the notes routes or to the submissions list; the submissions summary is requested once.
+- [ ] Opening `/catalog/{id}` issues no request to the notes routes the submissions summary or the submissions list.
+- [ ] All four tab labels fit a 360 px wide screen without scrolling the bar, and each tab is at least 44 px tall.
 - [ ] Text typed in the discussion composer is still there after switching tabs, and the composer is present under every tab.
 - [ ] A root topic shows neither *Notas* nor the discussion, as today.
 - [ ] No section is rendered with only an empty state inside, and the demonstrations button is gone from the page.

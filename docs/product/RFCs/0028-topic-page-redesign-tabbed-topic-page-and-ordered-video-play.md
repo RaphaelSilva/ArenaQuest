@@ -13,7 +13,7 @@
 - `apps/web/src/components/catalog/TopicTabs.tsx` (new — the tab bar as route links)
 - `apps/web/src/components/catalog/MediaList/MediaList.tsx` (split: `VideoPlaylist.tsx` — one player plus an ordered list — and `MaterialsList.tsx` for non-video media)
 - `apps/web/src/components/catalog/ContentSection.tsx` (clamped text with *Ler mais*)
-- `apps/web/src/components/catalog/submissions/SubmissionsPage.tsx` (drops its own breadcrumb and page title; *Mine* / *Class* / *All* become a segmented control), `SubmissionsButton.tsx` (removed — its count moves to the tab label)
+- `apps/web/src/components/catalog/submissions/SubmissionsPage.tsx` (drops its own breadcrumb and page title; *Mine* / *Class* / *All* become a segmented control), `SubmissionsButton.tsx` (removed — the tab replaces it)
 - `apps/web/src/components/catalog/Discussion.tsx` (rendered by the shell; shows its comment count in the heading)
 - `apps/web/src/components/admin/MediaList.tsx` (edit a media title, reorder by drag or by move up / move down)
 - `apps/web/src/lib/topics-api.ts` (`updateMedia`, `reorderMedia`; `Media` gains `title`, `sortOrder`, `durationSeconds`)
@@ -126,8 +126,8 @@ button, progress bar, badges, text, media, discussion, notes, subtopics.
 ## Proposed Design
 
 A live mockup of the tab layout, on phone and desktop, was reviewed and approved by the product
-owner on 2026-12-03 (linked under References). It predates two decisions recorded below: the
-*Subtópicos* tab, and leaving the header as it is.
+owner on 2026-12-03 (linked under References). It was updated the same day to match every decision recorded
+below, including the *Subtópicos* tab, today's header and labels without counters.
 
 ### 1. Page anatomy
 
@@ -135,7 +135,7 @@ owner on 2026-12-03 (linked under References). It predates two decisions recorde
 Breadcrumb
 Header            unchanged: avatar, title, stat tiles, progress bar, badges
 ┌ Tab block ─────────────────────────────────────────────────┐
-│ Tab bar    Aula · Notas · Demonstrações (5) · Subtópicos (4) │  ← sticky under the app bar
+│ Tab bar    Aula · Notas · Demonstrações · Subtópicos          │  ← sticky under the app bar
 │ Active tab                                                   │
 └──────────────────────────────────────────────────────────────┘
 ┌ Discussion block ──────────────────────────────────────────┐
@@ -149,10 +149,10 @@ Header            unchanged: avatar, title, stat tiles, progress bar, badges
   comment without leaving it.
 - **Header.** Rendered by the shell exactly as today. The only thing that leaves the area is the
   demonstrations button, which becomes a tab.
-- **Tab bar.** *Demonstrações* shows the count the summary already returns (`mine + class` for a
-  student, the topic total for staff); *Subtópicos* shows the number of subtopics. When four labels
-  do not fit a narrow phone the bar scrolls sideways and keeps the active tab in view; it never wraps
-  to a second line.
+- **Tab bar.** Labels are plain words with no counters; without them all four fit a 360 px phone
+  (measured in the mockup). Should a set of labels ever not fit, the bar scrolls sideways and keeps
+  the active tab in view; it never wraps to a second line. Tabs are at least 44 px tall, and inactive
+  labels use `--aq-text2` — `--aq-text3` is below AA contrast for text of this size.
 - **Discussion.** Shows its comment count in the heading and keeps today's condition
   (`parentId !== null`).
 
@@ -190,8 +190,9 @@ Each tab is a nested route under one shared layout:
   `tablist`: these are addresses, and link semantics are what a screen reader and the Back button
   already understand. Navigation uses `scroll: false` so the page does not jump.
 - **Lazy by construction.** Each tab is its own route segment, so the submissions code and its
-  requests are loaded when that address is first visited, and the notes likewise. Only the summary
-  (one small request, already made today for the button) is fetched up front, for the count.
+  requests are loaded when that address is first visited, and the notes likewise. With no counter on the
+  label, the submissions summary is no longer requested by the topic page either: it moves into the
+  tab.
 - `?tab=` stays reserved for the demonstrations' own *Mine* / *Class* / *All*, exactly as today, so
   every stored or shared link keeps its meaning.
 
@@ -202,7 +203,7 @@ Order: **player → playlist → materials → text**.
 - **One player, one playlist.** `VideoPlaylist` mounts a single `VideoStage` and a list of the
   topic's `ready` videos in `sortOrder`. Choosing a row swaps the player's source; the first row is
   selected on load, but nothing plays until the student presses play. A row shows a numbered tile,
-  the title, and the duration when known. With a single video the list is not rendered.
+  the title, and the duration when known; the current row is labelled *Reproduzindo*. With a single video the list is not rendered.
 - **Reporting is unchanged in meaning.** `topics.visit` fires on the first interaction with the
   player or a row; *watched* fires at 90 % or `ended`, once per video per page view, keyed by media
   id as today — `VideoStage` already resets on a new `url`.
@@ -365,7 +366,7 @@ reordering, and the catalog reading `title` and `sortOrder`.
 | The header is unchanged, so on a phone the tab bar starts below the stat tiles, progress bar and badges | Accepted: header content is deferred to its own RFC. The tab bar is sticky, so it stays reachable once scrolled |
 | Opening *Notas* hides the video the student is taking notes on | Accepted for this RFC. The note keeps its own address, so Alternative 2 can later place it beside the player without changing the tabs |
 | Under *Demonstrações* the discussion sits below the list | The class list is cursor-paginated behind *load more*, so the first page bounds the distance |
-| Four tab labels may not fit the narrowest phones | The bar scrolls sideways with the active tab kept in view; the fourth tab exists only on topics with subtopics |
+| Four tab labels may not fit the narrowest phones | Labels carry no counters and fit at 360 px in the mockup; sideways scroll with the active tab kept in view is the fallback |
 | A container topic has no *Aula* tab, so the tab set differs between topics | The order never changes and the page always opens on the first available tab; a QA pass covers leaf, mixed and container topics |
 | RFC 0023 (Draft) edits the same `MediaList.tsx` this RFC splits | Whichever lands second adapts. The playlist row and the materials row are the two places its tick goes |
 | RFC 0027 (proxy demonstrations, in flight) touches the submissions UI this RFC re-homes | The submissions components are moved, not rewritten; whichever lands second rebases onto the other |
@@ -383,8 +384,8 @@ reordering, and the catalog reading `title` and `sortOrder`.
   topic has no *Aula* and opens on *Subtópicos*. `/catalog/{id}/notes`, `/catalog/{id}/subtopics`,
   `/catalog/{id}/submissions`, `/catalog/{id}/submissions?tab=class` and
   `/catalog/{id}/submissions/{sid}` each open on the right tab after a reload, and Back returns to
-  the previous tab. Opening `/catalog/{id}` issues no request to the submissions list or the notes
-  routes. Text typed in the discussion composer is still there after switching tabs, and the
+  the previous tab. Opening `/catalog/{id}` issues no request to the submissions summary, the submissions list or the
+  notes routes. Text typed in the discussion composer is still there after switching tabs, and the
   composer is present under all four tabs. A leaf with no text and no media renders one empty
   state. `check-i18n-coverage` passes with identical keys in both dictionaries.
 - **Phase 2.** A topic with four videos mounts exactly one `<video>` element; choosing each row in
@@ -416,6 +417,7 @@ None open.
 | 2026-12-03 | The discussion and its composer stay under every tab, *Demonstrações* included, so a student can comment wherever they are | Product owner |
 | 2026-12-03 | The layout must hold from tablet to very wide desktop; the width bands of §6 are the proposal that answers it | Product owner (requirement), author (bands) |
 | 2026-12-03 | A topic with subtopics but no text and no media has no *Aula* tab and opens on *Subtópicos* | Product owner |
+| 2026-12-03 | Tab labels carry no counters (neither demonstrations nor subtopics) | Product owner |
 | 2026-12-03 | This RFC ships as milestone 32 | Product owner |
 
 ### Deferred

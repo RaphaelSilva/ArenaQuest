@@ -34,7 +34,7 @@ Replace the media accordion in the *Aula* tab with one video player and a playli
 ## Scope
 
 In:
-- A playlist of the topic's ready videos in the API's order, each row showing a numbered tile and the display title, with the selected row marked and announced as current.
+- A playlist of the topic's ready videos in the API's order, each row showing a numbered tile and the display title, with the selected row marked, labelled *Reproduzindo* and announced as current; rows are at least 44 px tall and small text uses `--aq-text2`.
 - Choosing a row swaps the player's source; the list is not rendered when the topic has a single video.
 - A *Materials* list for non-video media with today's expandable rows, under its own heading, omitted when empty.
 - The display-title helper: the file name without its extension, with `_` and `-` turned into spaces.

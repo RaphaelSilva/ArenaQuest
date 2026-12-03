@@ -70,7 +70,7 @@ Out of scope (explicit, from RFC 0028 Non-Goals):
 - The tabs' addresses are `/catalog/{id}` (first tab), `/catalog/{id}/notes`,
   `/catalog/{id}/submissions` (with `?tab=mine|class|all` and `/{sid}` as today) and
   `/catalog/{id}/subtopics`.
-- *Demonstrações* shows its count and *Subtópicos* the number of subtopics. The bar
+- Tab labels are plain words with no counters; tabs are at least 44 px tall. The bar
   stays reachable while scrolling and scrolls sideways when its labels do not fit.
 - Switching tabs does not refetch the topic and does not jump the page to the top.
 - No section renders with only an empty state inside; a leaf with no text and no media
@@ -128,8 +128,8 @@ Out of scope (explicit, from RFC 0028 Non-Goals):
 - [ ] `/catalog/{id}/notes`, `/catalog/{id}/subtopics`, `/catalog/{id}/submissions`,
       `/catalog/{id}/submissions?tab=class` and `/catalog/{id}/submissions/{sid}` each
       open on the right tab after a reload, and Back returns to the previous tab.
-- [ ] Opening `/catalog/{id}` issues no request to the notes routes or the submissions
-      list.
+- [ ] Opening `/catalog/{id}` issues no request to the notes routes, the submissions summary
+      or the submissions list.
 - [ ] Text typed in the discussion composer survives a tab change, and the composer is
       present under all four tabs.
 - [ ] The page shows one breadcrumb and one title on the *Demonstrações* tab.
@@ -223,7 +223,9 @@ and `make test-web` passing.
    demonstrations, and routes load lazily.
 9. **Width bands by available width** — one column under 1024 px, two from 1024 px,
    shell capped at 1440 px, player bounded by viewport height.
-10. **Header content and thumbnails are deferred** — neither is touched here; both are
+10. **Tab labels carry no counters** — neither demonstrations nor subtopics; it saves
+    width on phones and removes an up-front request.
+11. **Header content and thumbnails are deferred** — neither is touched here; both are
     recorded in RFC 0028 *Deferred* and in `CLAUDE.md`.
 
 ---
