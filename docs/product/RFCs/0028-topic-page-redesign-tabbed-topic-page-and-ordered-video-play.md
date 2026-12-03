@@ -1,15 +1,15 @@
-# RFC 0027: Topic page redesign: tabbed topic page and ordered video playlist
+# RFC 0028: Topic page redesign: tabbed topic page and ordered video playlist
 
 **Date:** 2026-12-03
 **Status:** Draft
 **Author:** raphaelsilva
 **Affected:**
-- `apps/web/src/app/(protected)/catalog/[id]/layout.tsx` (new — the topic shell: breadcrumb, compact header, tab bar, the discussion below the active tab; loads the topic once for every tab)
-- `apps/web/src/app/(protected)/catalog/[id]/page.tsx` (becomes the *Aula* tab: player, playlist, materials, text, subtopics)
+- `apps/web/src/app/(protected)/catalog/[id]/layout.tsx` (new — the topic shell: breadcrumb, today's header, tab bar, the discussion below the active tab; loads the topic once for every tab)
+- `apps/web/src/app/(protected)/catalog/[id]/page.tsx` (becomes the *Aula* tab: player, playlist, materials, text)
 - `apps/web/src/app/(protected)/catalog/[id]/notes/page.tsx` (new — the *Notas* tab, wrapping `NotesPanel`)
 - `apps/web/src/app/(protected)/catalog/[id]/submissions/page.tsx`, `[sid]/page.tsx` (same addresses, now rendered inside the shell as the *Demonstrações* tab)
+- `apps/web/src/app/(protected)/catalog/[id]/subtopics/page.tsx` (new — the *Subtópicos* tab, the `SubtopicCard` grid)
 - `apps/web/src/context/topic-page-context.tsx` (new — the topic, its trail and the progress map, shared by the shell and the tabs)
-- `apps/web/src/components/catalog/TopicHeader.tsx` (compact variant: avatar, title, one meta line)
 - `apps/web/src/components/catalog/TopicTabs.tsx` (new — the tab bar as route links)
 - `apps/web/src/components/catalog/MediaList/MediaList.tsx` (split: `VideoPlaylist.tsx` — one player plus an ordered list — and `MaterialsList.tsx` for non-video media)
 - `apps/web/src/components/catalog/ContentSection.tsx` (clamped text with *Ler mais*)
@@ -18,7 +18,7 @@
 - `apps/web/src/components/admin/MediaList.tsx` (edit a media title, reorder by drag or by move up / move down)
 - `apps/web/src/lib/topics-api.ts` (`updateMedia`, `reorderMedia`; `Media` gains `title`, `sortOrder`, `durationSeconds`)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (tab labels, playlist and materials strings, identical keys)
-- `apps/api/migrations/00NN_add_media_title_and_order.sql` (new — `title`, `sort_order`, `duration_seconds` on `media`; the number is confirmed when the migration is written, since RFC 0023 and M30 may land first)
+- `apps/api/migrations/00NN_add_media_title_and_order.sql` (new — `title`, `sort_order`, `duration_seconds` on `media`; the number is confirmed when the migration is written, since RFC 0023, RFC 0027 and M30 may land first)
 - `packages/shared/types/entities.ts` (`Entities.Content.Media` gains the three fields)
 - `packages/shared/ports/i-media-repository.ts` (`update`, `reorder`; `CreateMediaInput.durationSeconds`)
 - `apps/api/src/adapters/db/d1-media-repository.ts` (ordering, `update`, `reorder`, append position on create and on move)
@@ -30,14 +30,15 @@
 
 ## Summary
 
-Turn the catalog topic page from one long column of nine blocks into a **compact header with three
-tabs — *Aula*, *Notas*, *Demonstrações* — and the discussion below whichever tab is open**. *Aula*
-holds one video player with an ordered playlist under it (beside it on desktop), the other materials
-and the topic text; *Demonstrações* is today's separate page folded in at its current address and
-loaded only when opened. Because a topic routinely carries several videos of the same thing, media
-gains a **title and an admin-controlled order**, the two things a playlist needs and a media record
-does not have. The most important consequence: on a phone the lesson video is on the first screen,
-and no view of a topic is longer than its own content.
+Turn the body of the catalog topic page from one long column into **a tab block — *Aula*, *Notas*,
+*Demonstrações*, and *Subtópicos* when the topic has any — with the discussion as a separate block
+below it, present under every tab**. *Aula* holds one video player with an ordered playlist under it
+(beside it on wide screens), the other materials and the topic text; *Demonstrações* is today's
+separate page folded in at its current address and loaded only when opened. Because a topic routinely
+carries several videos of the same thing, media gains a **title and an admin-controlled order**, the
+two things a playlist needs and a media record does not have. The most important consequence: no
+view of a topic is longer than its own content, and the student can always comment from where they
+are. The header above the tabs is not changed here.
 
 ## Motivation
 
@@ -51,31 +52,37 @@ button, progress bar, badges, text, media, discussion, notes, subtopics.
 
 | Case today | What the student meets | Covered by this RFC? |
 |---|---|---|
-| Leaf topic, opened to watch the technique | The video is on the second screen, behind a collapsed accordion row labelled with a file name | Yes — player first, in *Aula* |
+| Leaf topic, opened to watch the technique | The video is behind the text, in a collapsed accordion row labelled with a file name | Yes — the player is the first thing in *Aula* |
 | Topic with four videos of one form (front, side, slow, variation) | Four rows named `…_v2.mp4`, newest upload first; each opens its own player in its own row | Yes — one player, an ordered and titled playlist |
-| Leaf topic | A progress bar that is always 0 %, because progress is computed from subtopics only (`page.tsx:94-98`) | Yes — the bar shows only where it means something |
-| Any topic | The student's own badges strip, repeated on every topic page (`page.tsx:137`) | Yes — removed from this page (see Open Questions) |
-| Topic with no text, or no media, or no subtopics | A full titled section holding only an empty state, one per missing thing | Yes — a missing part renders nothing |
-| Branch topic, opened to pick a subtopic | Subtopics are the last block, under the discussion and the notes | Yes — subtopics lead |
+| Topic with no text, or no media, or no subtopics | A full titled section holding only an empty state, one per missing thing | Yes — a missing part renders nothing, and a topic without subtopics has no *Subtópicos* tab |
+| Branch topic, opened to pick a subtopic | Subtopics are the last block, under the discussion and the notes | Yes — their own tab |
+| Topic with both subtopics and media | Both are stacked, the subtopics far below | Yes — two tabs |
 | Student wants the class demonstrations | A button that leaves the page; back again to return to the lesson | Yes — a tab on the same page |
-| Student wants to read what others asked | The discussion sits under text and media of any length | Partly — it is below the active tab, which is now short |
+| Student writing a note wants to comment, or the reverse | Discussion and notes are two blocks far apart in one scroll | Yes — the discussion and its composer sit under every tab |
+| Leaf topic | A progress bar that is always 0 %, the student's own badges on every topic | No — header content is deferred (see *Deferred*) |
 
 ## Goals & Non-Goals
 
 **Goals**
-- A leaf topic opens with its video player inside the first phone screen (390 × 844).
-- Three tabs in a fixed order — *Aula*, *Notas*, *Demonstrações* — each with its own address, so a
-  link, a reload and the Back button all land on the right tab.
-- The discussion is not a tab: it is always on the page, below the active tab.
+- On any topic the tab bar follows the header, and on a topic with video the player is the first
+  element under it.
+- Tabs in a fixed order — *Aula*, *Notas*, *Demonstrações*, *Subtópicos* — each with its own address,
+  so a link, a reload and the Back button all land on the right tab.
+- *Subtópicos* is the last tab and exists only when the topic has subtopics.
+- The discussion is not a tab. It is its own block below the tab block, with its composer available
+  under every tab, *Demonstrações* included.
 - A topic's videos play in **one** player, chosen from a list the admin has titled and ordered.
 - *Demonstrações* keeps `/catalog/{id}/submissions` and `/catalog/{id}/submissions/{sid}`; no
   existing link breaks, and its data is requested only when the tab is opened.
-- Nothing empty is rendered: no empty section, no always-zero progress bar.
+- The layout holds from a phone to a very wide desktop monitor (§6).
+- No empty section is rendered.
 - No change to who may read or write anything. Every gate stays where it is.
 
 **Non-Goals**
-- **Video thumbnails.** The playlist shows a numbered tile. Capturing a frame at upload needs a second
-  stored object per video and its own lifecycle; deferred (Alternatives §7).
+- **The header's content** — the stat tiles, the progress bar on leaf topics and the badges strip.
+  They stay exactly as they are; what to do with them is deferred to another RFC (see *Deferred*).
+- **Video thumbnails.** The playlist shows a numbered tile. Real frames are deferred (see
+  *Deferred*, and Alternatives §7).
 - **Read / watched marks per media.** That is RFC 0023 (Draft). The playlist row is where its tick
   will live; this RFC leaves room for it and adds none of it.
 - **Changing the discussion, notes or submissions features themselves** — their rules, routes and
@@ -94,6 +101,8 @@ button, progress bar, badges, text, media, discussion, notes, subtopics.
   breakpoint.
 - **Discussion and notes** render only when `topic.parentId !== null` (`page.tsx:183-190`); a root
   topic has neither.
+- **Subtopics** are the last block, a one- or two-column grid of `SubtopicCard`, with a tall empty
+  state when the topic has none (`page.tsx:192-225`).
 - **Media** is rendered by `MediaList.tsx`: an accordion, one row per media showing `originalName`
   and the size, **re-sorted newest first in the browser** (`MediaList.tsx:55-57`) although the
   repository returns `ORDER BY created_at ASC` (`d1-media-repository.ts:59`). Expanding a row mounts
@@ -116,43 +125,51 @@ button, progress bar, badges, text, media, discussion, notes, subtopics.
 
 ## Proposed Design
 
-A live mockup of the layout below, on phone and desktop, was reviewed and approved by the product
-owner on 2026-12-03 (linked under References).
+A live mockup of the tab layout, on phone and desktop, was reviewed and approved by the product
+owner on 2026-12-03 (linked under References). It predates two decisions recorded below: the
+*Subtópicos* tab, and leaving the header as it is.
 
 ### 1. Page anatomy
 
 ```
 Breadcrumb
-Header            avatar · title · one meta line ("8th Kyu · 4 vídeos")
-Tab bar           Aula · Notas · Demonstrações (5)          ← sticky under the app bar
-Active tab
-────────────────
-Discussão · 3     ← always, below the active tab
+Header            unchanged: avatar, title, stat tiles, progress bar, badges
+┌ Tab block ─────────────────────────────────────────────────┐
+│ Tab bar    Aula · Notas · Demonstrações (5) · Subtópicos (4) │  ← sticky under the app bar
+│ Active tab                                                   │
+└──────────────────────────────────────────────────────────────┘
+┌ Discussion block ──────────────────────────────────────────┐
+│ Discussão · 3     composer + comments, under every tab       │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-- **Header.** The three stat tiles collapse into one meta line. The progress bar renders only when
-  the topic has subtopics, inside the subtopics block it describes. The badges strip leaves this
-  page.
-- **Tab bar.** Three entries at most, always in this order. With three tabs the full labels fit a
-  390 px screen, so no abbreviation and no sideways scrolling. *Demonstrações* shows the count the
-  summary already returns (`mine + class` for a student, the topic total for staff).
-- **Discussion.** Rendered by the shell under every tab, with its comment count in the heading. It
-  keeps today's condition (`parentId !== null`).
+- **Two independent blocks.** The tab block and the discussion block are siblings in the shell.
+  Switching tabs replaces only the active tab's content; the discussion block is never unmounted, so
+  a half-written comment survives a tab change, and a student reading a shared note in *Notas* can
+  comment without leaving it.
+- **Header.** Rendered by the shell exactly as today. The only thing that leaves the area is the
+  demonstrations button, which becomes a tab.
+- **Tab bar.** *Demonstrações* shows the count the summary already returns (`mine + class` for a
+  student, the topic total for staff); *Subtópicos* shows the number of subtopics. When four labels
+  do not fit a narrow phone the bar scrolls sideways and keeps the active tab in view; it never wraps
+  to a second line.
+- **Discussion.** Shows its comment count in the heading and keeps today's condition
+  (`parentId !== null`).
 
 ### 2. Which topic gets which tab
 
-| Tab | Shown when | Default when |
+| # | Tab | Shown when |
 |---|---|---|
-| *Aula* | Always | Always |
-| *Notas* | `parentId !== null` (today's condition for notes) | — |
-| *Demonstrações* | Always (today's condition for the button) | — |
+| 1 | *Aula* | The topic has text or at least one `ready` media — or it has no subtopics (so a leaf always has it) |
+| 2 | *Notas* | `parentId !== null` (today's condition for notes) |
+| 3 | *Demonstrações* | Always (today's condition for the button) |
+| 4 | *Subtópicos* | The topic has at least one subtopic |
 
-A topic with no *Notas* tab and nothing in *Demonstrações* still shows the bar, so the page does not
-change shape between topics.
-
-**Branch topics** (a topic with children) keep the same tabs. Inside *Aula* the order flips: the
-subtopics list — with its progress bar — comes first, then the player and playlist if the branch has
-videos, then the text. A leaf has no subtopics block at all.
+The page opens on the first tab in this order that the topic has. A leaf opens on *Aula*. A topic
+with both lesson content and subtopics opens on *Aula* and offers *Subtópicos* as its last tab. A
+topic that is only a container — subtopics, no text, no media — has no *Aula* tab and opens on
+*Subtópicos*, so the student never lands on an empty lesson. *(The hidden-*Aula* rule is the one
+point not yet confirmed; see Open Questions.)*
 
 ### 3. Tabs are routes
 
@@ -160,13 +177,16 @@ Each tab is a nested route under one shared layout:
 
 | Address | Tab |
 |---|---|
-| `/catalog/{id}` | *Aula* |
+| `/catalog/{id}` | The topic's first tab (*Aula*; *Subtópicos* on a container topic) |
 | `/catalog/{id}/notes` | *Notas* |
 | `/catalog/{id}/submissions`, `…/submissions?tab=mine\|class\|all` | *Demonstrações* |
 | `/catalog/{id}/submissions/{sid}` | *Demonstrações*, viewer open on that submission |
+| `/catalog/{id}/subtopics` | *Subtópicos* |
 
 - `catalog/[id]/layout.tsx` renders the breadcrumb, header, tab bar and discussion, and holds the
   topic in `TopicPageContext` so switching tabs refetches nothing and the header does not flicker.
+- `/catalog/{id}` renders the first tab in place rather than redirecting, so every existing link to
+  a topic — the sidebar, a subtopic card, a mission step — works unchanged for any kind of topic.
 - The tab bar is a `<nav>` of links with `aria-current="page"` on the active one, not an ARIA
   `tablist`: these are addresses, and link semantics are what a screen reader and the Back button
   already understand. Navigation uses `scroll: false` so the page does not jump.
@@ -178,7 +198,7 @@ Each tab is a nested route under one shared layout:
 
 ### 4. The *Aula* tab
 
-Leaf order: **player → playlist → materials → text**.
+Order: **player → playlist → materials → text**.
 
 - **One player, one playlist.** `VideoPlaylist` mounts a single `VideoStage` and a list of the
   topic's `ready` videos in `sortOrder`. Choosing a row swaps the player's source; the first row is
@@ -191,12 +211,9 @@ Leaf order: **player → playlist → materials → text**.
   heading, in `sortOrder`. The heading is omitted when there are none.
 - **Text.** Clamped to roughly six lines with *Ler mais* when longer; rendered in full when short.
   Omitted when empty.
-- **Empty lesson.** A topic with no text and no media shows one empty state, once.
-- **Desktop (≥ 1024 px).** The shell widens from 900 px to about 1160 px. The player, materials and
-  text take the left column and the playlist the right, as a sticky list. Below that width the
-  playlist stacks under the player.
+- **Empty lesson.** A leaf with no text and no media shows one empty state, once.
 
-### 5. The *Notas* and *Demonstrações* tabs
+### 5. The *Notas*, *Demonstrações* and *Subtópicos* tabs
 
 - **Notas** is `NotesPanel` unchanged, on its own address.
 - **Demonstrações** is `SubmissionsPage` without its breadcrumb and page title, which the shell now
@@ -204,8 +221,28 @@ Leaf order: **player → playlist → materials → text**.
   `?tab=` behaviour, so there is never a tab bar inside a tab bar. The quota line, the upload
   control, the cards, the viewer and the direct link behave as they do today. Staff still land on
   *All*. Its not-found state stays the shell's not-found state: the summary shares the catalog gate.
+- **Subtópicos** is today's `SubtopicCard` grid with each card's progress status, moved to its own
+  address. There is no empty state: the tab does not exist without subtopics.
 
-### 6. Media title and order
+### 6. Widths: phone, tablet, desktop, very wide
+
+A tablet in landscape is about as wide as a laptop, and some desktops are far wider, so the layout is
+defined by available width, never by device type. The shell replaces the fixed 900 px cap with a
+fluid one.
+
+| Available width | Shell | *Aula* | *Subtópicos* / *Demonstrações* grids | *Notas*, discussion |
+|---|---|---|---|---|
+| < 1024 px (phones, tablet portrait) | Full width, 16–24 px gutters | One column; playlist under the player | 1 column (2 from 640 px) | Full width |
+| 1024–1535 px (tablet landscape, laptops) | Up to 1200 px, centred | Two columns: lesson, and a 340 px sticky playlist | 2–3 columns | Capped at 760 px |
+| ≥ 1536 px (large and ultra-wide monitors) | Capped at 1440 px, centred | Same two columns; playlist 380 px | 3–4 columns | Capped at 760 px |
+
+Three rules keep the very wide case sane:
+- **The shell stops growing at 1440 px.** Beyond that the margins grow, not the content.
+- **The player is bounded by height as well as width** (`max-height` of about 70 % of the viewport,
+  keeping 16:9), so on a short, wide window the video and its controls are always fully on screen.
+- **Running text keeps a readable measure** (about 72 characters) whatever the column width.
+
+### 7. Media title and order
 
 **Schema** — one migration on `media`:
 
@@ -270,19 +307,18 @@ seed keep working unchanged; the seed may set titles so the demo shows a real pl
 
 ## Alternatives Considered
 
-1. **Trim the single scroll (no tabs).** Remove the empty blocks, the zero bar and the badges, put
-   the video first, and keep one column. Cheapest, and its cuts are all kept here — but with a
-   playlist the discussion and notes end up further down than today. Rejected as the whole answer;
-   adopted as Phase 1's first step.
+1. **Trim the single scroll (no tabs).** Remove the empty blocks, put the video first, and keep one
+   column. Cheapest — but with a playlist the discussion and notes end up further down than today.
+   Rejected as the whole answer; its "render nothing when empty" rule is kept.
 2. **Pinned player with bottom sheets.** The player stays fixed while the rest scrolls; discussion
    and the note open as sheets over the lower part of the screen. Best for writing a note while
    watching, and the most frontend work. Deferred, not rejected: it can replace the *Notas* address
    later without touching the tab model.
 3. **Desktop side panel for discussion and notes.** Lesson left, a sticky panel right. Solves desktop
-   only and needs a second layout for phones. Rejected in favour of one structure at both sizes.
-4. **Discussion as a fourth tab.** Reviewed in the mockup. It reduces the community to a counter —
-   a hidden discussion gets fewer posts — and four labels do not fit a phone. Rejected by the product
-   owner: the discussion sits below the tabs.
+   only and needs a second layout for phones. Rejected in favour of one structure at every width.
+4. **Discussion as a tab.** Reviewed in the mockup. It reduces the community to a counter — a hidden
+   discussion gets fewer posts — and a student could not comment while reading notes. Rejected by
+   the product owner: the discussion is its own block below the tabs.
 5. **Demonstrations stay a separate page.** No work, but the student leaves the lesson to see them.
    Rejected: the address is kept, the page becomes a tab.
 6. **Tabs as client state or a query parameter.** One route, a `?view=` value. It collides with the
@@ -290,24 +326,31 @@ seed keep working unchanged; the seed may set titles so the demo shows a real pl
    loads every tab's code up front. Rejected in favour of nested routes.
 7. **Thumbnails captured at upload.** A frame drawn to a canvas in the uploader and stored as a second
    object. It adds a second presign per video, an orphan to clean when the video is deleted, and
-   nothing for media already uploaded. Deferred to a backlog item; the numbered tile ships first.
+   nothing for media already uploaded. Deferred by the product owner; the numbered tile ships first.
 8. **Derive the order and the name from the file name.** No schema change. It makes the upload's
    file name part of the product — renaming means re-uploading — and cannot express an order the
    names do not already sort into. Rejected; the file name is only the fallback title.
+9. **Subtopics first inside *Aula* on branch topics.** The first draft of this RFC. A topic can hold
+   subtopics and media at the same time, and nothing says in advance which the student came for, so
+   one of them always pushes the other down. Rejected by the product owner in favour of a
+   *Subtópicos* tab.
+10. **Hide the discussion under *Demonstrações*.** It would give the list the whole page. Rejected by
+    the product owner: the composer must be available wherever the student is.
 
 ## Implementation Plan
 
-About **8 dev days**, in four phases that each ship on their own. Phases 1 and 2 need no API change.
+About **8.5 dev days**, in four phases that each ship on their own, delivered as **milestone 32**.
+Phases 1 and 2 need no API change.
 
 ### Phase 1 — Tab shell (~3 days, web only)
-Shared layout and `TopicPageContext`; compact header; `TopicTabs`; *Aula*, *Notas* and
-*Demonstrações* as nested routes; `SubmissionsPage` inside the shell with a segmented control;
-discussion below the tabs; subtopics first on branch topics; empty sections removed; dictionary
-keys in both languages.
+Shared layout and `TopicPageContext`; `TopicTabs` with the visibility rules of §2; *Aula*, *Notas*,
+*Demonstrações* and *Subtópicos* as nested routes; `SubmissionsPage` inside the shell with a
+segmented control; the discussion as a persistent block below the tab block; empty sections removed;
+dictionary keys in both languages.
 
-### Phase 2 — Playlist on today's data (~1.5 days, web only)
+### Phase 2 — Playlist and widths (~2 days, web only)
 `VideoPlaylist` and `MaterialsList` replace the accordion; the list uses the API's own order and the
-file-name fallback title; two-column *Aula* on desktop; text clamp.
+file-name fallback title; the fluid shell and the three width bands of §6; text clamp.
 
 ### Phase 3 — Title and order (~2.5 days, API then web)
 Migration, entity, port, repository, the two routes, OpenAPI; then the backoffice title field and
@@ -320,29 +363,36 @@ reordering, and the catalog reading `title` and `sortOrder`.
 
 | Risk | Mitigation |
 |---|---|
+| The header is unchanged, so on a phone the tab bar starts below the stat tiles, progress bar and badges | Accepted: header content is deferred to its own RFC. The tab bar is sticky, so it stays reachable once scrolled |
 | Opening *Notas* hides the video the student is taking notes on | Accepted for this RFC. The note keeps its own address, so Alternative 2 can later place it beside the player without changing the tabs |
-| Under *Demonstrações* the discussion sits below the list | The class list is cursor-paginated behind *load more*, so the first page bounds the distance. See Open Questions for capping it further |
-| A tab hides content some students never open | The count on *Demonstrações* and the always-visible discussion keep the community on the page; notes are the student's own |
-| RFC 0023 (Draft) edits the same `MediaList.tsx` this RFC splits | Whichever lands second adapts. The playlist row and the materials row are the two places its tick goes; noted in both RFCs' references |
+| Under *Demonstrações* the discussion sits below the list | The class list is cursor-paginated behind *load more*, so the first page bounds the distance |
+| Four tab labels may not fit the narrowest phones | The bar scrolls sideways with the active tab kept in view; the fourth tab exists only on topics with subtopics |
+| A container topic has no *Aula* tab, so the tab set differs between topics | The order never changes and the page always opens on the first available tab; a QA pass covers leaf, mixed and container topics |
+| RFC 0023 (Draft) edits the same `MediaList.tsx` this RFC splits | Whichever lands second adapts. The playlist row and the materials row are the two places its tick goes |
+| RFC 0027 (proxy demonstrations, in flight) touches the submissions UI this RFC re-homes | The submissions components are moved, not rewritten; whichever lands second rebases onto the other |
 | Existing links to `/catalog/{id}/submissions[/{sid}]` | The addresses are kept, not redirected; a Phase 1 test opens both |
-| The layout turns one page fetch into a context shared by three routes | The topic is fetched once in the layout; tabs read the context and fetch only their own data |
+| The layout turns one page fetch into a context shared by several routes | The topic is fetched once in the layout; tabs read the context and fetch only their own data |
 | Concurrent uploads share a `sort_order` | Total order through `created_at, id`; cleared by the next reorder |
 | `reorder` rejects a list made stale by a concurrent upload | The backoffice reloads the list and keeps the user's pending order where ids still match |
 | Old videos have no duration | The row simply omits it; nothing else reads the field |
-| The migration number is taken by RFC 0023 or M30 before this lands | Number assigned when the migration is written; `check-migrations` guards the sequence |
+| The migration number is taken before this lands | Number assigned when the migration is written; `check-migrations` guards the sequence |
 
 ## Success Criteria
 
-- **Phase 1.** On a 390 × 844 viewport, a leaf topic shows its tab bar and the top of the lesson
-  without scrolling. `/catalog/{id}/notes`, `/catalog/{id}/submissions`,
-  `/catalog/{id}/submissions?tab=class` and `/catalog/{id}/submissions/{sid}` each open on the right
-  tab after a reload, and Back returns to the previous tab. Opening `/catalog/{id}` issues no request
-  to the submissions list or the notes routes. A topic with no text, no media and no subtopics
-  renders one empty state. A branch topic shows its subtopics above everything else in *Aula*.
-  `check-i18n-coverage` passes with identical keys in both dictionaries.
+- **Phase 1.** The tab bar follows the header on every topic. A leaf shows *Aula*, *Notas*,
+  *Demonstrações* and no *Subtópicos*; a topic with subtopics shows *Subtópicos* last; a container
+  topic has no *Aula* and opens on *Subtópicos*. `/catalog/{id}/notes`, `/catalog/{id}/subtopics`,
+  `/catalog/{id}/submissions`, `/catalog/{id}/submissions?tab=class` and
+  `/catalog/{id}/submissions/{sid}` each open on the right tab after a reload, and Back returns to
+  the previous tab. Opening `/catalog/{id}` issues no request to the submissions list or the notes
+  routes. Text typed in the discussion composer is still there after switching tabs, and the
+  composer is present under all four tabs. A leaf with no text and no media renders one empty
+  state. `check-i18n-coverage` passes with identical keys in both dictionaries.
 - **Phase 2.** A topic with four videos mounts exactly one `<video>` element; choosing each row in
-  turn and watching it reports *watched* once per media id. The *Aula* tab of the demo topic is at
-  most 2.5 phone screens tall before the discussion.
+  turn and watching it reports *watched* once per media id. At 390, 820, 1180, 1440 and 2560 px wide
+  the page has no horizontal scroll, the player is fully inside the viewport height, and the shell
+  is never wider than 1440 px. The playlist is beside the player from 1024 px and below it under
+  that.
 - **Phase 3.** After the migration, every topic's media comes back in the order it had before
   (oldest first). A reorder in the backoffice is the order the catalog shows after a reload. A
   `content_creator` can rename and reorder; a `student` gets `403` on both routes. `reorder` with a
@@ -352,18 +402,9 @@ reordering, and the catalog reading `title` and `sortOrder`.
 
 ## Open Questions
 
-Owner for all: product owner.
-
-1. **Header trims.** The mockup dropped the three stat tiles (as tiles), the progress bar on leaf
-   topics and the badges strip. The design above assumes all three; confirm, and say whether the
-   badges should reappear somewhere else (profile, dashboard) or are already covered there.
-2. **Branch topics.** The design keeps the same tabs and puts subtopics first inside *Aula*. The
-   alternative is no tab bar at all on a branch with no media. Confirm the uniform version.
-3. **Discussion under *Demonstrações*.** Keep it there as designed, or leave the discussion off that
-   one tab so the list owns the page?
-4. **Thumbnails.** Ship with numbered tiles and open a backlog item, or wait for real frames?
-5. **Desktop width.** Widening the topic page to about 1160 px makes it wider than the rest of the
-   catalog. Acceptable, or keep 900 px and stack the playlist under the player everywhere?
+1. **Container topics.** §2 hides the *Aula* tab on a topic that has subtopics but no text and no
+   media, and opens it on *Subtópicos*. The alternative is to keep *Aula* everywhere and show an
+   empty lesson. Owner: product owner.
 
 ### Resolved Decisions
 
@@ -371,9 +412,23 @@ Owner for all: product owner.
 |---|---|---|
 | 2026-12-03 | Tabs, not a trimmed scroll or sheets (Alternatives 1–3) | Product owner |
 | 2026-12-03 | Tab order is *Aula*, *Notas*, *Demonstrações* | Product owner |
-| 2026-12-03 | The discussion is not a tab; it sits below all tabs | Product owner |
+| 2026-12-03 | The discussion is not a tab; it is its own block below the tab block | Product owner |
 | 2026-12-03 | *Demonstrações* becomes a tab and loads when opened | Product owner |
 | 2026-12-03 | A topic's videos are shown as a list, one player | Product owner |
+| 2026-12-03 | *Subtópicos* is a tab, the last one, shown only when the topic has subtopics | Product owner |
+| 2026-12-03 | The discussion and its composer stay under every tab, *Demonstrações* included, so a student can comment wherever they are | Product owner |
+| 2026-12-03 | The layout must hold from tablet to very wide desktop; the width bands of §6 are the proposal that answers it | Product owner (requirement), author (bands) |
+| 2026-12-03 | This RFC ships as milestone 32 | Product owner |
+
+### Deferred
+
+Recorded here and in the repository's `CLAUDE.md` (*Deferred product decisions*) so they are picked
+up later.
+
+| Item | Why deferred | Where it goes |
+|---|---|---|
+| Header content: the stat tiles, the progress bar that is always 0 % on a leaf, the badges strip repeated on every topic | The product owner wants it discussed on its own | Another RFC |
+| Video thumbnails: real first frames instead of numbered tiles in the playlist | Recognised as important, not wanted in this deliverable | A later RFC or backlog item (design notes in Alternatives §7) |
 
 ## References
 
@@ -387,4 +442,5 @@ Owner for all: product owner.
   `packages/shared/types/entities.ts:308-321`, `apps/api/migrations/0006_create_media.sql`
 - Related RFCs: RFC 0016 (student notes — the *Notas* tab's content), RFC 0020 (student submissions —
   the *Demonstrações* tab's content and addresses), RFC 0023 (media acknowledgment — will add its
-  tick to the playlist and materials rows), RFC 0021 (demo seed — optional media titles)
+  tick to the playlist and materials rows), RFC 0027 (proxy demonstrations — same submissions UI),
+  RFC 0021 (demo seed — optional media titles)
