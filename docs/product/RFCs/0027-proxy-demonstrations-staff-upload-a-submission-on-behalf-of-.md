@@ -194,18 +194,23 @@ GET /v1/topics/{id}/submissions/candidates?q=<text>&cursor=
 ```
 
 Staff only (`403` otherwise); the topic must be published and not archived (`404`). Returns
-active, non-staff users whose effective access set contains the topic and whose name matches
-`q` (minimum 2 characters, case-insensitive substring), ordered by name, pages of 20, keyset
+every active user who can read the topic — students and tutors whose effective access set
+contains it, plus the other `admin` and `content_creator` accounts, who read any published
+topic — except the caller, whose name matches `q` (minimum 2 characters, case-insensitive substring), ordered by name, pages of 20, keyset
 cursor (`routes/_shared/cursor.ts`):
 
 ```ts
-{ data: Array<{ id: string; name: string; groups: string[] }>, nextCursor: string | null }
+{ data: Array<{ id: string; name: string; groups: string[]; staff: boolean }>, nextCursor: string | null }
 ```
+
+A colleague is a valid target in both directions (an admin for a content creator and the
+reverse): one staff member often films another. `staff` lets the picker label those rows. The
+set the picker lists is exactly the set §2 accepts.
 
 `groups` disambiguates homonyms without exposing e-mail addresses to a content creator. It is
 backed by a new `IEnrollmentRepository.listUsersWithTopicAccess(topicId, { q, page })` — the
 reverse of the recursive CTE behind `getEffectiveAccessTopicIds`: the topic's ancestors, joined
-to user grants and group grants. It sits on the submissions router, not under
+to user grants and group grants, unioned with the staff roles. It sits on the submissions router, not under
 `/v1/admin/users`, which is `ADMIN`-only. The response carries `Cache-Control: private,
 no-store` like the rest of the router.
 
@@ -214,9 +219,9 @@ no-store` like the rest of the router.
 All on the existing page (`/catalog/[id]/submissions`), in the existing form:
 
 - **`UploadForm`** — for staff only, a first field *Upload for*: **Myself** (default) or
-  **A student**, the latter revealing `StudentPicker` (a combobox over the candidates
+  **Someone else**, the latter revealing `StudentPicker` (a combobox over the candidates
   endpoint, debounced, keyboard-navigable). Students never see the field.
-- With a student selected, the visibility switch is replaced by a line of text — *"Private.
+- With someone else selected, the visibility switch is replaced by a line of text — *"Private.
   Only ⟨name⟩ can share it."* — and the button reads *Upload for ⟨name⟩*, so the target is
   named on the control that commits it.
 - The client's quota preflight is skipped for a proxy upload (the summary describes the
@@ -261,7 +266,8 @@ Total: **~3 dev days**, two shippable phases plus docs.
 - `listUsersWithTopicAccess` and the candidates route (§7); OpenAPI schemas.
 - Vitest: each row of the §2 table; uploader finalizes; uploader cannot edit, share or delete a
   `ready` row; quota counted on the student; a student's `submissions_on_topic` step closes
-  from a proxy upload; candidates excludes staff, inactive users and users without access.
+  from a proxy upload; candidates lists students with access and other staff, and excludes the caller, inactive
+  users and students without access; a proxy upload for a staff colleague succeeds.
 
 Ships alone: the API accepts proxy uploads, and no client sends `onBehalfOf` yet.
 
@@ -302,18 +308,16 @@ Ships alone: the API accepts proxy uploads, and no client sends `onBehalfOf` yet
 
 ## Open Questions
 
-1. **Should staff be valid targets?** As written the picker lists non-staff only, while the API
-   would accept any user who can read the topic. Tighten the API to match, or leave it open?
-   *Owner: product.*
-2. **Is 120 proxy presigns per hour the right ceiling?** One presign is spent per file started,
-   including cancelled and failed attempts, per staff member; past the ceiling that person is
-   locked out of proxy uploads for an hour. The number to compare against is the largest class
-   one instructor uploads for in a single sitting × files per student. *Owner: product.*
+None — see Resolved Decisions.
 
 ## Resolved Decisions
 
 - **2026-12-03 — `tutor` does not get proxy upload** (raphaelsilva). Only `admin` and
   `content_creator` may upload for a student; a tutor remains a student here, as in RFC 0020 §7.
+- **2026-12-03 — Staff are valid targets** (raphaelsilva). An `admin` or `content_creator` may
+  upload for a staff colleague as well as for a student, since one colleague often records
+  another. The picker lists them and the API accepts them; the same private-only rule applies.
+- **2026-12-03 — The proxy presign ceiling is 120 per hour per staff member** (raphaelsilva).
 
 ## References
 
