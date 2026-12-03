@@ -168,8 +168,7 @@ Header            unchanged: avatar, title, stat tiles, progress bar, badges
 The page opens on the first tab in this order that the topic has. A leaf opens on *Aula*. A topic
 with both lesson content and subtopics opens on *Aula* and offers *Subtópicos* as its last tab. A
 topic that is only a container — subtopics, no text, no media — has no *Aula* tab and opens on
-*Subtópicos*, so the student never lands on an empty lesson. *(The hidden-*Aula* rule is the one
-point not yet confirmed; see Open Questions.)*
+*Subtópicos*, so the student never lands on an empty lesson.
 
 ### 3. Tabs are routes
 
@@ -402,9 +401,7 @@ reordering, and the catalog reading `title` and `sortOrder`.
 
 ## Open Questions
 
-1. **Container topics.** §2 hides the *Aula* tab on a topic that has subtopics but no text and no
-   media, and opens it on *Subtópicos*. The alternative is to keep *Aula* everywhere and show an
-   empty lesson. Owner: product owner.
+None open.
 
 ### Resolved Decisions
 
@@ -418,6 +415,7 @@ reordering, and the catalog reading `title` and `sortOrder`.
 | 2026-12-03 | *Subtópicos* is a tab, the last one, shown only when the topic has subtopics | Product owner |
 | 2026-12-03 | The discussion and its composer stay under every tab, *Demonstrações* included, so a student can comment wherever they are | Product owner |
 | 2026-12-03 | The layout must hold from tablet to very wide desktop; the width bands of §6 are the proposal that answers it | Product owner (requirement), author (bands) |
+| 2026-12-03 | A topic with subtopics but no text and no media has no *Aula* tab and opens on *Subtópicos* | Product owner |
 | 2026-12-03 | This RFC ships as milestone 32 | Product owner |
 
 ### Deferred
