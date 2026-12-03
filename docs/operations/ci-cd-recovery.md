@@ -13,7 +13,7 @@ prove the fix. Update the status table as each one closes, and delete the file (
 
 | # | Workflow | Failing since | Root cause | Needs | Status |
 |---|----------|---------------|------------|-------|--------|
-| 1 | CI | early Nov 2026 (last green: Nov 5) | One stale test | Code change | **Open** |
+| 1 | CI | early Nov 2026 (last green: Nov 5) | One stale test | Code change | **Fixed on this branch** — 796/796 locally; awaiting a green CI run |
 | 2 | Deploy API / Deploy Web | Oct 2, 2026 (last green: Aug 8, on `develop`) | Staging D1 database does not exist | Cloudflare access | **Open** |
 | 3 | Backups | Oct 12, 2026 — its first run (58 of 58 failed) | Cloudflare secrets empty in the job | GitHub settings access | **Open** |
 

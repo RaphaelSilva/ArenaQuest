@@ -68,9 +68,18 @@ test('db-reset-local is local-only and idempotently replaces all workerd state',
     await assert.rejects(access(path.join(root, 'apps/api/.wrangler/state/legacy-workerd-state')));
     await access(path.join(root, 'apps/api/.wrangler/state/v3/d1'));
 
+    // The count is deliberately not pinned: db-seed-local grows with every seed file.
+    // What must hold is that both runs issue the same commands, all of them local.
     const commands = (await readFile(logPath, 'utf8')).trim().split('\n');
-    assert.equal(commands.length, 8);
-    assert.ok(commands.every((command) => command.includes('wrangler d1 ') && command.includes(' --local')));
+    assert.equal(commands.length % 2, 0, 'two runs must issue the same number of commands');
+    const firstRun = commands.slice(0, commands.length / 2);
+    const secondRun = commands.slice(commands.length / 2);
+    assert.deepEqual(secondRun, firstRun);
+    assert.ok(firstRun.some((command) => command.includes('wrangler d1 migrations apply ')));
+    const isLocalStateCommand = (command) =>
+      (command.includes('wrangler d1 ') || command.includes('wrangler r2 object put ')) &&
+      command.includes(' --local');
+    assert.deepEqual(commands.filter((command) => !isLocalStateCommand(command)), []);
     assert.ok(commands.every((command) => !command.includes('--remote') && !command.includes('deploy')));
   });
 });
