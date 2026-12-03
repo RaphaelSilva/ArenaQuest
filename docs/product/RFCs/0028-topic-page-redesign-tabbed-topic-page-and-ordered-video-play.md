@@ -1,7 +1,7 @@
 # RFC 0028: Topic page redesign: tabbed topic page and ordered video playlist
 
 **Date:** 2026-12-03
-**Status:** Draft
+**Status:** Approved
 **Author:** raphaelsilva
 **Affected:**
 - `apps/web/src/app/(protected)/catalog/[id]/layout.tsx` (new — the topic shell: breadcrumb, today's header, tab bar, the discussion below the active tab; loads the topic once for every tab)

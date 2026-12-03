@@ -1,6 +1,6 @@
 # Milestone 32 — Topic page redesign: tabs and video playlist
 
-**Status:** 📝 Draft
+**Status:** 📝 Planning
 **Scope:** `apps/web` (the catalog topic page becomes a tabbed shell with a video playlist; the backoffice titles and orders media), `apps/api` and `packages/shared` (media gains a title, a position and a duration, with two admin routes). Derived from [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md).
 
 > **Hard scope guardrail — read before opening any task.** This milestone may touch
