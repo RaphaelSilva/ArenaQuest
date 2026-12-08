@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { Media } from '@web/lib/topics-api';
-import { mediaDisplayTitle } from '@web/lib/media-display';
+import { formatMediaDuration, mediaDisplayTitle } from '@web/lib/media-display';
 import { useDict } from '@web/context/dict-context';
 
 // Code-split the player; it only ever renders in the browser.
@@ -97,6 +97,8 @@ export function VideoPlaylist({ videos, onInteraction, onVideoWatched }: VideoPl
             {videos.map((video, index) => {
               const isCurrent = video.id === current.id;
               const title = mediaDisplayTitle(video);
+              // `null` when the duration is unknown: the row then shows nothing in its place.
+              const duration = formatMediaDuration(video.durationSeconds);
               return (
                 <li
                   key={video.id}
@@ -107,7 +109,11 @@ export function VideoPlaylist({ videos, onInteraction, onVideoWatched }: VideoPl
                     type="button"
                     onClick={() => selectVideo(video.id)}
                     aria-current={isCurrent ? 'true' : undefined}
-                    aria-label={copy.playVideo(index + 1, title)}
+                    aria-label={
+                      duration
+                        ? copy.playVideoWithDuration(index + 1, title, duration)
+                        : copy.playVideo(index + 1, title)
+                    }
                     className="flex min-h-[44px] w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-[var(--aq-bg3)] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--aq-accent)]"
                     style={{ background: isCurrent ? 'var(--aq-bg3)' : undefined }}
                   >
@@ -137,8 +143,18 @@ export function VideoPlaylist({ videos, onInteraction, onVideoWatched }: VideoPl
                         </span>
                       )}
                     </span>
-                    {/* Trailing slot: the duration (Task 07) and the RFC 0023 acknowledgment mark go here. */}
-                    <span data-slot="row-trailing" aria-hidden className="flex-shrink-0" />
+                    {/* Trailing slot: the duration, when known; the RFC 0023 acknowledgment mark goes here too. */}
+                    <span data-slot="row-trailing" aria-hidden className="flex-shrink-0">
+                      {duration && (
+                        <span
+                          data-slot="duration"
+                          className="text-[12px] tabular-nums"
+                          style={{ color: 'var(--aq-text2)' }}
+                        >
+                          {duration}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 </li>
               );

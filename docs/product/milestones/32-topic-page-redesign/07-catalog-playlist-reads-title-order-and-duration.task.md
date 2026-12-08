@@ -1,6 +1,6 @@
 # Task 07 — Frontend: Catalog playlist reads title, order and duration (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -43,13 +43,13 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] A media titled in the backoffice shows that title in the playlist; one without shows its file-name title.
-- [ ] The playlist order matches the order set in the backoffice after a reload.
-- [ ] A video with a stored duration shows it; one without shows nothing in its place and plays normally.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] A media titled in the backoffice shows that title in the playlist; one without shows its file-name title.
+- [x] The playlist order matches the order set in the backoffice after a reload.
+- [x] A video with a stored duration shows it; one without shows nothing in its place and plays normally.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
