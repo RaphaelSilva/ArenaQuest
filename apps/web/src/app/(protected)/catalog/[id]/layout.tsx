@@ -18,6 +18,15 @@ type CatalogTopicLayoutProps = {
 };
 
 /**
+ * The fluid shell (RFC 0028 §6). Under `lg` (1024 px) it is full width with
+ * gutters; from `lg` it grows up to 1200 px; from `2xl` (1536 px) it stops at
+ * 1440 px. The bands are viewport breakpoints, so a tablet in landscape gets
+ * the two-column lesson even with the catalog sidebar open.
+ */
+const SHELL_CLASS =
+  'mx-auto w-full px-4 py-8 md:px-6 lg:max-w-[1200px] lg:px-10 2xl:max-w-[1440px]';
+
+/**
  * The topic shell: breadcrumb, header, the tab block (tab bar + the active
  * tab's route) and, as a sibling below it, the discussion block. The shell is
  * outside the route segment that changes with the tab, so the discussion is
@@ -39,7 +48,7 @@ function TopicShell({ children }: { children: ReactNode }) {
 
   if (state.status === 'loading') {
     return (
-      <div className="mx-auto max-w-[900px] px-4 py-8 md:px-6 lg:px-10">
+      <div className={SHELL_CLASS}>
         <MainPaneSkeleton />
       </div>
     );
@@ -63,7 +72,7 @@ function TopicShell({ children }: { children: ReactNode }) {
   const pct = subtopicTotal > 0 ? Math.round((subtopicDone / subtopicTotal) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-[900px] px-4 py-8 md:px-6 lg:px-10">
+    <div className={SHELL_CLASS}>
       {/* Breadcrumb */}
       <CatalogBreadcrumb items={breadcrumbItems} backHref="/catalog" />
 
@@ -98,7 +107,7 @@ function TopicShell({ children }: { children: ReactNode }) {
       {/* Tab block: the bar and the active tab's route */}
       <div className="mb-8">
         <TopicTabs />
-        <div className="pt-6">{children}</div>
+        <div className="min-w-0 pt-6">{children}</div>
       </div>
 
       {/* Discussion block: a sibling of the tab block, present under every tab */}

@@ -50,25 +50,40 @@ export function VideoPlaylist({ videos, onInteraction, onVideoWatched }: VideoPl
     setSelectedId(mediaId);
   };
 
-  return (
-    <section className="mb-8" aria-label={copy.playerLabel}>
-      <VideoStage
-        url={current.url}
-        onInteraction={onInteraction}
-        onWatched={() => handleWatched(current.id)}
-      />
-      <p
-        className="mt-3 text-[15px] font-bold"
-        style={{
-          fontFamily: 'var(--font-space-grotesk), sans-serif',
-          color: 'var(--aq-text)',
-        }}
-      >
-        {currentTitle}
-      </p>
+  const hasList = videos.length > 1;
 
-      {videos.length > 1 && (
-        <div className="mt-5">
+  // Layout (RFC 0028 §6). With a list, the section dissolves (`contents`) on a
+  // wide page so the player and the list become two items of the lesson grid
+  // the page defines: the player in the lesson column, the list as a sticky
+  // column beside it. Below that width they stack: player, then list.
+  return (
+    <section
+      className={hasList ? 'mb-8 min-[1180px]:contents' : 'mb-8'}
+      aria-label={copy.playerLabel}
+    >
+      <div className={hasList ? 'min-w-0 min-[1180px]:col-start-1 min-[1180px]:mb-8' : 'min-w-0'}>
+        {/* 16:9, and never taller than about 70 % of the viewport: the width
+            is capped at the one that yields that height. */}
+        <div className="mx-auto w-full max-w-[calc(70dvh*16/9)]">
+          <VideoStage
+            url={current.url}
+            onInteraction={onInteraction}
+            onWatched={() => handleWatched(current.id)}
+          />
+          <p
+            className="mt-3 break-words text-[15px] font-bold"
+            style={{
+              fontFamily: 'var(--font-space-grotesk), sans-serif',
+              color: 'var(--aq-text)',
+            }}
+          >
+            {currentTitle}
+          </p>
+        </div>
+      </div>
+
+      {hasList && (
+        <div className="mt-5 min-w-0 min-[1180px]:sticky min-[1180px]:top-14 min-[1180px]:col-start-2 min-[1180px]:row-span-3 min-[1180px]:row-start-1 min-[1180px]:mt-0 min-[1180px]:mb-8 min-[1180px]:self-start">
           <h2
             className="mb-3 text-[13px] font-semibold uppercase tracking-widest"
             style={{ color: 'var(--aq-text2)' }}
@@ -76,7 +91,7 @@ export function VideoPlaylist({ videos, onInteraction, onVideoWatched }: VideoPl
             {copy.playlistTitle}
           </h2>
           <ol
-            className="flex flex-col overflow-hidden rounded-[10px] border"
+            className="flex flex-col overflow-hidden rounded-[10px] border min-[1180px]:max-h-[calc(100dvh-12rem)] min-[1180px]:overflow-y-auto"
             style={{ borderColor: 'var(--aq-border)', background: 'var(--aq-bg2)' }}
           >
             {videos.map((video, index) => {

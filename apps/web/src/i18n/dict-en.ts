@@ -2198,6 +2198,8 @@ export const dictEn = {
       errorNotFound: 'Topic not found',
       estimatedMin: 'est. min',
       contentTitle: 'About This Topic',
+      readMore: 'Read more',
+      readLess: 'Read less',
       mediaGalleryTitle: 'Media Gallery',
     },
     sidebar: {
