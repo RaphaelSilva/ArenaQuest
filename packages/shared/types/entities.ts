@@ -316,6 +316,12 @@ export namespace Entities {
             originalName: string;
             uploadedById: string;
             status: Config.MediaStatus;
+            /** Admin-given display title; `null` means "fall back to the file name". */
+            title: string | null;
+            /** Position within the topic's media list. Positions may repeat or leave gaps; listings break ties by creation time, then id. */
+            sortOrder: number;
+            /** Playback length in whole seconds, as reported by the uploader; `null` when unknown. */
+            durationSeconds: number | null;
             createdAt: Date;
             updatedAt: Date;
         }

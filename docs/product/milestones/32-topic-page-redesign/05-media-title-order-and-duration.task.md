@@ -1,6 +1,6 @@
 # Task 05 — Backend: Media title, order and duration (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Backend API
@@ -49,15 +49,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] After the migration, listing any topic's media returns the same order it returned before (oldest first), with consecutive positions.
-- [ ] A reorder is reflected by the next listing, and is all-or-nothing: a request with a missing, duplicated or foreign id answers `400` and no position changes.
-- [ ] A new upload and a media moved from another topic both appear last in the target topic.
-- [ ] Setting a title returns it on the media; sending null clears it; a 121-character title and an unknown body key each answer `400`.
-- [ ] Finalize stores a valid duration and rejects a non-integer or out-of-range one with `400`; omitting it leaves the field null.
-- [ ] A `student` gets `403` on both new routes; a `content_creator` and an `admin` succeed.
-- [ ] No provider-specific (D1/R2) import leaks into a port or controller.
-- [ ] Changed files lint clean; `make test-api` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] After the migration, listing any topic's media returns the same order it returned before (oldest first), with consecutive positions.
+- [x] A reorder is reflected by the next listing, and is all-or-nothing: a request with a missing, duplicated or foreign id answers `400` and no position changes.
+- [x] A new upload and a media moved from another topic both appear last in the target topic.
+- [x] Setting a title returns it on the media; sending null clears it; a 121-character title and an unknown body key each answer `400`.
+- [x] Finalize stores a valid duration and rejects a non-integer or out-of-range one with `400`; omitting it leaves the field null.
+- [x] A `student` gets `403` on both new routes; a `content_creator` and an `admin` succeed.
+- [x] No provider-specific (D1/R2) import leaks into a port or controller.
+- [x] Changed files lint clean; `make test-api` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

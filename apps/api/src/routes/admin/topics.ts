@@ -4,7 +4,13 @@ import {
   TAG_NAME_MAX_LENGTH,
   TAG_NAMES_MAX_COUNT,
 } from '@api/controllers/admin-topics.controller';
-import { AdminMediaController } from '@api/controllers/admin-media.controller';
+import {
+  AdminMediaController,
+  FinalizeUploadSchema,
+  MEDIA_DURATION_MAX_SECONDS,
+  ReorderMediaSchema,
+  UpdateMediaSchema,
+} from '@api/controllers/admin-media.controller';
 import { publishGate } from '@api/middleware/publish-gate';
 import { respondWith, respondCreated, respondNoContent } from '@api/routes/_shared/envelope';
 import type { AppContainer } from '@api/container';
@@ -47,6 +53,9 @@ const MediaSchema = z.object({
   originalName: z.string(),
   uploadedById: z.string().uuid(),
   status: MediaStatusSchema,
+  title: z.string().nullable().openapi({ description: 'Display title; `null` falls back to the file name.' }),
+  sortOrder: z.number().int().openapi({ description: 'Position within the topic. May repeat or leave gaps.' }),
+  durationSeconds: z.number().int().nullable().openapi({ description: 'Length in whole seconds; `null` when unknown.' }),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -380,7 +389,10 @@ export const finalizeUploadRoute = createRoute({
   method: 'post',
   path: '/{topicId}/media/{mediaId}/finalize',
   summary: 'Finalize Upload',
-  description: 'Mark media upload as complete and ready for use.',
+  description:
+    'Mark media upload as complete and ready for use. The body is optional: `durationSeconds` is a display ' +
+    'hint read from the file in the uploader\'s browser and is stored as given. Finalizing an item that is ' +
+    'already ready returns it unchanged.',
   tags: ['admin:media'],
   security: [{ bearerAuth: [] }],
   request: {
@@ -388,6 +400,29 @@ export const finalizeUploadRoute = createRoute({
       topicId: z.string().uuid(),
       mediaId: z.string().uuid(),
     }),
+    // Documented as a plain OpenAPI schema on purpose, so no body validator is
+    // attached: existing callers finalize with `Content-Type: application/json`
+    // and an empty body, which a JSON validator would reject as malformed. The
+    // handler reads the body itself and validates it with `FinalizeUploadSchema`.
+    body: {
+      required: false,
+      content: {
+        'application/json': {
+          schema: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              durationSeconds: {
+                type: 'integer',
+                minimum: 1,
+                maximum: MEDIA_DURATION_MAX_SECONDS,
+                description: 'Length of the media in whole seconds.',
+              },
+            },
+          },
+        },
+      },
+    },
   },
   responses: {
     200: {
@@ -397,6 +432,9 @@ export const finalizeUploadRoute = createRoute({
           schema: MediaSchema,
         },
       },
+    },
+    400: {
+      description: 'Bad Request / Validation Failed — malformed JSON, unknown key, or `durationSeconds` not an integer in 1–86400',
     },
     404: {
       description: 'Topic or Media not found',
@@ -467,6 +505,91 @@ export const moveMediaRoute = createRoute({
     },
     409: {
       description: 'MediaNotReady — only ready media can be moved',
+    },
+  },
+});
+
+export const updateMediaRoute = createRoute({
+  method: 'patch',
+  path: '/{topicId}/media/{mediaId}',
+  summary: 'Update Media',
+  description:
+    'Set or clear the title of a media item. The title is trimmed and must be 1–120 characters; `null` clears ' +
+    'it, and the display then falls back to the file name.',
+  tags: ['admin:media'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({
+      topicId: z.string().uuid(),
+      mediaId: z.string().uuid(),
+    }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: UpdateMediaSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'The updated media item (with a fresh signed `url` when ready)',
+      content: {
+        'application/json': {
+          schema: MediaSchema,
+        },
+      },
+    },
+    400: {
+      description: 'Bad Request / Validation Failed — title empty or longer than 120 characters, or an unknown key',
+    },
+    404: {
+      description: 'Media not found, deleted or not on `{topicId}`',
+    },
+  },
+});
+
+export const reorderMediaRoute = createRoute({
+  method: 'post',
+  path: '/{topicId}/media/reorder',
+  summary: 'Reorder Topic Media',
+  description:
+    'Rewrite the order of a topic\'s ready media in one atomic write. `orderedIds` must hold every ready media ' +
+    'id of the topic exactly once; a list that differs from the topic\'s current ready media (stale) is ' +
+    'rejected and no position changes.',
+  tags: ['admin:media'],
+  security: [{ bearerAuth: [] }],
+  request: {
+    params: z.object({
+      topicId: z.string().uuid(),
+    }),
+    body: {
+      required: true,
+      content: {
+        'application/json': {
+          schema: ReorderMediaSchema,
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: 'The topic\'s ready media in the new order',
+      content: {
+        'application/json': {
+          schema: z.object({
+            data: z.array(MediaSchema),
+          }),
+        },
+      },
+    },
+    400: {
+      description:
+        'MediaOrderStale — a missing, duplicated or foreign id; or Bad Request / Validation Failed (unknown key, non-uuid id)',
+    },
+    404: {
+      description: 'Topic not found',
     },
   },
 });
@@ -544,7 +667,40 @@ export function buildAdminTopicsRouter(container: AppContainer) {
 
   router.openapi(finalizeUploadRoute, async (c) => {
     const { topicId, mediaId } = c.req.valid('param');
-    const result = await mediaController.finalizeUpload(topicId, mediaId);
+
+    // The body is optional and callers may send none at all (see the route).
+    const raw = await c.req.text();
+    let json: unknown = {};
+    if (raw.trim() !== '') {
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        return c.json({ error: 'BadRequest', detail: 'malformed JSON body' }, 400);
+      }
+    }
+    const parsed = FinalizeUploadSchema.safeParse(json);
+    if (!parsed.success) {
+      return c.json({ error: 'BadRequest', issues: parsed.error.issues }, 400);
+    }
+
+    const result = await mediaController.finalizeUpload(topicId, mediaId, parsed.data);
+    return respondWith(c, result);
+  });
+
+  // Registered before the `{mediaId}` routes; `reorder` is also not a uuid, so
+  // it could never be read as a media id.
+  router.openapi(reorderMediaRoute, async (c) => {
+    const topicId = c.req.valid('param').topicId;
+    const body = c.req.valid('json');
+    const result = await mediaController.reorderMedia(topicId, body);
+    if (!result.ok) return respondWith(c, result);
+    return c.json({ data: result.data }, 200);
+  });
+
+  router.openapi(updateMediaRoute, async (c) => {
+    const { topicId, mediaId } = c.req.valid('param');
+    const body = c.req.valid('json');
+    const result = await mediaController.updateMedia(topicId, mediaId, body);
     return respondWith(c, result);
   });
 

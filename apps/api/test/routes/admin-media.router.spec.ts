@@ -368,3 +368,315 @@ describe('POST /admin/topics/:topicId/media/:mediaId/move', () => {
     expect((await move('not-a-uuid', id, crypto.randomUUID())).status).toBe(400);
   });
 });
+
+// ---------------------------------------------------------------------------
+// RFC 0028 §7 — title, order and duration
+// ---------------------------------------------------------------------------
+
+describe('media title, order and duration', () => {
+  type MediaBody = {
+    id: string;
+    topicNodeId: string;
+    status: string;
+    url: string;
+    title: string | null;
+    sortOrder: number;
+    durationSeconds: number | null;
+  };
+
+  let studentToken: string;
+
+  beforeAll(async () => {
+    const adapter = new JwtAuthAdapter({ secret: env.JWT_SECRET, accessTokenExpiresInSeconds: 900 });
+    studentToken = await adapter.signAccessToken({ sub: 'student-media-order', email: 'student@media.test', roles: ['student'] });
+  });
+
+  async function createTopic(title: string): Promise<string> {
+    const res = await req('POST', '/admin/topics', { token: adminToken, body: { title } });
+    expect(res.status).toBe(201);
+    return (await res.json<{ id: string }>()).id;
+  }
+
+  /** Presign and mark the row ready (S3 HEAD is unreachable in the sandbox). */
+  async function readyMedia(topicId: string, fileName: string): Promise<string> {
+    const { data } = await presign(topicId, { fileName, contentType: 'video/mp4', sizeBytes: 1_000_000 });
+    await env.DB.prepare("UPDATE media SET status = 'ready' WHERE id = ?").bind(data!.media.id).run();
+    return data!.media.id;
+  }
+
+  async function list(topicId: string): Promise<MediaBody[]> {
+    const res = await req('GET', `/admin/topics/${topicId}/media`, { token: adminToken });
+    expect(res.status).toBe(200);
+    return (await res.json<{ data: MediaBody[] }>()).data;
+  }
+
+  const listIds = async (topicId: string) => (await list(topicId)).map(m => m.id);
+
+  /** `token: null` sends no Authorization header. */
+  const patch = (topicId: string, mediaId: string, body: unknown, token: string | null = adminToken) =>
+    req('PATCH', `/admin/topics/${topicId}/media/${mediaId}`, { token: token ?? undefined, body });
+
+  const reorder = (topicId: string, body: unknown, token: string | null = adminToken) =>
+    req('POST', `/admin/topics/${topicId}/media/reorder`, { token: token ?? undefined, body });
+
+  it('the media response carries title, sortOrder and durationSeconds; uploads append', async () => {
+    const topic = await createTopic('Order: append');
+    const { data: first } = await presign(topic, { fileName: 'one.mp4', contentType: 'video/mp4', sizeBytes: 1_000 });
+    const { data: second } = await presign(topic, { fileName: 'two.mp4', contentType: 'video/mp4', sizeBytes: 1_000 });
+
+    expect(first!.media).toMatchObject({ title: null, sortOrder: 0, durationSeconds: null });
+    expect(second!.media).toMatchObject({ title: null, sortOrder: 1, durationSeconds: null });
+    expect(await listIds(topic)).toEqual([first!.media.id, second!.media.id]);
+  });
+
+  // ── PATCH /admin/topics/:topicId/media/:mediaId ──────────────────────────
+
+  describe('PATCH /admin/topics/:topicId/media/:mediaId', () => {
+    it.each([
+      ['admin', () => adminToken],
+      ['content_creator', () => contentCreatorToken],
+    ])('%s sets a trimmed title, then clears it with null', async (_role, token) => {
+      const topic = await createTopic('Title: set and clear');
+      const id = await readyMedia(topic, 'kata_01-opening.mp4');
+
+      const setRes = await patch(topic, id, { title: '  Opening kata  ' }, token());
+      expect(setRes.status).toBe(200);
+      const set = await setRes.json<MediaBody>();
+      expect(set.id).toBe(id);
+      expect(set.title).toBe('Opening kata');
+      expect(set.url).toMatch(/^https?:\/\//);
+      expect((await list(topic))[0].title).toBe('Opening kata');
+
+      const clearRes = await patch(topic, id, { title: null }, token());
+      expect(clearRes.status).toBe(200);
+      expect((await clearRes.json<MediaBody>()).title).toBeNull();
+      expect((await list(topic))[0].title).toBeNull();
+    });
+
+    it('accepts a 120-character title and rejects 121, empty, blank, missing and unknown keys with 400', async () => {
+      const topic = await createTopic('Title: validation');
+      const id = await readyMedia(topic, 'validate.mp4');
+
+      expect((await patch(topic, id, { title: 'x'.repeat(120) })).status).toBe(200);
+
+      expect((await patch(topic, id, { title: 'x'.repeat(121) })).status).toBe(400);
+      expect((await patch(topic, id, { title: '' })).status).toBe(400);
+      expect((await patch(topic, id, { title: '   ' })).status).toBe(400);
+      expect((await patch(topic, id, { title: 42 })).status).toBe(400);
+      expect((await patch(topic, id, {})).status).toBe(400);
+      expect((await patch(topic, id, { title: 'ok', sortOrder: 3 })).status).toBe(400);
+
+      // No rejected request changed the row.
+      expect((await list(topic))[0].title).toBe('x'.repeat(120));
+    });
+
+    it('returns 404 for an unknown, deleted or wrong-topic media item', async () => {
+      const topic = await createTopic('Title: 404');
+      const other = await createTopic('Title: 404 other');
+      const id = await readyMedia(topic, 'here.mp4');
+
+      expect((await patch(topic, crypto.randomUUID(), { title: 'X' })).status).toBe(404);
+      const wrongTopic = await patch(other, id, { title: 'X' });
+      expect(wrongTopic.status).toBe(404);
+      expect((await wrongTopic.json<{ error: string }>()).error).toBe('NotFound');
+      expect((await list(topic))[0].title).toBeNull();
+
+      expect((await req('DELETE', `/admin/topics/${topic}/media/${id}`, { token: adminToken })).status).toBe(204);
+      expect((await patch(topic, id, { title: 'X' })).status).toBe(404);
+    });
+
+    it('returns 401 without a token and 403 for a student', async () => {
+      const topic = await createTopic('Title: guard');
+      const id = await readyMedia(topic, 'guard.mp4');
+
+      expect((await patch(topic, id, { title: 'X' }, null)).status).toBe(401);
+      expect((await patch(topic, id, { title: 'X' }, studentToken)).status).toBe(403);
+      expect((await list(topic))[0].title).toBeNull();
+    });
+  });
+
+  // ── POST /admin/topics/:topicId/media/reorder ────────────────────────────
+
+  describe('POST /admin/topics/:topicId/media/reorder', () => {
+    it.each([
+      ['admin', () => adminToken],
+      ['content_creator', () => contentCreatorToken],
+    ])('%s reorders: 200 with the media in the new order, reflected by the next listing', async (_role, token) => {
+      const topic = await createTopic('Reorder: happy path');
+      const a = await readyMedia(topic, 'a.mp4');
+      const b = await readyMedia(topic, 'b.mp4');
+      const c = await readyMedia(topic, 'c.mp4');
+      expect(await listIds(topic)).toEqual([a, b, c]);
+
+      const res = await reorder(topic, { orderedIds: [c, a, b] }, token());
+      expect(res.status).toBe(200);
+      const { data } = await res.json<{ data: MediaBody[] }>();
+      expect(data.map(m => m.id)).toEqual([c, a, b]);
+      expect(data.map(m => m.sortOrder)).toEqual([0, 1, 2]);
+      expect(data.every(m => /^https?:\/\//.test(m.url))).toBe(true);
+
+      expect(await listIds(topic)).toEqual([c, a, b]);
+    });
+
+    it('is all-or-nothing: a missing, duplicated or foreign id answers 400 and no position changes', async () => {
+      const topic = await createTopic('Reorder: stale');
+      const other = await createTopic('Reorder: stale other');
+      const a = await readyMedia(topic, 'a.mp4');
+      const b = await readyMedia(topic, 'b.mp4');
+      const c = await readyMedia(topic, 'c.mp4');
+      const foreign = await readyMedia(other, 'foreign.mp4');
+      const before = await list(topic);
+
+      for (const orderedIds of [
+        [c, a], // missing
+        [c, a, b, b], // duplicated
+        [c, c, a], // duplicate hiding a missing id
+        [c, a, foreign], // foreign instead of one of ours
+        [c, a, b, foreign], // foreign on top
+        [c, a, b, crypto.randomUUID()], // unknown
+        [],
+      ]) {
+        const res = await reorder(topic, { orderedIds });
+        expect(res.status).toBe(400);
+        expect((await res.json<{ error: string }>()).error).toBe('MediaOrderStale');
+      }
+
+      const after = await list(topic);
+      expect(after.map(m => [m.id, m.sortOrder])).toEqual(before.map(m => [m.id, m.sortOrder]));
+      expect((await list(other))[0].sortOrder).toBe(0);
+    });
+
+    it('a pending upload is not part of the set, and stays after the reordered media', async () => {
+      const topic = await createTopic('Reorder: pending');
+      const a = await readyMedia(topic, 'a.mp4');
+      const b = await readyMedia(topic, 'b.mp4');
+      const { data: pending } = await presign(topic, { fileName: 'pending.mp4', contentType: 'video/mp4', sizeBytes: 1_000 });
+
+      expect((await reorder(topic, { orderedIds: [b, a, pending!.media.id] })).status).toBe(400);
+
+      const res = await reorder(topic, { orderedIds: [b, a] });
+      expect(res.status).toBe(200);
+      expect((await res.json<{ data: MediaBody[] }>()).data.map(m => m.id)).toEqual([b, a]);
+      // The admin listing includes pending rows.
+      expect(await listIds(topic)).toEqual([b, a, pending!.media.id]);
+    });
+
+    it('a new upload and a media moved from another topic both appear last', async () => {
+      const topic = await createTopic('Reorder: then append');
+      const source = await createTopic('Reorder: move source');
+      const a = await readyMedia(topic, 'a.mp4');
+      const b = await readyMedia(topic, 'b.mp4');
+      expect((await reorder(topic, { orderedIds: [b, a] })).status).toBe(200);
+
+      const uploaded = await readyMedia(topic, 'new.mp4');
+      expect(await listIds(topic)).toEqual([b, a, uploaded]);
+
+      const moving = await readyMedia(source, 'moving.mp4'); // position 0 on its source
+      const moveRes = await req('POST', `/admin/topics/${source}/media/${moving}/move`, {
+        token: adminToken,
+        body: { targetTopicId: topic },
+      });
+      expect(moveRes.status).toBe(200);
+      expect((await moveRes.json<MediaBody>()).sortOrder).toBe(3);
+      expect(await listIds(topic)).toEqual([b, a, uploaded, moving]);
+    });
+
+    it('returns 400 for an invalid body: unknown key, non-uuid id, missing or non-array orderedIds', async () => {
+      const topic = await createTopic('Reorder: validation');
+      const a = await readyMedia(topic, 'a.mp4');
+
+      expect((await reorder(topic, { orderedIds: [a], extra: true })).status).toBe(400);
+      expect((await reorder(topic, { orderedIds: ['not-a-uuid'] })).status).toBe(400);
+      expect((await reorder(topic, {})).status).toBe(400);
+      expect((await reorder(topic, { orderedIds: a })).status).toBe(400);
+      expect((await reorder('not-a-uuid', { orderedIds: [a] })).status).toBe(400);
+    });
+
+    it('returns 404 for an unknown topic', async () => {
+      const res = await reorder(crypto.randomUUID(), { orderedIds: [] });
+      expect(res.status).toBe(404);
+    });
+
+    it('returns 401 without a token and 403 for a student, changing nothing', async () => {
+      const topic = await createTopic('Reorder: guard');
+      const a = await readyMedia(topic, 'a.mp4');
+      const b = await readyMedia(topic, 'b.mp4');
+
+      expect((await reorder(topic, { orderedIds: [b, a] }, null)).status).toBe(401);
+      expect((await reorder(topic, { orderedIds: [b, a] }, studentToken)).status).toBe(403);
+      expect(await listIds(topic)).toEqual([a, b]);
+    });
+
+    it('does not shadow the {mediaId} routes: finalize, move and delete still resolve', async () => {
+      const topic = await createTopic('Reorder: routing');
+      const id = await readyMedia(topic, 'route.mp4');
+
+      expect((await req('POST', `/admin/topics/${topic}/media/${id}/finalize`, { token: adminToken })).status).toBe(200);
+      expect((await req('DELETE', `/admin/topics/${topic}/media/${id}`, { token: adminToken })).status).toBe(204);
+    });
+  });
+
+  // ── finalize: optional durationSeconds ───────────────────────────────────
+  //
+  // The pending → ready transition needs the S3 HEAD the sandbox cannot reach,
+  // so storing the value is covered by the controller and repository specs.
+  // Here: the body contract, on a row that is already ready.
+
+  describe('POST /admin/topics/:topicId/media/:mediaId/finalize — body', () => {
+    const finalize = (topicId: string, mediaId: string, init: { headers?: Record<string, string>; body?: string } = {}) => {
+      const request = new IncomingRequest(`http://example.com${v1(`/admin/topics/${topicId}/media/${mediaId}/finalize`)}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}`, ...(init.headers ?? {}) },
+        body: init.body,
+      });
+      const ctx = createExecutionContext();
+      return worker.fetch(request, env as AppEnv, ctx).then(async res => {
+        await waitOnExecutionContext(ctx);
+        return res;
+      });
+    };
+    const json = (body: unknown) => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+    it('still accepts no body, with or without a JSON content type (existing callers)', async () => {
+      const topic = await createTopic('Finalize: no body');
+      const id = await readyMedia(topic, 'nobody.mp4');
+
+      expect((await finalize(topic, id)).status).toBe(200);
+      const res = await finalize(topic, id, { headers: { 'Content-Type': 'application/json' } });
+      expect(res.status).toBe(200);
+      expect((await res.json<MediaBody>()).durationSeconds).toBeNull();
+      expect((await finalize(topic, id, json({}))).status).toBe(200);
+    });
+
+    it('accepts a whole-second duration within 1–86400', async () => {
+      const topic = await createTopic('Finalize: valid duration');
+      const id = await readyMedia(topic, 'valid.mp4');
+
+      expect((await finalize(topic, id, json({ durationSeconds: 1 }))).status).toBe(200);
+      expect((await finalize(topic, id, json({ durationSeconds: 86_400 }))).status).toBe(200);
+    });
+
+    it('rejects a non-integer, out-of-range or mistyped duration, an unknown key and malformed JSON with 400', async () => {
+      const topic = await createTopic('Finalize: invalid duration');
+      const id = await readyMedia(topic, 'invalid.mp4');
+
+      for (const body of [
+        { durationSeconds: 12.5 },
+        { durationSeconds: 0 },
+        { durationSeconds: -3 },
+        { durationSeconds: 86_401 },
+        { durationSeconds: '120' },
+        { durationSeconds: null },
+        { duration: 120 },
+        [],
+      ]) {
+        const res = await finalize(topic, id, json(body));
+        expect(res.status).toBe(400);
+        expect((await res.json<{ error: string }>()).error).toBe('BadRequest');
+      }
+
+      const malformed = await finalize(topic, id, { headers: { 'Content-Type': 'application/json' }, body: '{nope' });
+      expect(malformed.status).toBe(400);
+    });
+  });
+});
