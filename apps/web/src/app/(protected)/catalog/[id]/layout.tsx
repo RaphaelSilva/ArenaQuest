@@ -18,11 +18,10 @@ type CatalogTopicLayoutProps = {
 };
 
 /**
- * The fluid shell (RFC 0028 §6). The width bands follow the width available to
- * the page, not the viewport: from `lg` the catalog layout shows a 280 px
- * sidebar, so "1024 px available" is a 1304 px viewport and "1536 px
- * available" is an 1816 px one. Below that the shell is full width with
- * gutters; then it grows up to 1200 px, and stops at 1440 px.
+ * The fluid shell (RFC 0028 §6). Under `lg` (1024 px) it is full width with
+ * gutters; from `lg` it grows up to 1200 px; from `2xl` (1536 px) it stops at
+ * 1440 px. The bands are viewport breakpoints, so a tablet in landscape gets
+ * the two-column lesson even with the catalog sidebar open.
  */
 const SHELL_CLASS =
   'mx-auto w-full px-4 py-8 md:px-6 lg:max-w-[1200px] lg:px-10 2xl:max-w-[1440px]';
