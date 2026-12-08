@@ -33,7 +33,6 @@ vi.mock('next/link', () => ({
 }));
 
 import { SubmissionsPage } from '../SubmissionsPage';
-import { SubmissionsButton } from '../SubmissionsButton';
 
 const t = dictPt.submissions;
 
@@ -142,37 +141,5 @@ describe('SubmissionsPage direct link', () => {
     fireEvent.click(screen.getByRole('button', { name: t.viewer.close }));
     fireEvent.click(screen.getByRole('tab', { name: t.tabs.class }));
     expect(mockReplace).toHaveBeenCalledWith('/catalog/t1/submissions?tab=class', { scroll: false });
-  });
-});
-
-describe('SubmissionsButton', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('links to the page with both counts', async () => {
-    mockClient.submissions.summary.mockResolvedValue(summary({ usage: { topicCount: 2, bytes: 0 }, classCount: 8 }));
-    render(<SubmissionsButton topicId="t1" />);
-
-    const link = await screen.findByRole('link', { name: new RegExp(t.button.label) });
-    expect(link).toHaveAttribute('href', '/catalog/t1/submissions');
-    expect(await screen.findByText(t.button.mineAndClass(2, 8))).toBeInTheDocument();
-    expect(t.button.mineAndClass(2, 8)).toBe('2 minhas · 8 da turma');
-  });
-
-  it('shows only the own count when sharing is off', async () => {
-    mockClient.submissions.summary.mockResolvedValue(
-      summary({ sharingEnabled: false, usage: { topicCount: 2, bytes: 0 }, classCount: 0 }),
-    );
-    render(<SubmissionsButton topicId="t1" />);
-
-    expect(await screen.findByText(t.button.mine(2))).toBeInTheDocument();
-    expect(screen.queryByText(/da turma/)).not.toBeInTheDocument();
-  });
-
-  it('still renders the button without counts when the summary fails', async () => {
-    mockClient.submissions.summary.mockRejectedValue(new SubmissionsApiError('NetworkError', 0, 'x'));
-    render(<SubmissionsButton topicId="t1" />);
-    expect(screen.getByRole('link', { name: new RegExp(t.button.label) })).toBeInTheDocument();
   });
 });

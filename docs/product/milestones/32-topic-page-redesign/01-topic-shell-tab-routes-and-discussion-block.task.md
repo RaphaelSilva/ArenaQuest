@@ -1,6 +1,6 @@
 # Task 01 — Frontend: Topic shell, tab routes and discussion block (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -54,17 +54,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] A leaf topic shows *Aula*, *Notas* and *Demonstrações* and no *Subtópicos*; a topic with subtopics shows *Subtópicos* as its last tab; a topic with subtopics and no text and no media has no *Aula* tab and opens on *Subtópicos*.
-- [ ] `/catalog/{id}/notes` and `/catalog/{id}/subtopics` open on their tab after a reload, and Back returns to the previous tab.
-- [ ] Opening `/catalog/{id}` issues no request to the notes routes the submissions summary or the submissions list.
-- [ ] All four tab labels fit a 360 px wide screen without scrolling the bar, and each tab is at least 44 px tall.
-- [ ] Text typed in the discussion composer is still there after switching tabs, and the composer is present under every tab.
-- [ ] A root topic shows neither *Notas* nor the discussion, as today.
-- [ ] No section is rendered with only an empty state inside, and the demonstrations button is gone from the page.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] A leaf topic shows *Aula*, *Notas* and *Demonstrações* and no *Subtópicos*; a topic with subtopics shows *Subtópicos* as its last tab; a topic with subtopics and no text and no media has no *Aula* tab and opens on *Subtópicos*.
+- [x] `/catalog/{id}/notes` and `/catalog/{id}/subtopics` open on their tab after a reload, and Back returns to the previous tab.
+- [x] Opening `/catalog/{id}` issues no request to the notes routes the submissions summary or the submissions list.
+- [x] All four tab labels fit a 360 px wide screen without scrolling the bar, and each tab is at least 44 px tall.
+- [x] Text typed in the discussion composer is still there after switching tabs, and the composer is present under every tab.
+- [x] A root topic shows neither *Notas* nor the discussion, as today.
+- [x] No section is rendered with only an empty state inside, and the demonstrations button is gone from the page.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

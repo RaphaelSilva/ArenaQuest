@@ -46,7 +46,6 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { SubmissionsButton } from '../SubmissionsButton';
 import { SubmissionsPage } from '../SubmissionsPage';
 import { StaffUserSubmissionsSection } from '../StaffUserSubmissionsSection';
 import { staffActionsFor } from '../StaffSubmissionActions';
@@ -109,27 +108,6 @@ beforeEach(() => {
   currentRoles = ['content_creator'];
   mockClient.topics.getById.mockResolvedValue({ id: 't1', title: 'Kihon' });
   mockClient.submissions.summary.mockResolvedValue(summary({ totalCount: 4 }));
-});
-
-describe('SubmissionsButton for staff', () => {
-  it('reads Student demonstrations with the topic total', async () => {
-    currentRoles = ['admin'];
-    mockClient.submissions.summary.mockResolvedValue(summary({ totalCount: 7 }));
-    render(<SubmissionsButton topicId="t1" />);
-
-    const link = await screen.findByRole('link', { name: new RegExp(t.button.staffLabel) });
-    expect(link).toHaveAttribute('href', '/catalog/t1/submissions');
-    expect(await screen.findByText(t.button.total(7))).toBeInTheDocument();
-    expect(t.button.staffLabel).toBe('Demonstrações dos alunos');
-    expect(screen.queryByText(t.button.mineAndClass(3, 8))).not.toBeInTheDocument();
-  });
-
-  it('keeps the student label for a student', async () => {
-    currentRoles = ['student'];
-    render(<SubmissionsButton topicId="t1" />);
-    expect(await screen.findByText(t.button.mineAndClass(3, 8))).toBeInTheDocument();
-    expect(screen.queryByText(t.button.staffLabel)).not.toBeInTheDocument();
-  });
 });
 
 describe('All tab', () => {
