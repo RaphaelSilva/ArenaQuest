@@ -2267,6 +2267,8 @@ export const dictEn = {
       materialsTitle: 'Materials',
       nowPlaying: 'Now playing',
       playVideo: (n: number, title: string) => `Play video ${n}: ${title}`,
+      playVideoWithDuration: (n: number, title: string, duration: string) =>
+        `Play video ${n}: ${title} (${duration})`,
     },
     mediaCard: {
       hide: 'Hide',

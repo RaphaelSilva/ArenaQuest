@@ -34,6 +34,9 @@ const makeMedia = (overrides: Partial<Media>): Media =>
     type: 'video/mp4',
     sizeBytes: 1024,
     status: 'ready',
+    title: null,
+    sortOrder: 0,
+    durationSeconds: null,
     uploadedBy: 'creator-1',
     createdAt: '2026-10-01T00:00:00.000Z',
     updatedAt: '2026-10-01T00:00:00.000Z',
@@ -232,6 +235,87 @@ describe('MediaList — video playlist', () => {
     fireEvent.play(await player(container));
 
     expect(onVisitTopic).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MediaList — stored title, order and duration', () => {
+  // Sort orders, names and dates all disagree with the array order on purpose:
+  // the array order (the API's) is the only one that counts.
+  const STAFF_VIDEOS = [
+    makeMedia({
+      id: 'video-a',
+      url: 'https://example.com/a.mp4',
+      originalName: 'zz_raw-upload.mp4',
+      title: 'Warm-up',
+      sortOrder: 2,
+      durationSeconds: 754,
+      createdAt: '2026-10-04T00:00:00.000Z',
+    }),
+    makeMedia({
+      id: 'video-b',
+      url: 'https://example.com/b.mp4',
+      originalName: 'kihon_basics.mp4',
+      title: null,
+      sortOrder: 0,
+      durationSeconds: null,
+      createdAt: '2026-10-01T00:00:00.000Z',
+    }),
+    makeMedia({
+      id: 'video-c',
+      url: 'https://example.com/c.mp4',
+      originalName: 'aa_long-class.mp4',
+      title: '   ',
+      sortOrder: 1,
+      durationSeconds: 3723,
+      createdAt: '2026-10-02T00:00:00.000Z',
+    }),
+  ];
+
+  it('shows the stored title, falls back to the file-name title, and keeps the order received', async () => {
+    const { container } = renderList({ media: STAFF_VIDEOS });
+    const el = await player(container);
+
+    expect(el).toHaveAttribute('src', 'https://example.com/a.mp4');
+    const rows = within(screen.getByRole('list')).getAllByRole('button');
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      copy.playVideoWithDuration(1, 'Warm-up', '12:34'),
+      copy.playVideo(2, 'kihon basics'),
+      copy.playVideoWithDuration(3, 'aa long class', '1:02:03'),
+    ]);
+    // The caption under the player reads the same title as its row.
+    expect(screen.getAllByText('Warm-up')).toHaveLength(2);
+    expect(screen.queryByText('zz raw upload')).not.toBeInTheDocument();
+  });
+
+  it('shows a duration on the rows that have one and nothing on the row that has none', async () => {
+    const { container } = renderList({ media: STAFF_VIDEOS });
+    const el = await player(container);
+
+    const rows = within(screen.getByRole('list')).getAllByRole('button');
+    const trailing = rows.map((r) => r.querySelector('[data-slot="row-trailing"]'));
+    expect(trailing[0]).toHaveTextContent('12:34');
+    expect(trailing[1]).toBeEmptyDOMElement();
+    expect(trailing[2]).toHaveTextContent('1:02:03');
+    expect(screen.queryByText('0:00')).not.toBeInTheDocument();
+
+    // A video with no duration is still selectable and plays in the same player.
+    fireEvent.click(rows[1]);
+    expect(el).toHaveAttribute('src', 'https://example.com/b.mp4');
+    expect(rows[1]).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('titles a material with its stored title, falling back to the file name', () => {
+    renderList({
+      media: [
+        makeMedia({ ...PDF, id: 'pdf-titled', title: 'Class handout' }),
+        makeMedia({ ...PDF, id: 'pdf-untitled', originalName: 'reading_list.pdf', title: null }),
+      ],
+    });
+
+    const rows = within(screen.getByRole('list')).getAllByRole('button');
+    expect(within(rows[0]).getByText('Class handout')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('reading list')).toBeInTheDocument();
+    expect(screen.queryByText('class handout 2026')).not.toBeInTheDocument();
   });
 });
 
