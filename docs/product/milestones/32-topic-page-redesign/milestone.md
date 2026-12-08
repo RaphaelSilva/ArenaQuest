@@ -176,7 +176,7 @@ Out of scope (explicit, from RFC 0028 Non-Goals):
 | 01 | [Topic shell, tab routes and discussion block](./01-topic-shell-tab-routes-and-discussion-block.task.md) | 1 | Frontend | ✅ Done |
 | 02 | [Demonstrations tab inside the topic shell](./02-demonstrations-tab-inside-the-topic-shell.task.md) | 1 | Frontend | ✅ Done |
 | 03 | [Video playlist and materials list](./03-video-playlist-and-materials-list.task.md) | 2 | Frontend | ✅ Done |
-| 04 | [Fluid widths and text clamp](./04-fluid-widths-and-text-clamp.task.md) | 2 | Frontend | ☐ Open |
+| 04 | [Fluid widths and text clamp](./04-fluid-widths-and-text-clamp.task.md) | 2 | Frontend | ✅ Done |
 | 05 | [Media title, order and duration](./05-media-title-order-and-duration.task.md) | 3 | Backend | ☐ Open |
 | 06 | [Backoffice media title and reorder](./06-backoffice-media-title-and-reorder.task.md) | 3 | Frontend | ☐ Open |
 | 07 | [Catalog playlist reads title, order and duration](./07-catalog-playlist-reads-title-order-and-duration.task.md) | 3 | Frontend | ☐ Open |
