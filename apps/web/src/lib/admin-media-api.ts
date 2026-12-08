@@ -81,8 +81,22 @@ export function createAdminMediaApi(http: HttpTransport) {
       return res.json();
     },
 
-    async finalize(topicId: string, mediaId: string): Promise<Media> {
-      const res = await http('POST', `/admin/topics/${topicId}/media/${mediaId}/finalize`);
+    /**
+     * Marks the upload ready. `durationSeconds` (a video's length, whole seconds)
+     * is sent only when given; without it the request carries no body at all.
+     */
+    async finalize(
+      topicId: string,
+      mediaId: string,
+      options?: { durationSeconds?: number },
+    ): Promise<Media> {
+      const path = `/admin/topics/${topicId}/media/${mediaId}/finalize`;
+      const res =
+        options?.durationSeconds === undefined
+          ? await http('POST', path)
+          : await http('POST', path, {
+              body: JSON.stringify({ durationSeconds: options.durationSeconds }),
+            });
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string; detail?: string };
         throw new Error(body.detail ?? body.error ?? `Failed to finalize media (${res.status})`);
