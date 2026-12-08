@@ -2838,12 +2838,9 @@ export const dictEn = {
       gb: (n: number) => `${n} GB`,
     },
     page: {
-      title: 'Demonstrations',
-      subtitle: 'Send videos, photos or PDFs showing your practice on this topic.',
       loading: 'Loading demonstrations…',
       loadError: 'Demonstrations could not be loaded.',
       notFound: 'Topic not found.',
-      backToTopic: 'Back to the topic',
     },
     tabs: {
       label: 'Topic demonstrations',

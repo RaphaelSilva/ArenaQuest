@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dictPt } from '@web/i18n/dict-pt';
+import type { TopicPageState } from '@web/context/topic-page-context';
 import { SubmissionsApiError, type StaffAuthoredSubmission, type StaffSubmissionView } from '@web/lib/submissions-api';
 import { summary, view } from './fixtures';
 
 const mockClient = {
-  topics: { getById: vi.fn() },
   submissions: {
     summary: vi.fn(),
     listMine: vi.fn(),
@@ -25,6 +25,9 @@ const mockClient = {
 
 let currentRoles: string[] = [];
 
+// The topic shell's context: the tab reads the topic from it and never fetches it.
+const mockShell = { status: 'ready', data: { topicId: 't1' } } as TopicPageState;
+
 vi.mock('@web/context/auth-context', async () => {
   const actual = await vi.importActual('@web/context/auth-context');
   return { ...actual, useApiClient: () => mockClient };
@@ -32,6 +35,9 @@ vi.mock('@web/context/auth-context', async () => {
 vi.mock('@web/hooks/use-auth', () => ({
   useHasRole: (...roles: string[]) => roles.some((r) => currentRoles.includes(r)),
   useCurrentUser: () => ({ id: 'admin-1', name: 'Admin Ana' }),
+}));
+vi.mock('@web/context/topic-page-context', () => ({
+  useTopicPageState: () => mockShell,
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -95,8 +101,8 @@ const beaRemoved = staffView({
 
 async function renderAllTab(data: StaffSubmissionView[]) {
   mockClient.submissions.listAll.mockResolvedValue({ data, nextCursor: null });
-  render(<SubmissionsPage topicId="t1" />);
-  await screen.findByRole('tab', { name: t.tabs.all });
+  render(<SubmissionsPage />);
+  await screen.findByRole('button', { name: t.tabs.all });
 }
 
 function card(title: string) {
@@ -106,7 +112,6 @@ function card(title: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   currentRoles = ['content_creator'];
-  mockClient.topics.getById.mockResolvedValue({ id: 't1', title: 'Kihon' });
   mockClient.submissions.summary.mockResolvedValue(summary({ totalCount: 4 }));
 });
 

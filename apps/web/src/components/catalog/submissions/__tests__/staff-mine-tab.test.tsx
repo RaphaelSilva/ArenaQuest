@@ -3,11 +3,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROLES } from '@arenaquest/shared/constants/roles';
 import { dictPt } from '@web/i18n/dict-pt';
+import type { TopicPageState } from '@web/context/topic-page-context';
 import type { StaffSubmissionView } from '@web/lib/submissions-api';
 import { summary, view } from './fixtures';
 
 const mockClient = {
-  topics: { getById: vi.fn(), list: vi.fn() },
+  topics: { list: vi.fn() },
   submissions: {
     summary: vi.fn(),
     listMine: vi.fn(),
@@ -29,6 +30,9 @@ let currentRoles: string[] = [];
 let mockSearch = new URLSearchParams();
 const mockReplace = vi.fn();
 
+// The topic shell's context: the tab reads the topic from it and never fetches it.
+const mockShell = { status: 'ready', data: { topicId: 't1' } } as TopicPageState;
+
 vi.mock('@web/context/auth-context', async () => {
   const actual = await vi.importActual('@web/context/auth-context');
   return { ...actual, useApiClient: () => mockClient };
@@ -36,6 +40,9 @@ vi.mock('@web/context/auth-context', async () => {
 vi.mock('@web/hooks/use-auth', () => ({
   useHasRole: (...roles: string[]) => roles.some((r) => currentRoles.includes(r)),
   useCurrentUser: () => ({ id: 'staff-1', name: 'Staff Sam' }),
+}));
+vi.mock('@web/context/topic-page-context', () => ({
+  useTopicPageState: () => mockShell,
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => mockSearch,
@@ -72,7 +79,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   currentRoles = [ROLES.ADMIN];
   mockSearch = new URLSearchParams();
-  mockClient.topics.getById.mockResolvedValue({ id: 't1', title: 'Kihon' });
   mockClient.submissions.summary.mockResolvedValue(summary({ totalCount: 4 }));
   mockClient.submissions.listMine.mockResolvedValue({ data: [ownKata], nextCursor: null });
   mockClient.submissions.listClass.mockResolvedValue({ data: [], nextCursor: null });
@@ -88,23 +94,23 @@ describe.each([
   });
 
   it('shows All (selected by default) and Mine, with no Class tab and no quota line on All', async () => {
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
-    expect(await screen.findByRole('tab', { name: t.tabs.all })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'false');
-    expect(screen.queryByRole('tab', { name: t.tabs.class })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t.tabs.all })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: t.tabs.mine })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('button', { name: t.tabs.class })).not.toBeInTheDocument();
     expect(screen.queryByText(QUOTA)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.upload.open })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('tab', { name: t.tabs.mine }));
+    fireEvent.click(screen.getByRole('button', { name: t.tabs.mine }));
     expect(mockReplace).toHaveBeenCalledWith('/catalog/t1/submissions?tab=mine', { scroll: false });
   });
 
   it('on Mine shows the upload button, the quota line and only their own uploads', async () => {
     mockSearch = new URLSearchParams('tab=mine');
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
-    expect(await screen.findByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: t.tabs.mine })).toHaveAttribute('aria-pressed', 'true');
     const card = await screen.findByRole('article', { name: 'Kata do Sam' });
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByRole('button', { name: t.upload.open })).toBeInTheDocument();
@@ -137,7 +143,7 @@ describe('a staff user authoring from Mine', () => {
     });
     mockClient.submissions.finalize.mockResolvedValue(view({ id: 'new', title: 'clip' }));
     const upload = vi.fn().mockResolvedValue(undefined);
-    render(<SubmissionsPage topicId="t1" upload={upload} />);
+    render(<SubmissionsPage upload={upload} />);
 
     await screen.findByRole('article', { name: 'Kata do Sam' });
     fireEvent.click(screen.getByRole('button', { name: t.upload.open }));
@@ -156,7 +162,7 @@ describe('a staff user authoring from Mine', () => {
 
   it('edits and shares their own demonstration', async () => {
     mockClient.submissions.edit.mockResolvedValue({ ...ownKata, visibility: 'shared' });
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
     const card = await screen.findByRole('article', { name: 'Kata do Sam' });
     fireEvent.click(within(card).getByRole('button', { name: t.card.edit }));
@@ -183,7 +189,7 @@ describe('a staff user authoring from Mine', () => {
       moved: [{ ...ownKata, topicNodeId: 't2', visibility: 'private' }],
       refused: [],
     });
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
     const card = await screen.findByRole('article', { name: 'Kata do Sam' });
     fireEvent.click(within(card).getByRole('button', { name: t.card.move }));
@@ -197,7 +203,7 @@ describe('a staff user authoring from Mine', () => {
 
   it('deletes their own demonstration after confirmation', async () => {
     mockClient.submissions.remove.mockResolvedValue(undefined);
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
     const card = await screen.findByRole('article', { name: 'Kata do Sam' });
     fireEvent.click(within(card).getByRole('button', { name: t.card.delete }));
@@ -215,7 +221,7 @@ describe('the All tab for staff', () => {
       ],
       nextCursor: null,
     });
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
     const ana = await screen.findByRole('list', { name: t.staff.groupLabel('Ana') });
     expect(within(ana).getByRole('article', { name: 'Kata da Ana' })).toBeInTheDocument();
@@ -232,11 +238,11 @@ describe('the All tab for staff', () => {
 describe('SubmissionsPage for a student', () => {
   it('is unchanged: Mine (default) and Class, with the quota line and upload, never All', async () => {
     currentRoles = [ROLES.STUDENT];
-    render(<SubmissionsPage topicId="t1" />);
+    render(<SubmissionsPage />);
 
-    expect(await screen.findByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([t.tabs.mine, t.tabs.class]);
-    expect(screen.queryByRole('tab', { name: t.tabs.all })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t.tabs.mine })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('group', { name: t.tabs.label })).getAllByRole('button').map((tab) => tab.textContent)).toEqual([t.tabs.mine, t.tabs.class]);
+    expect(screen.queryByRole('button', { name: t.tabs.all })).not.toBeInTheDocument();
     expect(screen.getByText(QUOTA)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: t.upload.open })).toBeInTheDocument();
     expect(mockClient.submissions.listAll).not.toHaveBeenCalled();
@@ -245,7 +251,7 @@ describe('SubmissionsPage for a student', () => {
   it('cannot reach All through ?tab=all', async () => {
     currentRoles = [ROLES.STUDENT];
     mockSearch = new URLSearchParams('tab=all');
-    render(<SubmissionsPage topicId="t1" />);
-    expect(await screen.findByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'true');
+    render(<SubmissionsPage />);
+    expect(await screen.findByRole('button', { name: t.tabs.mine })).toHaveAttribute('aria-pressed', 'true');
   });
 });
