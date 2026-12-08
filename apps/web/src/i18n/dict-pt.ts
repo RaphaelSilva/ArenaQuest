@@ -2168,9 +2168,7 @@ export const dictPt = {
       sectionSubtopics: 'Subtópicos',
       sectionMedia: 'Mídias',
       sectionDiscussion: 'Discussão',
-      emptyDescription: 'Nenhuma descrição disponível para este tópico.',
       emptySubtopics: 'Nenhum subtópico cadastrado.',
-      emptyMedia: 'Nenhum material de mídia disponível neste tópico.',
       emptyDiscussion: 'Nenhuma discussão iniciada neste tópico.',
       sectionError: 'Deu errado aqui! Não foi possível carregar esta seção.',
       drawerOpen: 'Abrir menu do catálogo',
@@ -2190,10 +2188,16 @@ export const dictPt = {
       back: '← Voltar',
       expandEllipsis: 'Mostrar mais breadcrumbs',
     },
+    topicTabs: {
+      navLabel: 'Seções do tópico',
+      lesson: 'Aula',
+      notes: 'Notas',
+      submissions: 'Demonstrações',
+      subtopics: 'Subtópicos',
+      emptyLesson: 'Este tópico ainda não tem texto nem mídias.',
+    },
     topicPage: {
       progress: 'Progresso',
-      subtopics: 'Subtópicos',
-      noSubtopics: 'Nenhum subtópico ainda',
       addSubtopic: '+ Adicionar subtópico',
       errorNotFound: 'Tópico não encontrado',
       estimatedMin: 'min. est.',
@@ -2831,14 +2835,6 @@ export const dictPt = {
     },
   },
   submissions: {
-    button: {
-      label: 'Demonstrações',
-      mine: (count: number) => `${count} ${count === 1 ? 'minha' : 'minhas'}`,
-      mineAndClass: (mine: number, cls: number) =>
-        `${mine} ${mine === 1 ? 'minha' : 'minhas'} · ${cls} da turma`,
-      staffLabel: 'Demonstrações dos alunos',
-      total: (count: number) => (count === 1 ? '1 no total' : `${count} no total`),
-    },
     size: {
       bytes: (n: number) => `${n} B`,
       kb: (n: number) => `${String(n).replace('.', ',')} KB`,

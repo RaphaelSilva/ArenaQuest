@@ -2164,9 +2164,7 @@ export const dictEn = {
       sectionSubtopics: 'Subtopics',
       sectionMedia: 'Media',
       sectionDiscussion: 'Discussion',
-      emptyDescription: 'No description available for this topic.',
       emptySubtopics: 'No subtopics registered.',
-      emptyMedia: 'No media materials available in this topic.',
       emptyDiscussion: 'No discussions started in this topic.',
       sectionError: 'Something went wrong! Unable to load this section.',
       drawerOpen: 'Open catalogue menu',
@@ -2186,10 +2184,16 @@ export const dictEn = {
       back: '← Back',
       expandEllipsis: 'Show more breadcrumbs',
     },
+    topicTabs: {
+      navLabel: 'Topic sections',
+      lesson: 'Lesson',
+      notes: 'Notes',
+      submissions: 'Demonstrations',
+      subtopics: 'Subtopics',
+      emptyLesson: 'This topic has no text or media yet.',
+    },
     topicPage: {
       progress: 'Progress',
-      subtopics: 'Subtopics',
-      noSubtopics: 'No subtopics yet',
       addSubtopic: '+ Add subtopic',
       errorNotFound: 'Topic not found',
       estimatedMin: 'est. min',
@@ -2827,13 +2831,6 @@ export const dictEn = {
     },
   },
   submissions: {
-    button: {
-      label: 'Demonstrations',
-      mine: (count: number) => `${count} mine`,
-      mineAndClass: (mine: number, cls: number) => `${mine} mine · ${cls} from the class`,
-      staffLabel: 'Student demonstrations',
-      total: (count: number) => (count === 1 ? '1 in total' : `${count} in total`),
-    },
     size: {
       bytes: (n: number) => `${n} B`,
       kb: (n: number) => `${n} KB`,

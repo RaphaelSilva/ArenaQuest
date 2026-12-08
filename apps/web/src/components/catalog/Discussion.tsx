@@ -152,6 +152,8 @@ export function Discussion({ topicId }: Props) {
         style={{ color: 'var(--aq-text3)' }}
       >
         {dict.catalog.redesign.sectionDiscussion}
+        <span aria-hidden> · </span>
+        <span data-testid="discussion-count">{comments.length}</span>
       </h2>
 
       {/* Composer */}
