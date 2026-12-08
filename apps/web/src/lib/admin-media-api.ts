@@ -12,6 +12,12 @@ export type Media = {
   originalName: string;
   uploadedById: string;
   status: MediaStatus;
+  /** Display title; `null` falls back to the file name. */
+  title: string | null;
+  /** Position within the topic. May repeat or leave gaps; lists arrive already ordered. */
+  sortOrder: number;
+  /** Length in whole seconds; `null` when unknown. */
+  durationSeconds: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -28,7 +34,7 @@ export type PresignResponse = {
 };
 
 /**
- * A non-OK answer from the media move endpoint, carrying the HTTP status and
+ * A non-OK answer from a media write endpoint (move, title, reorder), carrying the HTTP status and
  * the server's `error` code (`SameTopic`, `NotFound`, `MediaNotReady`, ...) and
  * its optional `detail`, so a caller can pick its message per answer.
  */
@@ -44,6 +50,15 @@ export class AdminMediaApiError extends Error {
     this.code = code;
     this.detail = detail;
   }
+}
+
+async function toApiError(res: Response): Promise<AdminMediaApiError> {
+  const body = (await res.json().catch(() => ({}))) as { error?: unknown; detail?: unknown };
+  return new AdminMediaApiError(
+    res.status,
+    typeof body.error === 'string' ? body.error : `HTTP_${res.status}`,
+    typeof body.detail === 'string' ? body.detail : undefined,
+  );
 }
 
 export function createAdminMediaApi(http: HttpTransport) {
@@ -80,15 +95,32 @@ export function createAdminMediaApi(http: HttpTransport) {
       const res = await http('POST', `/admin/topics/${topicId}/media/${mediaId}/move`, {
         body: JSON.stringify({ targetTopicId }),
       });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: unknown; detail?: unknown };
-        throw new AdminMediaApiError(
-          res.status,
-          typeof body.error === 'string' ? body.error : `HTTP_${res.status}`,
-          typeof body.detail === 'string' ? body.detail : undefined,
-        );
-      }
+      if (!res.ok) throw await toApiError(res);
       return (await res.json()) as Media;
+    },
+
+    /** Sets (trimmed, 1–120 chars) or clears (`null`) a media title; rejects with `AdminMediaApiError`. */
+    async updateMedia(topicId: string, mediaId: string, data: { title: string | null }): Promise<Media> {
+      const res = await http('PATCH', `/admin/topics/${topicId}/media/${mediaId}`, {
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw await toApiError(res);
+      return (await res.json()) as Media;
+    },
+
+    /**
+     * Rewrites the order of a topic's ready media. `orderedIds` must hold every
+     * ready media id of the topic exactly once; a stale list rejects with an
+     * `AdminMediaApiError` of status `400` (`MediaOrderStale`). Resolves to the
+     * ready media in the new order.
+     */
+    async reorderMedia(topicId: string, orderedIds: string[]): Promise<Media[]> {
+      const res = await http('POST', `/admin/topics/${topicId}/media/reorder`, {
+        body: JSON.stringify({ orderedIds }),
+      });
+      if (!res.ok) throw await toApiError(res);
+      const body = (await res.json()) as { data: Media[] };
+      return body.data;
     },
 
     async delete(topicId: string, mediaId: string): Promise<void> {
@@ -101,4 +133,4 @@ export function createAdminMediaApi(http: HttpTransport) {
 }
 
 const _err = () => { throw new Error('adminMediaApi is deprecated. Use useApiClient() hook instead.'); };
-export const adminMediaApi = { list: _err, getPresignedUrl: _err, finalize: _err, move: _err, delete: _err };
+export const adminMediaApi = { list: _err, getPresignedUrl: _err, finalize: _err, move: _err, updateMedia: _err, reorderMedia: _err, delete: _err };
