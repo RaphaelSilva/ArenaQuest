@@ -35,14 +35,15 @@ export default function CatalogTopicPage() {
   const hasPlaylist = media.filter(isVideoMedia).length > 1;
 
   // DOM order (RFC 0028 §4): player, playlist, materials, text — the stacked
-  // order under 1024 px of available width. From there (RFC 0028 §6) the
+  // order under a 1180 px viewport. From there (RFC 0028 §6; not `lg`, because
+  // the 280 px catalog sidebar would leave a 290 px player at 1024 px) the
   // playlist is placed in a sticky second column (340 px, 380 px on the widest
   // band) spanning the lesson's rows, and the rest flows down the first column.
   return (
     <div
       className={
         hasPlaylist
-          ? 'min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-8 2xl:grid-cols-[minmax(0,1fr)_380px]'
+          ? 'min-w-0 min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_340px] min-[1180px]:items-start min-[1180px]:gap-x-8 2xl:grid-cols-[minmax(0,1fr)_380px]'
           : 'min-w-0'
       }
     >
