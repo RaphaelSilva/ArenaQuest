@@ -2202,6 +2202,8 @@ export const dictPt = {
       errorNotFound: 'Tópico não encontrado',
       estimatedMin: 'min. est.',
       contentTitle: 'Sobre Este Tópico',
+      readMore: 'Ler mais',
+      readLess: 'Ler menos',
       mediaGalleryTitle: 'Galeria de Mídias',
     },
     sidebar: {

@@ -9,5 +9,10 @@ import { NotesPanel } from '@web/components/catalog/notes/NotesPanel';
 export default function CatalogTopicNotesPage() {
   const { topicId, topic } = useTopicPage();
   if (topic.parentId === null) return null;
-  return <NotesPanel topicId={topicId} />;
+  // A readable measure inside the wider shell (RFC 0028 §6).
+  return (
+    <div className="max-w-[760px]">
+      <NotesPanel topicId={topicId} />
+    </div>
+  );
 }

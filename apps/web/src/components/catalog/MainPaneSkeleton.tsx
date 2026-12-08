@@ -14,7 +14,7 @@ export function MainPaneSkeleton() {
 
       {/* Description card skeleton */}
       <div
-        className="rounded-[14px] border border-[var(--aq-border)] p-6 space-y-3"
+        className="max-w-[760px] rounded-[14px] border border-[var(--aq-border)] p-6 space-y-3"
         style={{ background: 'var(--aq-bg2)' }}
       >
         <div className="h-4 w-40 rounded bg-[var(--aq-bg3)]" />
@@ -25,15 +25,16 @@ export function MainPaneSkeleton() {
       {/* Subtopics grid skeleton */}
       <div>
         <div className="h-4 w-32 rounded bg-[var(--aq-bg3)] mb-4" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div
-            className="h-[100px] rounded-[12px] border border-[var(--aq-border)] p-5"
-            style={{ background: 'var(--aq-bg2)' }}
-          />
-          <div
-            className="h-[100px] rounded-[12px] border border-[var(--aq-border)] p-5"
-            style={{ background: 'var(--aq-bg2)' }}
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1304px]:grid-cols-3 min-[1816px]:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div
+              key={i}
+              className={`h-[100px] rounded-[12px] border border-[var(--aq-border)] p-5 ${
+                i === 2 ? 'hidden min-[1304px]:block' : i === 3 ? 'hidden min-[1816px]:block' : ''
+              }`}
+              style={{ background: 'var(--aq-bg2)' }}
+            />
+          ))}
         </div>
       </div>
 
@@ -41,7 +42,7 @@ export function MainPaneSkeleton() {
       <div>
         <div className="h-4 w-24 rounded bg-[var(--aq-bg3)] mb-4" />
         <div
-          className="h-[70px] rounded-[12px] border border-[var(--aq-border)]"
+          className="max-w-[760px] h-[70px] rounded-[12px] border border-[var(--aq-border)]"
           style={{ background: 'var(--aq-bg2)' }}
         />
       </div>

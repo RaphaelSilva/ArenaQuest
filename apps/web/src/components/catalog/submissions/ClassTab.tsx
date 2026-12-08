@@ -73,7 +73,7 @@ export function ClassTab({ topicId, onGoToMine }: ClassTabProps) {
       )}
 
       {pages.state === 'ready' && pages.items.length > 0 && (
-        <ul aria-label={t.class.label} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul aria-label={t.class.label} className="grid grid-cols-2 gap-3 sm:grid-cols-3 min-[1816px]:grid-cols-4">
           {pages.items.map((item) => (
             <li key={item.id}>
               <ClassSubmissionCard submission={item} onOpen={(submission) => setViewingId(submission.id)} />

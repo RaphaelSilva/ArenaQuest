@@ -18,6 +18,16 @@ type CatalogTopicLayoutProps = {
 };
 
 /**
+ * The fluid shell (RFC 0028 §6). The width bands follow the width available to
+ * the page, not the viewport: from `lg` the catalog layout shows a 280 px
+ * sidebar, so "1024 px available" is a 1304 px viewport and "1536 px
+ * available" is an 1816 px one. Below that the shell is full width with
+ * gutters; then it grows up to 1200 px, and stops at 1440 px.
+ */
+const SHELL_CLASS =
+  'mx-auto w-full px-4 py-8 md:px-6 min-[1304px]:max-w-[1200px] min-[1304px]:px-10 min-[1816px]:max-w-[1440px]';
+
+/**
  * The topic shell: breadcrumb, header, the tab block (tab bar + the active
  * tab's route) and, as a sibling below it, the discussion block. The shell is
  * outside the route segment that changes with the tab, so the discussion is
@@ -39,7 +49,7 @@ function TopicShell({ children }: { children: ReactNode }) {
 
   if (state.status === 'loading') {
     return (
-      <div className="mx-auto max-w-[900px] px-4 py-8 md:px-6 lg:px-10">
+      <div className={SHELL_CLASS}>
         <MainPaneSkeleton />
       </div>
     );
@@ -63,7 +73,7 @@ function TopicShell({ children }: { children: ReactNode }) {
   const pct = subtopicTotal > 0 ? Math.round((subtopicDone / subtopicTotal) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-[900px] px-4 py-8 md:px-6 lg:px-10">
+    <div className={SHELL_CLASS}>
       {/* Breadcrumb */}
       <CatalogBreadcrumb items={breadcrumbItems} backHref="/catalog" />
 
@@ -98,7 +108,7 @@ function TopicShell({ children }: { children: ReactNode }) {
       {/* Tab block: the bar and the active tab's route */}
       <div className="mb-8">
         <TopicTabs />
-        <div className="pt-6">{children}</div>
+        <div className="min-w-0 pt-6">{children}</div>
       </div>
 
       {/* Discussion block: a sibling of the tab block, present under every tab */}
