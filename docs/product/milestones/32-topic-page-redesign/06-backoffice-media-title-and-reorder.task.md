@@ -1,6 +1,6 @@
 # Task 06 — Frontend: Backoffice media title and reorder (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -46,15 +46,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Editing a title issues one `PATCH` with the trimmed title; clearing it sends null and the row falls back to the file-name title.
-- [ ] Moving a row issues one reorder request carrying every media id of the topic in the new order, and the list reflects it after a reload.
-- [ ] Every row can be moved to any position using only the keyboard.
-- [ ] A `400` from reorder reloads the list and shows a message; no row is lost from view.
-- [ ] A `content_creator` can use both controls.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] Editing a title issues one `PATCH` with the trimmed title; clearing it sends null and the row falls back to the file-name title.
+- [x] Moving a row issues one reorder request carrying every media id of the topic in the new order, and the list reflects it after a reload.
+- [x] Every row can be moved to any position using only the keyboard.
+- [x] A `400` from reorder reloads the list and shows a message; no row is lost from view.
+- [x] A `content_creator` can use both controls.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
