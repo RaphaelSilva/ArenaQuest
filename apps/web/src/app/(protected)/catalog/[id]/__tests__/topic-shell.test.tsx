@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dictPt } from '@web/i18n/dict-pt';
 
@@ -132,6 +132,42 @@ describe('topic shell', () => {
     expect(screen.getByText('Lesson body')).toBeInTheDocument();
     expect(screen.queryByText(tabs.emptyLesson)).not.toBeInTheDocument();
     expect(screen.queryByText(dictPt.catalog.topicPage.mediaGalleryTitle)).not.toBeInTheDocument();
+  });
+
+  it('orders the Lesson tab as player, playlist, materials, text', async () => {
+    const media = (id: string, originalName: string, type: string) => ({
+      id,
+      originalName,
+      type,
+      url: `https://example.com/${originalName}`,
+      sizeBytes: 1024,
+      status: 'ready',
+      createdAt: '2026-10-01T00:00:00.000Z',
+    });
+    setTopic({
+      content: 'Lesson body',
+      media: [
+        media('m1', 'handout.pdf', 'application/pdf'),
+        media('m2', 'first.mp4', 'video/mp4'),
+        media('m3', 'second.mp4', 'video/mp4'),
+      ],
+    });
+    await renderShell(<CatalogTopicPage />);
+
+    const lessonMedia = dictPt.catalog.lessonMedia;
+    await waitFor(() => expect(document.querySelector('video')).toBeInTheDocument());
+    const order = [
+      document.querySelector('video') as Element,
+      screen.getByText(lessonMedia.playlistTitle),
+      screen.getByText(lessonMedia.materialsTitle),
+      screen.getByText('Lesson body'),
+    ];
+    expect(document.querySelectorAll('video')).toHaveLength(1);
+    for (let i = 1; i < order.length; i += 1) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 
   it('shows a mixed topic Subtopics as its last tab and opens it on Lesson', async () => {

@@ -12,7 +12,7 @@ import { defaultTopicTab, hasLessonContent, readyMediaOf } from '@web/components
 
 /**
  * `/catalog/[id]` — the topic's first tab, rendered in place with no redirect:
- * *Lesson* (text and media, each omitted when empty), or the *Subtopics* grid
+ * *Lesson* (player, playlist, materials and text, each omitted when empty), or the *Subtopics* grid
  * on a container topic, which has no *Lesson* tab.
  */
 export default function CatalogTopicPage() {
@@ -30,12 +30,13 @@ export default function CatalogTopicPage() {
 
   return (
     <>
-      <ContentSection content={topic.content} />
+      {/* Order (RFC 0028 §4): player, playlist, materials, text. */}
       <MediaList
         media={readyMediaOf(topic)}
         onVisitTopic={reportVisit}
         onVideoWatched={reportVideoWatched}
       />
+      <ContentSection content={topic.content} />
     </>
   );
 }

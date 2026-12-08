@@ -2248,6 +2248,13 @@ export const dictEn = {
       photos: 'Photos',
       ariaLabel: 'Media tabs',
     },
+    lessonMedia: {
+      playerLabel: 'Lesson videos',
+      playlistTitle: 'Videos in this lesson',
+      materialsTitle: 'Materials',
+      nowPlaying: 'Now playing',
+      playVideo: (n: number, title: string) => `Play video ${n}: ${title}`,
+    },
     mediaCard: {
       hide: 'Hide',
       play: 'Play',
