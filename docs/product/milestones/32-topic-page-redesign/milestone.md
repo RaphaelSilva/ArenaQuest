@@ -180,7 +180,7 @@ Out of scope (explicit, from RFC 0028 Non-Goals):
 | 05 | [Media title, order and duration](./05-media-title-order-and-duration.task.md) | 3 | Backend | ✅ Done |
 | 06 | [Backoffice media title and reorder](./06-backoffice-media-title-and-reorder.task.md) | 3 | Frontend | ✅ Done |
 | 07 | [Catalog playlist reads title, order and duration](./07-catalog-playlist-reads-title-order-and-duration.task.md) | 3 | Frontend | ✅ Done |
-| 08 | [Uploader captures video duration](./08-uploader-captures-video-duration.task.md) | 4 | Frontend | ☐ Open |
+| 08 | [Uploader captures video duration](./08-uploader-captures-video-duration.task.md) | 4 | Frontend | ✅ Done |
 
 Dependency graph:
 
