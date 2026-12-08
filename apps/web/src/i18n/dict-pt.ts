@@ -2842,12 +2842,9 @@ export const dictPt = {
       gb: (n: number) => `${String(n).replace('.', ',')} GB`,
     },
     page: {
-      title: 'Demonstrações',
-      subtitle: 'Envie vídeos, fotos ou PDFs mostrando a sua prática neste tópico.',
       loading: 'Carregando as demonstrações…',
       loadError: 'As demonstrações não puderam ser carregadas.',
       notFound: 'Tópico não encontrado.',
-      backToTopic: 'Voltar ao tópico',
     },
     tabs: {
       label: 'Demonstrações do tópico',
