@@ -42,7 +42,7 @@ export default function CatalogTopicPage() {
     <div
       className={
         hasPlaylist
-          ? 'min-w-0 min-[1304px]:grid min-[1304px]:grid-cols-[minmax(0,1fr)_340px] min-[1304px]:items-start min-[1304px]:gap-x-8 min-[1816px]:grid-cols-[minmax(0,1fr)_380px]'
+          ? 'min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-x-8 2xl:grid-cols-[minmax(0,1fr)_380px]'
           : 'min-w-0'
       }
     >

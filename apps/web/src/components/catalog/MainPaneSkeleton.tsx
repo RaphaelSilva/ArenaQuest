@@ -25,12 +25,12 @@ export function MainPaneSkeleton() {
       {/* Subtopics grid skeleton */}
       <div>
         <div className="h-4 w-32 rounded bg-[var(--aq-bg3)] mb-4" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1304px]:grid-cols-3 min-[1816px]:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <div
               key={i}
               className={`h-[100px] rounded-[12px] border border-[var(--aq-border)] p-5 ${
-                i === 2 ? 'hidden min-[1304px]:block' : i === 3 ? 'hidden min-[1816px]:block' : ''
+                i === 2 ? 'hidden lg:block' : i === 3 ? 'hidden 2xl:block' : ''
               }`}
               style={{ background: 'var(--aq-bg2)' }}
             />

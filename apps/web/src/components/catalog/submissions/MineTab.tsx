@@ -235,7 +235,7 @@ export function MineTab({ topicId, summary, onUsageChanged, upload }: MineTabPro
       )}
 
       {pages.state === 'ready' && items.length > 0 && (
-        <ul aria-label={t.list.label} className="grid grid-cols-1 gap-3 min-[1304px]:grid-cols-2 min-[1816px]:grid-cols-3">
+        <ul aria-label={t.list.label} className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
           {items.map((item) => (
             <li key={item.id} className="min-w-0">
               <SubmissionCard

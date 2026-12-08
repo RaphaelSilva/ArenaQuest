@@ -25,7 +25,7 @@ type CatalogTopicLayoutProps = {
  * gutters; then it grows up to 1200 px, and stops at 1440 px.
  */
 const SHELL_CLASS =
-  'mx-auto w-full px-4 py-8 md:px-6 min-[1304px]:max-w-[1200px] min-[1304px]:px-10 min-[1816px]:max-w-[1440px]';
+  'mx-auto w-full px-4 py-8 md:px-6 lg:max-w-[1200px] lg:px-10 2xl:max-w-[1440px]';
 
 /**
  * The topic shell: breadcrumb, header, the tab block (tab bar + the active

@@ -64,7 +64,7 @@ export function AllTab({ topicId }: { topicId: string }) {
                 {t.staff.groupCount(group.items.length)}
               </span>
             </h3>
-            <ul aria-label={t.staff.groupLabel(group.authorName)} className="grid grid-cols-1 gap-3 min-[1304px]:grid-cols-2 min-[1816px]:grid-cols-3">
+            <ul aria-label={t.staff.groupLabel(group.authorName)} className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
               {group.items.map((item) => (
                 <li key={item.id} className="min-w-0">
                   <StaffSubmissionCard

@@ -14,7 +14,7 @@ export function SubtopicGrid() {
   if (topic.children.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 min-[1304px]:grid-cols-3 min-[1816px]:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {topic.children.map((child, i) => (
         <SubtopicCard
           key={child.id}
