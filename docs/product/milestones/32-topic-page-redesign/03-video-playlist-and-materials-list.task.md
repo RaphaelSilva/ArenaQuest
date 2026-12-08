@@ -1,6 +1,6 @@
 # Task 03 — Frontend: Video playlist and materials list (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -49,15 +49,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] A topic with four videos mounts exactly one `<video>` element and lists four rows in upload order, oldest first.
-- [ ] Selecting each row in turn and watching it reports *watched* once per media id; replaying a video reports nothing more.
-- [ ] A topic with one video shows the player and no list; a topic with only a PDF shows the *Materials* list and no player.
-- [ ] The order within *Aula* is player, playlist, materials, text.
-- [ ] File names are shown as titles without extension, underscores or hyphens.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] A topic with four videos mounts exactly one `<video>` element and lists four rows in upload order, oldest first.
+- [x] Selecting each row in turn and watching it reports *watched* once per media id; replaying a video reports nothing more.
+- [x] A topic with one video shows the player and no list; a topic with only a PDF shows the *Materials* list and no player.
+- [x] The order within *Aula* is player, playlist, materials, text.
+- [x] File names are shown as titles without extension, underscores or hyphens.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

@@ -2252,6 +2252,13 @@ export const dictPt = {
       photos: 'Fotos',
       ariaLabel: 'Abas de mídia',
     },
+    lessonMedia: {
+      playerLabel: 'Vídeos da aula',
+      playlistTitle: 'Vídeos desta aula',
+      materialsTitle: 'Materiais',
+      nowPlaying: 'Reproduzindo',
+      playVideo: (n: number, title: string) => `Reproduzir vídeo ${n}: ${title}`,
+    },
     mediaCard: {
       hide: 'Ocultar',
       play: 'Reproduzir',
