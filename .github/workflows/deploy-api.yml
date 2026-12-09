@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - develop
     paths:
       - 'apps/api/**'
       - 'packages/shared/**'
@@ -49,7 +48,7 @@ jobs:
         run: make test-api
 
   # ────────────────────────────────────────────────────────────────────────────
-  # 2. Deploy Staging — runs on both develop and main
+  # 2. Deploy Staging — runs on every push to main
   # ────────────────────────────────────────────────────────────────────────────
   deploy-staging:
     name: Deploy to Staging
