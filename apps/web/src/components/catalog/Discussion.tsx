@@ -146,12 +146,14 @@ export function Discussion({ topicId }: Props) {
   }
 
   return (
-    <section className="mb-8">
+    <section className="mb-8 max-w-[760px]">
       <h2
         className="mb-4 text-[13px] font-semibold uppercase tracking-widest"
         style={{ color: 'var(--aq-text3)' }}
       >
         {dict.catalog.redesign.sectionDiscussion}
+        <span aria-hidden> · </span>
+        <span data-testid="discussion-count">{comments.length}</span>
       </h2>
 
       {/* Composer */}

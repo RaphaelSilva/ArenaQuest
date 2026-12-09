@@ -56,6 +56,18 @@ export const MediaSchema = z.object({
     example: 'a1b2c3d4-e5f6-7890-1234-567890abcdef',
   }),
   status: MediaStatusSchema.openapi({ example: 'ready' }),
+  title: z.string().nullable().openapi({
+    description: 'Display title; `null` falls back to the file name.',
+    example: 'Opening kata',
+  }),
+  sortOrder: z.number().int().openapi({
+    description: 'Position within the topic. May repeat or leave gaps.',
+    example: 0,
+  }),
+  durationSeconds: z.number().int().nullable().openapi({
+    description: 'Length in whole seconds; `null` when unknown.',
+    example: 312,
+  }),
   createdAt: z.string().datetime().openapi({ example: '2023-01-01T12:00:00Z' }),
   updatedAt: z.string().datetime().openapi({ example: '2023-01-01T13:00:00Z' }),
 }).openapi('Media');

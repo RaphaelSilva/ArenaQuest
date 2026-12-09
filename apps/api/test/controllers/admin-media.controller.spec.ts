@@ -1,5 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { AdminMediaController } from '@api/controllers/admin-media.controller';
+import {
+  AdminMediaController,
+  FinalizeUploadSchema,
+  ReorderMediaSchema,
+  UpdateMediaSchema,
+} from '@api/controllers/admin-media.controller';
 import type { ITopicNodeRepository, IMediaRepository, IStorageAdapter, TopicNodeRecord } from '@arenaquest/shared/ports';
 import { Entities } from '@arenaquest/shared/types/entities';
 
@@ -28,7 +33,11 @@ const MEDIA_PENDING: Entities.Content.Media = {
   originalName: 'file.pdf',
   type: 'application/pdf',
   sizeBytes: 1000,
+  url: '',
   status: Entities.Config.MediaStatus.PENDING,
+  title: null,
+  sortOrder: 0,
+  durationSeconds: null,
   uploadedById: 'user-1',
   createdAt: new Date(),
   updatedAt: new Date(),
@@ -57,6 +66,10 @@ function makeMediaRepo(overrides: Partial<IMediaRepository> = {}): IMediaReposit
     listByTopic: vi.fn(async () => [MEDIA_PENDING]),
     create: vi.fn(async () => MEDIA_PENDING),
     markReady: vi.fn(async () => MEDIA_READY),
+    updateTitle: vi.fn(async (id, topicId, title) =>
+      id === MEDIA_READY.id && topicId === MEDIA_READY.topicNodeId ? { ...MEDIA_READY, title } : null,
+    ),
+    reorder: vi.fn(async () => {}),
     moveToTopic: vi.fn(async (id, _from, to) => ({ ...MEDIA_READY, id, topicNodeId: to, updatedAt: new Date() })),
     softDelete: vi.fn(async () => {}),
     hardDelete: vi.fn(async () => {}),
@@ -200,6 +213,12 @@ describe('AdminMediaController', () => {
       if (!result.ok) return;
       expect(result.data.status).toBe(Entities.Config.MediaStatus.READY);
       expect(mediaRepo.markReady).toHaveBeenCalledWith('media-1');
+    });
+
+    it('passes a given duration to markReady', async () => {
+      const result = await controller.finalizeUpload('topic-1', 'media-1', { durationSeconds: 312 });
+      expect(result.ok).toBe(true);
+      expect(mediaRepo.markReady).toHaveBeenCalledWith('media-1', { durationSeconds: 312 });
     });
 
     it('is idempotent — returns current record without calling markReady if already READY', async () => {
@@ -405,6 +424,137 @@ describe('AdminMediaController', () => {
       if (result.ok) return;
       expect(result.status).toBe(409);
       expect(result.error).toBe('MediaNotReady');
+    });
+  });
+  // ── updateMedia ───────────────────────────────────────────────────────────
+
+  describe('updateMedia', () => {
+    it('sets the title and returns the media with a signed url when ready', async () => {
+      const result = await controller.updateMedia('topic-1', 'media-1', { title: 'Opening kata' });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.data.title).toBe('Opening kata');
+      expect(result.data.url).toMatch(/^https?:\/\//);
+      expect(mediaRepo.updateTitle).toHaveBeenCalledWith('media-1', 'topic-1', 'Opening kata');
+    });
+
+    it('clears the title with null', async () => {
+      const result = await controller.updateMedia('topic-1', 'media-1', { title: null });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.data.title).toBeNull();
+      expect(mediaRepo.updateTitle).toHaveBeenCalledWith('media-1', 'topic-1', null);
+    });
+
+    it('does not sign a url for a pending item', async () => {
+      mediaRepo.updateTitle = vi.fn(async () => ({ ...MEDIA_PENDING, title: 'Draft' }));
+      const result = await controller.updateMedia('topic-1', 'media-1', { title: 'Draft' });
+      expect(result.ok).toBe(true);
+      expect(storageAdapter.getPresignedDownloadUrl).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the media is not on that topic', async () => {
+      const result = await controller.updateMedia('other-topic', 'media-1', { title: 'X' });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.status).toBe(404);
+      expect(result.error).toBe('NotFound');
+    });
+  });
+
+  // ── reorderMedia ──────────────────────────────────────────────────────────
+
+  describe('reorderMedia', () => {
+    const A = '00000000-0000-4000-8000-00000000000a';
+    const B = '00000000-0000-4000-8000-00000000000b';
+    const C = '00000000-0000-4000-8000-00000000000c';
+    const FOREIGN = '00000000-0000-4000-8000-00000000000f';
+    const ready = (id: string, sortOrder: number): Entities.Content.Media => ({ ...MEDIA_READY, id, sortOrder });
+
+    beforeEach(() => {
+      let rows = [ready(A, 0), ready(B, 1), ready(C, 2)];
+      mediaRepo.listByTopic = vi.fn(async () => rows);
+      mediaRepo.reorder = vi.fn(async (_topicId: string, ids: string[]) => {
+        rows = ids.map((id, i) => ready(id, i));
+      });
+    });
+
+    it('reorders and returns the ready media in the new order with signed urls', async () => {
+      const result = await controller.reorderMedia('topic-1', { orderedIds: [C, A, B] });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(mediaRepo.reorder).toHaveBeenCalledWith('topic-1', [C, A, B]);
+      expect(result.data.map(m => m.id)).toEqual([C, A, B]);
+      expect(result.data.map(m => m.sortOrder)).toEqual([0, 1, 2]);
+      expect(result.data.every(m => /^https?:\/\//.test(m.url))).toBe(true);
+      // The stale check reads READY rows only.
+      expect(mediaRepo.listByTopic).toHaveBeenCalledWith('topic-1');
+    });
+
+    it.each([
+      ['a missing id', [A, B]],
+      ['a duplicated id', [A, B, B]],
+      ['a duplicate hiding a missing id', [A, A, B]],
+      ['a foreign id', [A, B, FOREIGN]],
+      ['an extra foreign id', [A, B, C, FOREIGN]],
+      ['an empty list', []],
+    ])('rejects %s with 400 MediaOrderStale and writes nothing', async (_label, orderedIds) => {
+      const result = await controller.reorderMedia('topic-1', { orderedIds });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.status).toBe(400);
+      expect(result.error).toBe('MediaOrderStale');
+      expect(mediaRepo.reorder).not.toHaveBeenCalled();
+    });
+
+    it('accepts an empty list for a topic with no ready media', async () => {
+      mediaRepo.listByTopic = vi.fn(async () => []);
+      const result = await controller.reorderMedia('topic-1', { orderedIds: [] });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.data).toEqual([]);
+    });
+
+    it('returns 404 when the topic does not exist', async () => {
+      const result = await controller.reorderMedia('nonexistent', { orderedIds: [A] });
+      expect(result.ok).toBe(false);
+      if (result.ok) return;
+      expect(result.status).toBe(404);
+      expect(mediaRepo.reorder).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── body schemas ──────────────────────────────────────────────────────────
+
+  describe('body schemas', () => {
+    it('UpdateMediaSchema trims, bounds the title to 1–120 characters and accepts null', () => {
+      expect(UpdateMediaSchema.parse({ title: '  Opening kata  ' })).toEqual({ title: 'Opening kata' });
+      expect(UpdateMediaSchema.parse({ title: null })).toEqual({ title: null });
+      expect(UpdateMediaSchema.safeParse({ title: 'x'.repeat(120) }).success).toBe(true);
+      expect(UpdateMediaSchema.safeParse({ title: 'x'.repeat(121) }).success).toBe(false);
+      expect(UpdateMediaSchema.safeParse({ title: '   ' }).success).toBe(false);
+      expect(UpdateMediaSchema.safeParse({}).success).toBe(false);
+      expect(UpdateMediaSchema.safeParse({ title: 'ok', sortOrder: 1 }).success).toBe(false);
+    });
+
+    it('ReorderMediaSchema requires uuid ids and rejects an unknown key', () => {
+      const id = '00000000-0000-4000-8000-00000000000a';
+      expect(ReorderMediaSchema.safeParse({ orderedIds: [id] }).success).toBe(true);
+      expect(ReorderMediaSchema.safeParse({ orderedIds: ['nope'] }).success).toBe(false);
+      expect(ReorderMediaSchema.safeParse({}).success).toBe(false);
+      expect(ReorderMediaSchema.safeParse({ orderedIds: [id], extra: true }).success).toBe(false);
+    });
+
+    it('FinalizeUploadSchema accepts an omitted or whole-second duration within 1–86400', () => {
+      expect(FinalizeUploadSchema.parse({})).toEqual({});
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: 1 }).success).toBe(true);
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: 86_400 }).success).toBe(true);
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: 0 }).success).toBe(false);
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: 86_401 }).success).toBe(false);
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: 12.5 }).success).toBe(false);
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: '12' }).success).toBe(false);
+      expect(FinalizeUploadSchema.safeParse({ durationSeconds: null }).success).toBe(false);
+      expect(FinalizeUploadSchema.safeParse({ duration: 12 }).success).toBe(false);
     });
   });
 });

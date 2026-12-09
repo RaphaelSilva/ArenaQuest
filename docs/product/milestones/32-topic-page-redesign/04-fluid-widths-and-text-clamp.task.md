@@ -1,6 +1,6 @@
 # Task 04 — Frontend: Fluid widths and text clamp (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -49,14 +49,14 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] At 390, 820, 1180, 1440 and 2560 px wide the page has no horizontal scroll and the player is fully inside the viewport height.
-- [ ] The playlist is beside the player from 1024 px and below it under that; it stays in view while the lesson column scrolls.
-- [ ] The shell is never wider than 1440 px.
-- [ ] A long topic text shows about six lines and *Ler mais*; expanding and collapsing works by keyboard; a short text shows no control.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] At 390, 820, 1180, 1440 and 2560 px wide the page has no horizontal scroll and the player is fully inside the viewport height.
+- [x] The playlist is beside the player from 1024 px and below it under that; it stays in view while the lesson column scrolls.
+- [x] The shell is never wider than 1440 px.
+- [x] A long topic text shows about six lines and *Ler mais*; expanding and collapsing works by keyboard; a short text shows no control.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

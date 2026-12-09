@@ -1,6 +1,6 @@
 # Task 08 — Frontend: Uploader captures video duration (Phase 4)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -44,14 +44,14 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Uploading an `mp4` through the backoffice stores its duration, and the catalog playlist shows it (with Task 07).
-- [ ] A video whose metadata cannot be read still uploads and reaches `ready`, with no duration.
-- [ ] Uploading a PDF or an image sends no duration.
-- [ ] No user-facing string is added outside the dictionaries.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] Uploading an `mp4` through the backoffice stores its duration, and the catalog playlist shows it (with Task 07).
+- [x] A video whose metadata cannot be read still uploads and reaches `ready`, with no duration.
+- [x] Uploading a PDF or an image sends no duration.
+- [x] No user-facing string is added outside the dictionaries.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

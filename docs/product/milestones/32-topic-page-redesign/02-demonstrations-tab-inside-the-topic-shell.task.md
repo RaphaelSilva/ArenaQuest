@@ -1,6 +1,6 @@
 # Task 02 — Frontend: Demonstrations tab inside the topic shell (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [32 — Topic page redesign: tabs and video playlist](./milestone.md)
 **RFC:** [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md)
 **Team:** Frontend Web
@@ -45,15 +45,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/catalog/{id}/submissions`, `/catalog/{id}/submissions?tab=class` and `/catalog/{id}/submissions/{sid}` each open with the *Demonstrações* tab active after a reload; the last one opens the viewer.
-- [ ] The page shows one breadcrumb and one title — the shell's.
-- [ ] A student with sharing on sees *Mine* and *Class*; with sharing off only *Mine*; staff see *All* and *Mine* and land on *All*.
-- [ ] The submissions list is requested only after the tab's address is visited.
-- [ ] A submission the caller cannot see renders the not-found state and reveals nothing, as today.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
-- [ ] Changed files lint clean; `make test-web` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] `/catalog/{id}/submissions`, `/catalog/{id}/submissions?tab=class` and `/catalog/{id}/submissions/{sid}` each open with the *Demonstrações* tab active after a reload; the last one opens the viewer.
+- [x] The page shows one breadcrumb and one title — the shell's.
+- [x] A student with sharing on sees *Mine* and *Class*; with sharing off only *Mine*; staff see *All* and *Mine* and land on *All*.
+- [x] The submissions list is requested only after the tab's address is visited.
+- [x] A submission the caller cannot see renders the not-found state and reveals nothing, as today.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The surface is usable at phone, tablet and desktop widths and by keyboard where interactive.
+- [x] Changed files lint clean; `make test-web` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
