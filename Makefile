@@ -201,7 +201,9 @@ test-scripts: ## Run the operational script unit tests (node:test — no network
 		scripts/mcp/tools/authoring.test.mjs \
 		scripts/mcp/confirm.test.mjs \
 		scripts/mcp/tools/ops.test.mjs \
-		scripts/mcp/no-destructive.test.mjs
+		scripts/mcp/no-destructive.test.mjs \
+		.claude/skills/ci-health/scripts/ci-health.test.mjs \
+		.claude/skills/deploy-preflight/scripts/preflight.test.mjs
 
 # Migration lint (RFC 0021 §2.1): base migrations are frozen, new ones additive
 # unless their header carries `-- @contract: <reason>`. Compares with BASE

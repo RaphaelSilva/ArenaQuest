@@ -19,7 +19,7 @@ It never touches production, never writes a secret, and never runs on `main`.
 | Input | Source | Default |
 |---|---|---|
 | Candidate name | `CANDIDATE=`, or derived from `feature/m<N>/candidate` → `m<N>` | the current branch |
-| Label | asked, or picked in §2 step 2 | the only label with a staging D1 |
+| Label | asked, or picked in §2 step 2 | `arenaquest`, the reference label for staging and previews |
 | Scope | `api` · `web` · `all` (`--scope web` needs `API_URL=`) | `all` |
 | PR | the open PR whose head is the candidate branch | looked up |
 
@@ -35,9 +35,17 @@ so — the PR is most likely merged and the next step is teardown (§7).
    `wrangler login` (local) or `CF_API_TOKEN` + `CF_ACCOUNT_ID` (CI).
 2. **Pick the label.** `pnpm --filter api exec wrangler d1 list --json` and keep the labels
    in `config/labels/*.jsonc` whose staging D1 (`environments.staging.d1.name`) exists.
-   - Exactly one → use it, and say why in the report (*"the only label with a staging D1"*).
-   - Several and none requested → ask which one.
-   - None → stop: staging is not provisioned (`make set-new-label LABEL=<l>`).
+   - `arenaquest` is the **reference label** for staging and previews: use it unless the
+     owner names another, or the candidate needs a label's own data or brand.
+   - `arenaquest` staging not provisioned → say so, and fall back to a provisioned label
+     only with the owner's agreement; name the fallback in the report.
+   - None provisioned → stop: staging is not provisioned (`make set-new-label LABEL=<l>`).
+   The whole of this step and the next two is one command:
+   `node .claude/skills/deploy-preflight/scripts/preflight.mjs --label <l> --target preview`
+   — it must answer **GO**. It also catches the two settings that break a preview without
+   an error in the deploy itself: preview URLs switched off on the staging Worker
+   (`preview-urls` — `wrangler preview` then returns no URL), and a Pages project whose
+   production branch is not `main` (`pages-branch`).
 3. **Preview secrets — by name only, never print a value.** A preview deployment inherits
    no secret from the staging Worker; the CLI ships a per-deploy `JWT_SECRET` plus any
    `AQ_PREVIEW_<NAME>` found in the shell. Check whether `AQ_PREVIEW_R2_ACCESS_KEY_ID`,
@@ -135,7 +143,7 @@ Limitações: <e.g. upload/download desligados — faltam AQ_PREVIEW_R2_*; Googl
 Migrations aplicadas até <NNNN> no D1 compartilhado do staging <label>. Para desfazer:
 pnpm --filter api exec wrangler d1 time-travel restore <db> --bookmark=<bookmark> --env <label>-staging
 
-Por que <label>: <o único label com D1 de staging | escolhido por você>.
+Por que <label>: <label de referência | escolhido por você | fallback: arenaquest sem staging>.
 Depois do merge, a remoção (make preview-delete-staging LABEL=<label> CANDIDATE=<c>)
 será perguntada antes de rodar.
 ```
