@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import {
   parseArgs,
   pagesProductionBranch,
+  d1IdInList,
   updateProfileResourceIds,
   setProfileCustomDomain,
   buildProvisionPlan,
@@ -143,7 +144,7 @@ test('parseArgs rejects an unknown --only step', () => {
 });
 
 test('Pages projects use the repository branch convention', () => {
-  assert.equal(pagesProductionBranch('staging'), 'develop');
+  assert.equal(pagesProductionBranch('staging'), 'main');
   assert.equal(pagesProductionBranch('production'), 'main');
 });
 
@@ -590,4 +591,11 @@ test('checkResults maps the report onto the checklist exit codes: 0 present, 1 m
   assert.equal(mapExitCode(results), 2);
   assert.equal(results.find((r) => r.key === 'pages acme-web').status, 'skip');
   assert.ok(results.every((r) => ['cf-resources', 'api-secrets', 'previews'].includes(r.group)));
+});
+
+test('d1IdInList: a profile id absent from the account is not trusted', () => {
+  const list = JSON.stringify([{ uuid: 'aaaa-1111', name: 'acme-db' }]);
+  assert.equal(d1IdInList(list, 'aaaa-1111'), true);
+  assert.equal(d1IdInList(list, 'bbbb-2222'), false);
+  assert.equal(d1IdInList('not json', 'aaaa-1111'), false);
 });

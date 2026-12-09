@@ -69,8 +69,21 @@ test('db-reset-local is local-only and idempotently replaces all workerd state',
     await access(path.join(root, 'apps/api/.wrangler/state/v3/d1'));
 
     const commands = (await readFile(logPath, 'utf8')).trim().split('\n');
-    assert.equal(commands.length, 8);
-    assert.ok(commands.every((command) => command.includes('wrangler d1 ') && command.includes(' --local')));
+    // Two full resets. The count is not pinned: the local seed grows with every
+    // feature (SQL files, placeholder R2 objects) and a pinned number broke CI the
+    // first time it did. What must hold is that both runs issue the same commands
+    // and that every one of them targets the local replica.
+    assert.ok(commands.length >= 4 && commands.length % 2 === 0, `unexpected command count: ${commands.length}`);
+    const half = commands.length / 2;
+    assert.deepEqual(commands.slice(half), commands.slice(0, half));
+    assert.ok(commands[0].includes('wrangler d1 migrations apply') && commands[0].includes(' --local'));
+    assert.ok(
+      commands.every(
+        (command) =>
+          (command.includes('wrangler d1 ') || command.includes('wrangler r2 object put ')) &&
+          command.includes(' --local'),
+      ),
+    );
     assert.ok(commands.every((command) => !command.includes('--remote') && !command.includes('deploy')));
   });
 });

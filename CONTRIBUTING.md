@@ -34,42 +34,47 @@ there is no long-lived integration branch in between.
 
 - **`main`** is the trunk and the only long-lived branch. Direct pushes are **not
   allowed**: changes land through a reviewed Pull Request. A merge deploys
-  **staging first, then production** in one pipeline — see *What a merge deploys*.
+  **staging only**; production is released by hand — see *What a merge deploys*.
 - **`feature/*`** branches are short-lived and created from `main`. They are
   merged back into `main` via Pull Request.
 - **`hotfix/*`** branches are also cut from `main` and follow the same path; the
   only difference is urgency, not mechanics.
 - There is **no `develop` branch**. Its two former jobs are covered directly:
-  staging validation by dispatching the deploy workflow on the feature branch,
-  and the production gate by the environment approval below. A long-lived
-  integration branch that lags behind `main` is worse than none — pushing to a
-  stale one redeploys staging with *older* code, silently.
+  validation before the merge by a candidate preview, and the production gate by
+  a manual release. A long-lived integration branch that lags behind `main` is
+  worse than none — pushing to a stale one redeploys staging with *older* code,
+  silently.
 
 ### What a merge deploys
 
-The deploy workflows (`.github/workflows/deploy-{api,web}.yml`) run three jobs in
-sequence:
+Each workflow in `.github/workflows/` has one role:
+
+| Workflow | Trigger | Role |
+|---|---|---|
+| `ci.yml` | every PR to `main`, every push to `main` | The only verification: migrations lint, lint, build, tests, OpenAPI / generated types, breaking-change check, demo seed. A required check on `main`. |
+| `deploy-staging.yml` | a **green** CI run on `main` (or manual) | Deploys the reference label, `arenaquest`, to staging — API and web — at the commit CI verified. Skips a merge that changes nothing deployable. |
+| `preview-candidate.yml` | manual, from a candidate branch | Deploys that branch as a preview of staging (`https://<name>.<label>-web-staging.pages.dev`). Default label `arenaquest`. |
+| `deploy-production.yml` | manual, from `main` | One label per run, behind that label's environment approval. |
+| `backup.yml` | daily / weekly schedule | Production backups and the restore drill. |
 
 ```
-verify (lint · build · test)
-   └─► deploy-staging      # no branch condition
-          └─► deploy-production   # if: github.ref_name == 'main'
+PR ──► CI ──► merge into main ──► CI ──► deploy-staging (arenaquest)
+                                             production: released by hand
 ```
 
-So production is never reached without staging having just been deployed from the
-same commit — but that is a pipeline step, not a soak period. **The human gate is
-the environment approval**: the production jobs declare
-`environment: production | prod-spaziord | prod-budo`, so a *required reviewer*
-configured on those GitHub Environments pauses the run and waits for an explicit
-approval before anything touches production.
+**Nothing deploys production on a push.** A release is an operator's act:
+`make deploy-prod` (or the deploy CLI) from a clean checkout of `main`, or the
+*Deploy Production* workflow, which runs the same CLI and waits for the required
+reviewer of `production | prod-spaziord | prod-budo`.
 
-### Validating on staging before merging
+### Validating before merging
 
-`deploy-staging` has no branch condition and both workflows expose
-`workflow_dispatch`, so any branch can be deployed to staging on demand — from
-the Actions tab, run *Deploy API* / *Deploy Web* against your feature branch.
-Production is skipped automatically, because the ref is not `main`. Locally, the
-equivalent is `make deploy-staging`.
+A candidate branch is validated as a **preview of staging**, not by deploying the
+branch over staging: `make deploy-preview-staging LABEL=arenaquest CANDIDATE=m<N>`
+locally, or the *Preview Candidate* workflow run from that branch. The preview has
+its own API and web URLs and never replaces the live staging Worker or the Pages
+production branch. `arenaquest` is the reference label for staging and previews;
+another label's staging is deployed on demand (*Deploy Staging* → `label`).
 
 ---
 

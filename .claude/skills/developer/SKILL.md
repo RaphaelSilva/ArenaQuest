@@ -54,10 +54,10 @@ Never invent topology. Compute it from the task's source folder.
   each later task cuts from the **HEAD of the previous task branch**. No `candidate`.
 - **Push once per task, at the very end.** Never push intermediate commits. A merge
   into a candidate/subject branch is pushed immediately after it occurs.
-- **Reaching a real environment does not require `main`.** `deploy-staging` has no
-  branch condition and both deploy workflows expose `workflow_dispatch`, so a branch
-  can be validated on staging on demand (Actions → *Deploy API* / *Deploy Web*, or
-  `make deploy-staging` locally) — production is skipped because the ref is not `main`.
+- **Reaching a real environment does not require `main`.** A candidate is validated
+  as a preview of staging (the `preview-candidate` skill, or Actions → *Preview
+  Candidate* from the branch) — it never replaces live staging. Staging itself follows
+  `main` (*Deploy Staging*, after a green CI) and production is released by hand.
 - **PR creation requires explicit user confirmation.** The PR targets `main` and is the
   only path into it. (No PRs at all in chained mode.)
 

@@ -86,9 +86,13 @@ confirmation itself, migrates the profile's D1 database, deploys the Worker, and
 builds + deploys the Pages project with the brand vars baked from the profile —
 so the Makefile targets no longer hardcode a database name or brand env.
 Cloudflare credentials are resolved by context: `wrangler login` locally, or
-`CF_API_TOKEN` + `CF_ACCOUNT_ID` in CI. CI runs the same CLI over a
-`strategy.matrix.label` of `[arenaquest, spaziord, budo]`. See
-`docs/onboarding.md` for the full invocation and the manual release path.
+`CF_API_TOKEN` + `CF_ACCOUNT_ID` in CI. The workflows run the same CLI, one role
+each: `deploy-staging.yml` deploys the reference label `arenaquest` to staging after
+a **green CI on `main`** (`workflow_run`; another label on dispatch),
+`preview-candidate.yml` is manual from a candidate branch, and
+`deploy-production.yml` is **manual only**, one label per run behind its environment
+approval — nothing deploys production on a push. `ci.yml` is the only verification.
+See `docs/onboarding.md` for the full invocation and the manual release path.
 
 **Provisioning a new tenant:**
 ```bash
@@ -410,7 +414,7 @@ Next.js 15 + React 19 frontend deployed to Cloudflare Pages via `@cloudflare/nex
 ## Key Conventions
 
 - **Commit style** — Conventional Commits (`feature:`, `hotfix:`, etc.). See CONTRIBUTING.md.
-- **Branch strategy** — `main` is the trunk and the only long-lived branch (a merge deploys staging, then production behind an approval); every branch is cut from `main` and returns through a reviewed PR. There is no `develop`.
+- **Branch strategy** — `main` is the trunk and the only long-lived branch (a merge deploys staging; production is released by hand); every branch is cut from `main` and returns through a reviewed PR. There is no `develop`.
 - **One git worktree per feature** — the root checkout stays on `main`, clean, and is only used to open worktrees. A feature is opened with `make worktree-open` (`scripts/git/worktree.mjs`) under `.worktrees/` (gitignored), named after its candidate (`feature/m<N>/candidate` → `.worktrees/m<N>-candidate`), and every branch hop, commit and merge for it happens inside that worktree. Run `make setup` in a new worktree (deps, env files and local D1 are per worktree). Planning is a separate, earlier worktree and PR: the RFC → milestone/backlog/epic → task files chain is written in `.worktrees/rfc-<NNNN>-<slug>` (branch `docs/rfc-<NNNN>-<slug>`) and merged into `main` before the feature worktree is opened. A worktree stays on disk through review and is removed only after its PR is merged into `main`, by `make worktree-sweep` — run automatically by the Claude Code `SessionStart` hook in `.claude/settings.json` (needs `gh auth login`). The sweep only touches worktrees carrying the marker `worktree-open` writes, and skips a dirty one or one with commits the PR lacks. Never touch a worktree you did not open — others may belong to another process. See CONTRIBUTING.md, `write-rfc` and the `developer` skill.
 - **Package manager** — pnpm with frozen lockfile.
 - **TypeScript** — strict mode. Shared types live in `packages/shared`.

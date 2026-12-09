@@ -181,9 +181,11 @@ The following GitHub Actions workflows are defined in `.github/workflows/`:
 
 | Workflow | Trigger | Purpose |
 |---|---|---|
-| `ci.yml` | Push / PR → `main`, `develop` | Lint → Build → Test |
-| `deploy-web.yml` | Push → `main`, `develop` | Build & deploy `apps/web` |
-| `deploy-api.yml` | Push → `main`, `develop` | Build & deploy `apps/api` |
+| `ci.yml` | Push / PR → `main` | Lint → Build → Test (the only verification) |
+| `deploy-staging.yml` | Green CI on `main`, or manual | Deploy the `arenaquest` label to staging |
+| `preview-candidate.yml` | Manual, from a candidate branch | Preview of staging for that branch |
+| `deploy-production.yml` | Manual, from `main` | Release one label to production (approval required) |
+| `backup.yml` | Schedule | Production backups and restore drill |
 
 ### Required GitHub Secrets
 

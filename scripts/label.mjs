@@ -842,7 +842,7 @@ export function provisioningCommands(profile, schema, env) {
   lines.push(`wrangler d1 create ${e.d1.name}`);
   lines.push(`wrangler kv namespace create ${kvNamespace}`);
   lines.push(`wrangler r2 bucket create ${e.r2.bucket}`);
-  const pagesBranch = env === 'production' ? 'main' : 'develop';
+  const pagesBranch = 'main';
   lines.push(`# Pages project: create "${e.pagesProject}" (dashboard) or: wrangler pages project create ${e.pagesProject} --production-branch ${pagesBranch}`);
   lines.push(`# Google OAuth: create a Web client and register the redirect URI:`);
   lines.push(`#   https://${e.apiHost}/auth/google/callback`);
@@ -860,7 +860,7 @@ export function workflowStanza(profile, env) {
   const e = profile.environments[env];
   const b = profile.brand || {};
   return [
-    `# --- ${profile.label} (${env}) — deploy-web.yml build env ---`,
+    `# --- ${profile.label} (${env}) — web build env (baked by the deploy CLI) ---`,
     `NEXT_PUBLIC_API_URL: https://${e.apiHost}`,
     `NEXT_PUBLIC_BRAND_SIGLA: ${b.NEXT_PUBLIC_BRAND_SIGLA ?? ''}`,
     `NEXT_PUBLIC_BRAND_NAME_PREFIX: ${b.NEXT_PUBLIC_BRAND_NAME_PREFIX ?? ''}`,
@@ -869,7 +869,7 @@ export function workflowStanza(profile, env) {
     `NEXT_PUBLIC_BRAND_ACCENT: ${b.NEXT_PUBLIC_BRAND_ACCENT ?? ''}`,
     `NEXT_PUBLIC_BRAND_WHATSAPP: ${b.NEXT_PUBLIC_BRAND_WHATSAPP ?? ''}`,
     `# Pages project: --project-name=${e.pagesProject}`,
-    `# deploy-api.yml: wrangler deploy --env ${env === 'production' ? profile.label : profile.label + '-staging'}`,
+    `# Worker: wrangler deploy --env ${env === 'production' ? profile.label : profile.label + '-staging'}`,
   ].join('\n');
 }
 

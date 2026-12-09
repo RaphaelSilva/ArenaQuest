@@ -1,0 +1,67 @@
+name: Deploy Production
+
+# MANUAL ONLY. Production is released by an operator — normally from a terminal
+# with `make deploy-prod` / the deploy CLI. This workflow is the same CLI behind
+# a button, for when no terminal is at hand: one label per run, from `main` only,
+# and behind the required reviewers of that label's GitHub environment.
+# Nothing in this repository deploys production on a push.
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: 'Label to release to production'
+        required: true
+        type: choice
+        options: [arenaquest, budo, spaziord]
+      scope:
+        description: 'What to deploy'
+        required: true
+        type: choice
+        default: all
+        options: [all, api, web]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production-${{ inputs.label }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.label }} to Production
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Each label has its own environment, with its own Cloudflare credentials and
+    # required reviewers: arenaquest → production, the others → prod-<label>.
+    environment:
+      name: ${{ inputs.label == 'arenaquest' && 'production' || format('prod-{0}', inputs.label) }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared
+        run: pnpm turbo build --filter @arenaquest/shared
+
+      - name: Deploy (Production)
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          LABEL: ${{ inputs.label }}
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          node scripts/cloudflare/deploy.mjs --label "$LABEL" -e production --yes --scope "$SCOPE"
+          echo "Released \`$LABEL\` to production (scope \`$SCOPE\`) at \`${GITHUB_SHA}\`." >> "$GITHUB_STEP_SUMMARY"

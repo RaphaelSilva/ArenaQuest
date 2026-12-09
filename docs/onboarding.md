@@ -279,12 +279,16 @@ never prompted for:
   (JWT_SECRET, R2_*, …) are never read — they persist on the Worker across
   deploys.
 
-The staging CI jobs use the same path: `deploy-api.yml` / `deploy-web.yml` run
-`deploy.mjs --label arenaquest -e staging --yes --scope api|web`, guard included.
+The staging workflow uses the same path: after a green CI on `main`,
+`deploy-staging.yml` runs `deploy.mjs --label arenaquest -e staging --yes --scope all`,
+guard included. `arenaquest` is the reference label for staging and previews; another
+label's staging is deployed by dispatching that workflow with its `label` input.
+Production is never deployed on a push: `deploy-production.yml` is manual, one label
+per run.
 
-Adding a brand is one line in each workflow's `strategy.matrix.include` plus a
-new `config/labels/<label>.jsonc` — no copied job stanza and no new deploy
-config store.
+Adding a brand is one entry in the `label` options of the deploy and preview
+workflows plus a new `config/labels/<label>.jsonc` — no copied job stanza and no new
+deploy config store.
 
 **Staging sends no real e-mail.** Every label's staging profile uses `mail.driver: "console"`
 (RFC 0021 §2.5): activation, password-reset and notification mails are written to the Worker log

@@ -297,8 +297,22 @@ export function wranglerEnvName(label, env) {
   return env === 'production' ? label : `${label}-staging`;
 }
 
-export function pagesProductionBranch(env) {
-  return env === 'production' ? 'main' : 'develop';
+export function pagesProductionBranch() {
+  // `main` is the only long-lived branch: staging and production both deploy from
+  // it. A staging project created with `develop` (the former trunk) serves a
+  // deploy from `main` only on the alias main.<project>.pages.dev.
+  return 'main';
+}
+
+/**
+ * True when `id` is one of the D1 databases `wrangler d1 list --json` returned.
+ * A profile can carry the id of a database that was since deleted; trusting it
+ * skips the create and leaves every later step pointing at nothing.
+ */
+export function d1IdInList(listOutput, id) {
+  let parsed;
+  try { parsed = JSON.parse(listOutput); } catch { return false; }
+  return Array.isArray(parsed) && parsed.some((db) => db && (db.uuid === id || db.id === id));
 }
 
 /**
@@ -731,9 +745,13 @@ function listPages(name) {
 }
 
 function ensureD1(profileEnv) {
-  if (!isPlaceholder(profileEnv.d1?.id)) return profileEnv.d1.id;
+  const list = runCommand(wranglerArgv('api', 'd1', 'list', '--json'));
+  if (!isPlaceholder(profileEnv.d1?.id)) {
+    if (d1IdInList(list.stdout || list.output, profileEnv.d1.id)) return profileEnv.d1.id;
+    log.warn(`D1 ${profileEnv.d1.name}: the profile id ${profileEnv.d1.id} is not in this account — recreating`);
+  }
 
-  const existing = listD1(profileEnv.d1.name);
+  const existing = d1IdFrom(list, profileEnv.d1.name);
   if (existing) {
     log.ok(`D1 ${profileEnv.d1.name} already exists`);
     return existing;
