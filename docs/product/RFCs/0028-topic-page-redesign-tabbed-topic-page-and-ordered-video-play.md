@@ -1,7 +1,7 @@
 # RFC 0028: Topic page redesign: tabbed topic page and ordered video playlist
 
 **Date:** 2026-12-03
-**Status:** Approved
+**Status:** Implemented
 **Author:** raphaelsilva
 **Affected:**
 - `apps/web/src/app/(protected)/catalog/[id]/layout.tsx` (new — the topic shell: breadcrumb, today's header, tab bar, the discussion below the active tab; loads the topic once for every tab)
@@ -18,7 +18,7 @@
 - `apps/web/src/components/admin/MediaList.tsx` (edit a media title, reorder by drag or by move up / move down)
 - `apps/web/src/lib/topics-api.ts` (`updateMedia`, `reorderMedia`; `Media` gains `title`, `sortOrder`, `durationSeconds`)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (tab labels, playlist and materials strings, identical keys)
-- `apps/api/migrations/00NN_add_media_title_and_order.sql` (new — `title`, `sort_order`, `duration_seconds` on `media`; the number is confirmed when the migration is written, since RFC 0023, RFC 0027 and M30 may land first)
+- `apps/api/migrations/0033_media_title_order_duration.sql` (new — `title`, `sort_order`, `duration_seconds` on `media`)
 - `packages/shared/types/entities.ts` (`Entities.Content.Media` gains the three fields)
 - `packages/shared/ports/i-media-repository.ts` (`update`, `reorder`; `CreateMediaInput.durationSeconds`)
 - `apps/api/src/adapters/db/d1-media-repository.ts` (ordering, `update`, `reorder`, append position on create and on move)
@@ -419,6 +419,25 @@ None open.
 | 2026-12-03 | A topic with subtopics but no text and no media has no *Aula* tab and opens on *Subtópicos* | Product owner |
 | 2026-12-03 | Tab labels carry no counters (neither demonstrations nor subtopics) | Product owner |
 | 2026-12-03 | This RFC ships as milestone 32 | Product owner |
+
+### Implementation notes (Milestone 32, merged 2026-12-09, PR #96)
+
+Where the delivered code differs from the design above:
+
+- **Two-column *Aula* starts at a 1180 px viewport, not 1024 px.** The catalog sidebar takes 280 px
+  from 1024 px, which left a 290 px player beside the playlist. Between 1024 and 1179 px the lesson
+  stays in one column; the shell's own bands (1200 px from 1024 px, 1440 px from 1536 px) are as designed.
+- **Reorder answers `{ "data": Media[] }`**, the envelope of the existing media listing, not a bare
+  array. A stale list is `400 MediaOrderStale`; `orderedIds` holds the topic's *ready* media only.
+- **Bodies are validated with `@hono/zod-openapi` route schemas**, the pattern the media routes
+  already use, not `@ValidateBody`. Finalize validates its optional body in the handler, because the
+  web client has always sent an empty JSON body there.
+- **`updateMedia` and `reorderMedia` live in `apps/web/src/lib/admin-media-api.ts`**, where the admin
+  media calls and the `Media` type already were; `topics-api.ts` re-exports the type.
+- **A topic visit is reported once per page view**, on the first interaction with the player or a
+  row. It used to be sent on every `timeupdate`.
+- **The demonstrations' *Mine* / *Class* / *All* control has no arrow-key navigation**; each button is
+  reached with Tab and pressed with Enter or Space.
 
 ### Deferred
 

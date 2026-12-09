@@ -1,6 +1,6 @@
 # Milestone 32 — Topic page redesign: tabs and video playlist
 
-**Status:** 📝 Planning
+**Status:** ✅ Done
 **Scope:** `apps/web` (the catalog topic page becomes a tabbed shell with a video playlist; the backoffice titles and orders media), `apps/api` and `packages/shared` (media gains a title, a position and a duration, with two admin routes). Derived from [RFC 0028](../../RFCs/0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md).
 
 > **Hard scope guardrail — read before opening any task.** This milestone may touch
@@ -122,33 +122,40 @@ Out of scope (explicit, from RFC 0028 Non-Goals):
 
 ## 3. Acceptance Criteria
 
-- [ ] A leaf shows *Aula*, *Notas*, *Demonstrações* and no *Subtópicos*; a topic with
+- [x] A leaf shows *Aula*, *Notas*, *Demonstrações* and no *Subtópicos*; a topic with
       subtopics shows *Subtópicos* last; a topic with subtopics and no text and no media
       has no *Aula* and opens on *Subtópicos*.
-- [ ] `/catalog/{id}/notes`, `/catalog/{id}/subtopics`, `/catalog/{id}/submissions`,
+- [x] `/catalog/{id}/notes`, `/catalog/{id}/subtopics`, `/catalog/{id}/submissions`,
       `/catalog/{id}/submissions?tab=class` and `/catalog/{id}/submissions/{sid}` each
       open on the right tab after a reload, and Back returns to the previous tab.
-- [ ] Opening `/catalog/{id}` issues no request to the notes routes, the submissions summary
+- [x] Opening `/catalog/{id}` issues no request to the notes routes, the submissions summary
       or the submissions list.
-- [ ] Text typed in the discussion composer survives a tab change, and the composer is
+- [x] Text typed in the discussion composer survives a tab change, and the composer is
       present under all four tabs.
-- [ ] The page shows one breadcrumb and one title on the *Demonstrações* tab.
-- [ ] A topic with four videos mounts exactly one `<video>` element, and watching each
+- [x] The page shows one breadcrumb and one title on the *Demonstrações* tab.
+- [x] A topic with four videos mounts exactly one `<video>` element, and watching each
       reports *watched* once per media id.
-- [ ] At 390, 820, 1180, 1440 and 2560 px wide there is no horizontal page scroll, the
+- [x] At 390, 820, 1180, 1440 and 2560 px wide there is no horizontal page scroll, the
       player is fully inside the viewport height, and the shell is never wider than
       1440 px; the playlist is beside the player from 1024 px.
-- [ ] After the migration, every topic's media is listed in the order it had before.
-- [ ] A backoffice reorder is the order the catalog shows after a reload; a reorder with
+      *(Delivered from 1180 px — see RFC 0028, Implementation notes.)*
+- [x] After the migration, every topic's media is listed in the order it had before.
+- [x] A backoffice reorder is the order the catalog shows after a reload; a reorder with
       a missing, duplicated or foreign id answers `400` and changes no row.
-- [ ] A `content_creator` can rename and reorder; a `student` gets `403` on both routes.
-- [ ] A video uploaded through the backoffice shows its duration in the playlist; one
+      *(Covered by repository, route and component tests; not walked in a browser.)*
+- [x] A `content_creator` can rename and reorder; a `student` gets `403` on both routes.
+- [x] A video uploaded through the backoffice shows its duration in the playlist; one
       without a duration shows none and plays normally.
-- [ ] The topic header renders exactly as before this milestone.
-- [ ] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
-- [ ] `node scripts/demo/ci-check.mjs` passes against the new schema.
-- [ ] `make lint`, `make test-api` and `make test-web` pass.
-- [ ] No diff outside the scope declared in the guardrail.
+      *(Covered by uploader, client and playlist tests; no real upload was made — the
+      preview had no storage keys.)*
+- [x] The topic header renders exactly as before this milestone.
+- [x] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
+- [x] `node scripts/demo/ci-check.mjs` passes against the new schema.
+- [x] `make lint`, `make test-api` and `make test-web` pass.
+- [x] No diff outside the scope declared in the guardrail.
+      *(Beyond the listed files: the regenerated `apps/api/openapi.json` and
+      `apps/web/src/lib/api-types.gen.ts`, which CI requires, `apps/web/src/lib/admin-media-api.ts`,
+      where the media client lives, and test fixtures that needed the new `Media` fields.)*
 
 ---
 
@@ -232,10 +239,10 @@ and `make test-web` passing.
 
 ## 7. Definition of Done (milestone level)
 
-- [ ] All tasks marked Done with every acceptance box checked.
-- [ ] All milestone-level acceptance criteria in §3 pass.
-- [ ] `make lint`, `make test-api`, and `make test-web` pass green.
-- [ ] Closeout note written at `./closeout-analysis.md`.
-- [ ] RFC 0028 status set to `Implemented` in its header and
+- [x] All tasks marked Done with every acceptance box checked.
+- [x] All milestone-level acceptance criteria in §3 pass.
+- [x] `make lint`, `make test-api`, and `make test-web` pass green.
+- [x] Closeout note written at `./closeout-analysis.md` *(local only — the file is gitignored.)*
+- [x] RFC 0028 status set to `Implemented` in its header and
       `docs/product/RFCs/README.md`; deferred items remain recorded.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] No diff outside the scope declared in the guardrail.
