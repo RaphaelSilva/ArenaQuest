@@ -249,7 +249,7 @@ review, and the task that cites it changes with it. The RFC text is not modified
 - [ ] All tasks marked Done with every acceptance box checked.
 - [ ] All milestone-level acceptance criteria in §3 pass.
 - [ ] `make lint`, `make test-api`, and `make test-web` pass green.
-- [ ] The account's Cron Trigger allowance and CPU limit per Cron Trigger are confirmed against the plan the Workers run on **before** the second expression is deployed, and the outcome (two triggers, or the single-hourly fallback) is recorded in the closeout.
+- [x] The account's Cron Trigger allowance and CPU limit per Cron Trigger are confirmed against the plan the Workers run on **before** the second expression is deployed, and the outcome (two triggers, or the single-hourly fallback) is recorded in the closeout. — **two triggers**: the account moved to Workers Paid (read 2026-12-11; runbook → *Cron Trigger allowance — confirmed*).
 - [ ] Budo **staging** runs `PAYMENTS_PROVIDERS = mercadopago:…` on sandbox keys with the webhook registered: a demo student pays a demo invoice by simulated Pix, the ledger row carries the system actor, and the hourly run records `reconcile_payments` `ok`.
 - [ ] Every other label and environment — budo production included — still deploys with `PAYMENTS_PROVIDERS = none`. The production flip is an operator act after the owner's live check (a real R$ 1,00 charge and its refund), recorded in the closeout; it is not a task merge.
 - [ ] `docs/operations/payments.md` exists and `docs/onboarding.md` and `CLAUDE.md` describe the payments surface, its secrets and the hourly run.

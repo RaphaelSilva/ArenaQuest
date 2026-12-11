@@ -483,16 +483,15 @@ pnpm --filter api exec wrangler d1 execute <label>-db-staging --env <label>-stag
   --command "SELECT started_at, trigger, status, summary, error FROM job_runs WHERE job = 'reconcile_payments' ORDER BY started_at DESC LIMIT 5"
 ```
 
-### Cron Trigger allowance — not yet confirmed
+### Cron Trigger allowance — confirmed
 
-Each label × environment Worker now carries **two** cron expressions. The Cloudflare account's
-plan, the number of Cron Triggers in use across all its Workers and the cron CPU limit were
-**not checked** (no credentials where this was built). Record them before the milestone merges
-to `main`. If the account cannot carry two expressions per Worker, the fallback is a code change
-(not an operator step): keep only `17 * * * *` in `wrangler.jsonc` and let the hourly dispatch
-also run the daily jobs at the 06:xx invocation (`scheduledPlan` in
-`apps/api/src/jobs/reconcile-payments.ts`, with its tests). Daily jobs would then run at 06:17
-UTC, still ahead of the 07:30 backup.
+Each label × environment Worker carries **two** cron expressions (six Workers, twelve
+triggers). Read from the account on 2026-12-11: the plan is **Workers Paid** — 1,000 Cron
+Triggers per account, 15 minutes of CPU for a trigger with an interval of one hour or more,
+10,000 subrequests per invocation. Before the upgrade the account was on Workers Free
+(5 triggers, 10 ms CPU, 50 external subrequests), which could not carry the twelve.
+On budo staging the hourly run completed 211 times in a row with status `ok` between
+2026-12-03 and 2026-12-11.
 
 ---
 
@@ -620,10 +619,11 @@ checkout.
 
 **It was also renumbered.** The file was `0033_create_payment_gateway.sql` until `main` took
 `0033` for another migration; it is `0034` since the candidate was brought up to date. A
-database that recorded the old name (budo staging did, on the first walk deploy) would be
-offered `0034` again by `migrations apply` and fail on `CREATE TABLE`. Budo staging is
-disposable: `make db-reset-staging LABEL=budo` before the next deploy. No production database
-ever applied the old name.
+database that recorded the old name (budo staging did, on the first walk deploy) is offered
+`0034` again by `migrations apply`. That is harmless: every statement is re-runnable
+(`IF NOT EXISTS`, `INSERT OR IGNORE`, and the `job_runs` rebuild copies its rows), so the
+second application changes nothing and only adds the `0034` row beside the stale `0033` one.
+No reset is needed, and no production database ever applied the old name.
 
 Once 0034 is on `main` it is frozen; any later change is a new migration.
 
@@ -725,7 +725,7 @@ The owner's act, on one label at a time. Nothing in the repository turns product
    ([Key mode](#key-mode-is-a-declaration--nothing-checks-it)). Have a second person confirm
    which application each production secret came from.
 3. **Cron Trigger allowance** confirmed for the account
-   ([above](#cron-trigger-allowance--not-yet-confirmed)).
+   ([above](#cron-trigger-allowance--confirmed)).
 4. **Provider panel, the real seller account:** the production application's access token;
    webhooks configured in **production mode** with the *Payments* topic and
    `https://<apiHost>/v1/webhooks/payments/mercadopago`; a **Pix key** on the account if `pix`
