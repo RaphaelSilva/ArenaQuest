@@ -680,6 +680,17 @@ export const dictPt = {
           downloadView: 'Baixar / Visualizar',
           delete: 'Excluir',
           moveTo: 'Mover para…',
+          titleLabel: (name: string) => `Título de ${name}`,
+          titleClear: (name: string) => `Limpar o título de ${name}`,
+          titleSaved: 'Título salvo.',
+          titleCleared: 'Título removido. O nome do arquivo é exibido no lugar.',
+          titleSaveFailed: 'Falha ao salvar o título.',
+          moveUp: (name: string) => `Mover ${name} para cima`,
+          moveDown: (name: string) => `Mover ${name} para baixo`,
+          dragToReorder: 'Arraste para reordenar',
+          reorderSaved: 'Ordem salva.',
+          reorderFailed: 'Falha ao salvar a ordem.',
+          reorderStale: 'A lista de mídias mudou enquanto você reordenava. Ela foi recarregada — tente novamente.',
         },
         move: {
           heading: 'Mover mídia para outro tópico',
@@ -2526,9 +2537,7 @@ export const dictPt = {
       sectionSubtopics: 'Subtópicos',
       sectionMedia: 'Mídias',
       sectionDiscussion: 'Discussão',
-      emptyDescription: 'Nenhuma descrição disponível para este tópico.',
       emptySubtopics: 'Nenhum subtópico cadastrado.',
-      emptyMedia: 'Nenhum material de mídia disponível neste tópico.',
       emptyDiscussion: 'Nenhuma discussão iniciada neste tópico.',
       sectionError: 'Deu errado aqui! Não foi possível carregar esta seção.',
       drawerOpen: 'Abrir menu do catálogo',
@@ -2548,14 +2557,22 @@ export const dictPt = {
       back: '← Voltar',
       expandEllipsis: 'Mostrar mais breadcrumbs',
     },
+    topicTabs: {
+      navLabel: 'Seções do tópico',
+      lesson: 'Aula',
+      notes: 'Notas',
+      submissions: 'Demonstrações',
+      subtopics: 'Subtópicos',
+      emptyLesson: 'Este tópico ainda não tem texto nem mídias.',
+    },
     topicPage: {
       progress: 'Progresso',
-      subtopics: 'Subtópicos',
-      noSubtopics: 'Nenhum subtópico ainda',
       addSubtopic: '+ Adicionar subtópico',
       errorNotFound: 'Tópico não encontrado',
       estimatedMin: 'min. est.',
       contentTitle: 'Sobre Este Tópico',
+      readMore: 'Ler mais',
+      readLess: 'Ler menos',
       mediaGalleryTitle: 'Galeria de Mídias',
     },
     sidebar: {
@@ -2605,6 +2622,15 @@ export const dictPt = {
       files: 'Arquivos',
       photos: 'Fotos',
       ariaLabel: 'Abas de mídia',
+    },
+    lessonMedia: {
+      playerLabel: 'Vídeos da aula',
+      playlistTitle: 'Vídeos desta aula',
+      materialsTitle: 'Materiais',
+      nowPlaying: 'Reproduzindo',
+      playVideo: (n: number, title: string) => `Reproduzir vídeo ${n}: ${title}`,
+      playVideoWithDuration: (n: number, title: string, duration: string) =>
+        `Reproduzir vídeo ${n}: ${title} (${duration})`,
     },
     mediaCard: {
       hide: 'Ocultar',
@@ -3238,14 +3264,6 @@ export const dictPt = {
     },
   },
   submissions: {
-    button: {
-      label: 'Demonstrações',
-      mine: (count: number) => `${count} ${count === 1 ? 'minha' : 'minhas'}`,
-      mineAndClass: (mine: number, cls: number) =>
-        `${mine} ${mine === 1 ? 'minha' : 'minhas'} · ${cls} da turma`,
-      staffLabel: 'Demonstrações dos alunos',
-      total: (count: number) => (count === 1 ? '1 no total' : `${count} no total`),
-    },
     size: {
       bytes: (n: number) => `${n} B`,
       kb: (n: number) => `${String(n).replace('.', ',')} KB`,
@@ -3253,12 +3271,9 @@ export const dictPt = {
       gb: (n: number) => `${String(n).replace('.', ',')} GB`,
     },
     page: {
-      title: 'Demonstrações',
-      subtitle: 'Envie vídeos, fotos ou PDFs mostrando a sua prática neste tópico.',
       loading: 'Carregando as demonstrações…',
       loadError: 'As demonstrações não puderam ser carregadas.',
       notFound: 'Tópico não encontrado.',
-      backToTopic: 'Voltar ao tópico',
     },
     tabs: {
       label: 'Demonstrações do tópico',

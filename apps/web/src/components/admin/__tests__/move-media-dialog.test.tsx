@@ -41,6 +41,9 @@ function media(id: string, status: Media['status'], name = `${id}.mp4`): Media {
     originalName: name,
     uploadedById: 'u1',
     status,
+    title: null,
+    sortOrder: 0,
+    durationSeconds: null,
     createdAt: '2026-10-01T00:00:00Z',
     updatedAt: '2026-10-01T00:00:00Z',
   };

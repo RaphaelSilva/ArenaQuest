@@ -6581,13 +6581,19 @@ export interface paths {
                                 id: string;
                                 media?: {
                                     createdAt: string;
+                                    /** @description Length in whole seconds; `null` when unknown. */
+                                    durationSeconds: number | null;
                                     /** Format: uuid */
                                     id: string;
                                     originalName: string;
                                     sizeBytes: number;
+                                    /** @description Position within the topic. May repeat or leave gaps. */
+                                    sortOrder: number;
                                     /** @enum {string} */
                                     status: "pending" | "ready" | "deleted";
                                     storageKey: string;
+                                    /** @description Display title; `null` falls back to the file name. */
+                                    title: string | null;
                                     /** Format: uuid */
                                     topicNodeId: string;
                                     type: string;
@@ -6669,13 +6675,19 @@ export interface paths {
                             id: string;
                             media?: {
                                 createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
                                 /** Format: uuid */
                                 id: string;
                                 originalName: string;
                                 sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
                                 /** @enum {string} */
                                 status: "pending" | "ready" | "deleted";
                                 storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
                                 /** Format: uuid */
                                 topicNodeId: string;
                                 type: string;
@@ -6773,13 +6785,19 @@ export interface paths {
                             id: string;
                             media?: {
                                 createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
                                 /** Format: uuid */
                                 id: string;
                                 originalName: string;
                                 sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
                                 /** @enum {string} */
                                 status: "pending" | "ready" | "deleted";
                                 storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
                                 /** Format: uuid */
                                 topicNodeId: string;
                                 type: string;
@@ -6901,13 +6919,19 @@ export interface paths {
                             id: string;
                             media?: {
                                 createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
                                 /** Format: uuid */
                                 id: string;
                                 originalName: string;
                                 sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
                                 /** @enum {string} */
                                 status: "pending" | "ready" | "deleted";
                                 storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
                                 /** Format: uuid */
                                 topicNodeId: string;
                                 type: string;
@@ -7011,13 +7035,19 @@ export interface paths {
                             id: string;
                             media?: {
                                 createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
                                 /** Format: uuid */
                                 id: string;
                                 originalName: string;
                                 sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
                                 /** @enum {string} */
                                 status: "pending" | "ready" | "deleted";
                                 storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
                                 /** Format: uuid */
                                 topicNodeId: string;
                                 type: string;
@@ -7097,13 +7127,19 @@ export interface paths {
                         "application/json": {
                             data: {
                                 createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
                                 /** Format: uuid */
                                 id: string;
                                 originalName: string;
                                 sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
                                 /** @enum {string} */
                                 status: "pending" | "ready" | "deleted";
                                 storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
                                 /** Format: uuid */
                                 topicNodeId: string;
                                 type: string;
@@ -7174,13 +7210,19 @@ export interface paths {
                         "application/json": {
                             media: {
                                 createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
                                 /** Format: uuid */
                                 id: string;
                                 originalName: string;
                                 sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
                                 /** @enum {string} */
                                 status: "pending" | "ready" | "deleted";
                                 storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
                                 /** Format: uuid */
                                 topicNodeId: string;
                                 type: string;
@@ -7194,6 +7236,91 @@ export interface paths {
                     };
                 };
                 /** @description Bad Request / Validation Failed */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Topic not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/topics/{topicId}/media/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder Topic Media
+         * @description Rewrite the order of a topic's ready media in one atomic write. `orderedIds` must hold every ready media id of the topic exactly once; a list that differs from the topic's current ready media (stale) is rejected and no position changes.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        orderedIds: string[];
+                    };
+                };
+            };
+            responses: {
+                /** @description The topic's ready media in the new order */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: {
+                                createdAt: string;
+                                /** @description Length in whole seconds; `null` when unknown. */
+                                durationSeconds: number | null;
+                                /** Format: uuid */
+                                id: string;
+                                originalName: string;
+                                sizeBytes: number;
+                                /** @description Position within the topic. May repeat or leave gaps. */
+                                sortOrder: number;
+                                /** @enum {string} */
+                                status: "pending" | "ready" | "deleted";
+                                storageKey: string;
+                                /** @description Display title; `null` falls back to the file name. */
+                                title: string | null;
+                                /** Format: uuid */
+                                topicNodeId: string;
+                                type: string;
+                                updatedAt: string;
+                                /** Format: uuid */
+                                uploadedById: string;
+                                url: string;
+                            }[];
+                        };
+                    };
+                };
+                /** @description MediaOrderStale — a missing, duplicated or foreign id; or Bad Request / Validation Failed (unknown key, non-uuid id) */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -7259,7 +7386,75 @@ export interface paths {
         };
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Media
+         * @description Set or clear the title of a media item. The title is trimmed and must be 1–120 characters; `null` clears it, and the display then falls back to the file name.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    topicId: string;
+                    mediaId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        title: string | null;
+                    };
+                };
+            };
+            responses: {
+                /** @description The updated media item (with a fresh signed `url` when ready) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            createdAt: string;
+                            /** @description Length in whole seconds; `null` when unknown. */
+                            durationSeconds: number | null;
+                            /** Format: uuid */
+                            id: string;
+                            originalName: string;
+                            sizeBytes: number;
+                            /** @description Position within the topic. May repeat or leave gaps. */
+                            sortOrder: number;
+                            /** @enum {string} */
+                            status: "pending" | "ready" | "deleted";
+                            storageKey: string;
+                            /** @description Display title; `null` falls back to the file name. */
+                            title: string | null;
+                            /** Format: uuid */
+                            topicNodeId: string;
+                            type: string;
+                            updatedAt: string;
+                            /** Format: uuid */
+                            uploadedById: string;
+                            url: string;
+                        };
+                    };
+                };
+                /** @description Bad Request / Validation Failed — title empty or longer than 120 characters, or an unknown key */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Media not found, deleted or not on `{topicId}` */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         trace?: never;
     };
     "/v1/admin/topics/{topicId}/media/{mediaId}/finalize": {
@@ -7273,7 +7468,7 @@ export interface paths {
         put?: never;
         /**
          * Finalize Upload
-         * @description Mark media upload as complete and ready for use.
+         * @description Mark media upload as complete and ready for use. The body is optional: `durationSeconds` is a display hint read from the file in the uploader's browser and is stored as given. Finalizing an item that is already ready returns it unchanged.
          */
         post: {
             parameters: {
@@ -7285,7 +7480,14 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": {
+                        /** @description Length of the media in whole seconds. */
+                        durationSeconds?: number;
+                    };
+                };
+            };
             responses: {
                 /** @description Upload successfully finalized */
                 200: {
@@ -7295,13 +7497,19 @@ export interface paths {
                     content: {
                         "application/json": {
                             createdAt: string;
+                            /** @description Length in whole seconds; `null` when unknown. */
+                            durationSeconds: number | null;
                             /** Format: uuid */
                             id: string;
                             originalName: string;
                             sizeBytes: number;
+                            /** @description Position within the topic. May repeat or leave gaps. */
+                            sortOrder: number;
                             /** @enum {string} */
                             status: "pending" | "ready" | "deleted";
                             storageKey: string;
+                            /** @description Display title; `null` falls back to the file name. */
+                            title: string | null;
                             /** Format: uuid */
                             topicNodeId: string;
                             type: string;
@@ -7311,6 +7519,13 @@ export interface paths {
                             url: string;
                         };
                     };
+                };
+                /** @description Bad Request / Validation Failed — malformed JSON, unknown key, or `durationSeconds` not an integer in 1–86400 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
                 };
                 /** @description Topic or Media not found */
                 404: {
@@ -7370,13 +7585,19 @@ export interface paths {
                     content: {
                         "application/json": {
                             createdAt: string;
+                            /** @description Length in whole seconds; `null` when unknown. */
+                            durationSeconds: number | null;
                             /** Format: uuid */
                             id: string;
                             originalName: string;
                             sizeBytes: number;
+                            /** @description Position within the topic. May repeat or leave gaps. */
+                            sortOrder: number;
                             /** @enum {string} */
                             status: "pending" | "ready" | "deleted";
                             storageKey: string;
+                            /** @description Display title; `null` falls back to the file name. */
+                            title: string | null;
                             /** Format: uuid */
                             topicNodeId: string;
                             type: string;
@@ -12685,6 +12906,11 @@ export interface components {
              */
             createdAt: string;
             /**
+             * @description Length in whole seconds; `null` when unknown.
+             * @example 312
+             */
+            durationSeconds: number | null;
+            /**
              * Format: uuid
              * @example a1b2c3d4-e5f6-7890-1234-567890abcdef
              */
@@ -12694,6 +12920,11 @@ export interface components {
             /** @example 102400 */
             sizeBytes: number;
             /**
+             * @description Position within the topic. May repeat or leave gaps.
+             * @example 0
+             */
+            sortOrder: number;
+            /**
              * @description The status of the media.
              * @example ready
              * @enum {string}
@@ -12701,6 +12932,11 @@ export interface components {
             status: "pending" | "ready" | "deleted";
             /** @example media/123.jpg */
             storageKey: string;
+            /**
+             * @description Display title; `null` falls back to the file name.
+             * @example Opening kata
+             */
+            title: string | null;
             /**
              * Format: uuid
              * @example a1b2c3d4-e5f6-7890-1234-567890abcdef

@@ -25,6 +25,34 @@ export const PresignSchema = z.object({
   sizeBytes: z.number().int().positive(),
 });
 
+/** Longest media title, counted after trimming (RFC 0028 §7). */
+export const MEDIA_TITLE_MAX_LENGTH = 120;
+/** Upper bound of a media duration: 24 hours, in seconds. */
+export const MEDIA_DURATION_MAX_SECONDS = 86_400;
+/** Upper bound of one reorder request; far above any real topic, it only caps the batch. */
+export const MEDIA_REORDER_MAX_IDS = 500;
+
+/** `{ title }` — trimmed, 1–120 characters, or `null` to clear it. Strict: an unknown key is rejected. */
+export const UpdateMediaSchema = z
+  .object({
+    title: z.string().trim().min(1).max(MEDIA_TITLE_MAX_LENGTH).nullable(),
+  })
+  .strict();
+
+/** `{ orderedIds }` — every ready media id of the topic, exactly once. Strict. */
+export const ReorderMediaSchema = z
+  .object({
+    orderedIds: z.array(z.string().uuid()).max(MEDIA_REORDER_MAX_IDS),
+  })
+  .strict();
+
+/** Optional finalize body. `durationSeconds` is a display hint read in the uploader's browser. Strict. */
+export const FinalizeUploadSchema = z
+  .object({
+    durationSeconds: z.number().int().min(1).max(MEDIA_DURATION_MAX_SECONDS).optional(),
+  })
+  .strict();
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -55,14 +83,7 @@ export class AdminMediaController {
 
     const mediaItems = await this.media.listByTopic(topicId, { includePending: true });
 
-    const mediaWithUrls = await Promise.all(
-      mediaItems.map(async (m): Promise<Entities.Content.Media> => {
-        if (m.status === Entities.Config.MediaStatus.READY) {
-          return { ...m, url: await this.storage.getPresignedDownloadUrl(m.storageKey, { expiresInSeconds: 3600 }) };
-        }
-        return m;
-      }),
-    );
+    const mediaWithUrls = await Promise.all(mediaItems.map(m => this.withDownloadUrl(m)));
 
     return { ok: true, data: mediaWithUrls };
   }
@@ -109,7 +130,11 @@ export class AdminMediaController {
     return { ok: true, data: { uploadUrl, media: record } };
   }
 
-  async finalizeUpload(topicId: string, mediaId: string): Promise<ControllerResult<Entities.Content.Media>> {
+  async finalizeUpload(
+    topicId: string,
+    mediaId: string,
+    body: z.infer<typeof FinalizeUploadSchema> = {},
+  ): Promise<ControllerResult<Entities.Content.Media>> {
     const record = await this.media.findById(mediaId);
     if (!record || record.topicNodeId !== topicId) {
       return { ok: false, status: 404, error: 'NotFound' };
@@ -129,8 +154,65 @@ export class AdminMediaController {
       };
     }
 
-    const updated = await this.media.markReady(mediaId);
+    const updated =
+      body.durationSeconds === undefined
+        ? await this.media.markReady(mediaId)
+        : await this.media.markReady(mediaId, { durationSeconds: body.durationSeconds });
     return { ok: true, data: updated };
+  }
+
+  /** Sets or clears the title of a media item that is on `topicId`. */
+  async updateMedia(
+    topicId: string,
+    mediaId: string,
+    body: z.infer<typeof UpdateMediaSchema>,
+  ): Promise<ControllerResult<Entities.Content.Media>> {
+    const updated = await this.media.updateTitle(mediaId, topicId, body.title);
+    if (!updated) return { ok: false, status: 404, error: 'NotFound' };
+
+    return { ok: true, data: await this.withDownloadUrl(updated) };
+  }
+
+  /**
+   * Reorders a topic's READY media. `orderedIds` must be exactly the topic's
+   * current ready media, each id once: a missing, duplicated or foreign id is a
+   * stale list and is rejected before any write, so the caller reloads rather
+   * than silently dropping a file uploaded meanwhile.
+   */
+  async reorderMedia(
+    topicId: string,
+    body: z.infer<typeof ReorderMediaSchema>,
+  ): Promise<ControllerResult<Entities.Content.Media[]>> {
+    const topic = await this.topics.findById(topicId);
+    if (!topic) return { ok: false, status: 404, error: 'NotFound', meta: { detail: 'topic not found' } };
+
+    const { orderedIds } = body;
+    const current = await this.media.listByTopic(topicId);
+    const currentIds = new Set(current.map(m => m.id));
+    const requested = new Set(orderedIds);
+    const sameSet =
+      requested.size === orderedIds.length &&
+      requested.size === currentIds.size &&
+      orderedIds.every(id => currentIds.has(id));
+    if (!sameSet) {
+      return {
+        ok: false,
+        status: 400,
+        error: 'MediaOrderStale',
+        meta: { detail: "orderedIds must list every ready media of the topic exactly once; reload the list and retry" },
+      };
+    }
+
+    await this.media.reorder(topicId, orderedIds);
+
+    const reordered = await this.media.listByTopic(topicId);
+    return { ok: true, data: await Promise.all(reordered.map(m => this.withDownloadUrl(m))) };
+  }
+
+  /** READY rows get a fresh signed `url`; any other row is returned as is. */
+  private async withDownloadUrl(media: Entities.Content.Media): Promise<Entities.Content.Media> {
+    if (media.status !== Entities.Config.MediaStatus.READY) return media;
+    return { ...media, url: await this.storage.getPresignedDownloadUrl(media.storageKey, { expiresInSeconds: 3600 }) };
   }
 
   async deleteMedia(topicId: string, mediaId: string): Promise<ControllerResult<null>> {

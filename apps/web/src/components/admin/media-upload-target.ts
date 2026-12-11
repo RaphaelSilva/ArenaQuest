@@ -49,10 +49,21 @@ export interface MediaUploadLabels {
   fileTooBig: string;
 }
 
+/**
+ * What the uploader learned about the file by the time it finalizes.
+ *
+ * Optional end to end: the uploader passes it only when it has something to
+ * say, and a target that stores no such detail simply ignores it.
+ */
+export interface MediaUploadFinalizeDetails {
+  /** Length of a video in whole seconds, read in the browser. Videos only. */
+  durationSeconds?: number;
+}
+
 /** One endpoint family the uploader can drive. */
 export interface MediaUploadTarget {
   presign(input: MediaUploadPresign): Promise<MediaUploadTicket>;
-  finalize(handle: string): Promise<void>;
+  finalize(handle: string, details?: MediaUploadFinalizeDetails): Promise<void>;
   /**
    * Largest size this target accepts, in bytes.
    *

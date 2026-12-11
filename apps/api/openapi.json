@@ -3365,6 +3365,14 @@
             "format": "date-time",
             "type": "string"
           },
+          "durationSeconds": {
+            "description": "Length in whole seconds; `null` when unknown.",
+            "example": 312,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "id": {
             "example": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
             "format": "uuid",
@@ -3377,6 +3385,11 @@
           "sizeBytes": {
             "example": 102400,
             "exclusiveMinimum": 0,
+            "type": "integer"
+          },
+          "sortOrder": {
+            "description": "Position within the topic. May repeat or leave gaps.",
+            "example": 0,
             "type": "integer"
           },
           "status": {
@@ -3392,6 +3405,14 @@
           "storageKey": {
             "example": "media/123.jpg",
             "type": "string"
+          },
+          "title": {
+            "description": "Display title; `null` falls back to the file name.",
+            "example": "Opening kata",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "topicNodeId": {
             "example": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
@@ -3428,6 +3449,9 @@
           "originalName",
           "uploadedById",
           "status",
+          "title",
+          "sortOrder",
+          "durationSeconds",
           "createdAt",
           "updatedAt"
         ],
@@ -14593,6 +14617,13 @@
                                 "createdAt": {
                                   "type": "string"
                                 },
+                                "durationSeconds": {
+                                  "description": "Length in whole seconds; `null` when unknown.",
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
                                 "id": {
                                   "format": "uuid",
                                   "type": "string"
@@ -14601,6 +14632,10 @@
                                   "type": "string"
                                 },
                                 "sizeBytes": {
+                                  "type": "integer"
+                                },
+                                "sortOrder": {
+                                  "description": "Position within the topic. May repeat or leave gaps.",
                                   "type": "integer"
                                 },
                                 "status": {
@@ -14613,6 +14648,13 @@
                                 },
                                 "storageKey": {
                                   "type": "string"
+                                },
+                                "title": {
+                                  "description": "Display title; `null` falls back to the file name.",
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "topicNodeId": {
                                   "format": "uuid",
@@ -14642,6 +14684,9 @@
                                 "originalName",
                                 "uploadedById",
                                 "status",
+                                "title",
+                                "sortOrder",
+                                "durationSeconds",
                                 "createdAt",
                                 "updatedAt"
                               ],
@@ -14844,6 +14889,13 @@
                           "createdAt": {
                             "type": "string"
                           },
+                          "durationSeconds": {
+                            "description": "Length in whole seconds; `null` when unknown.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "format": "uuid",
                             "type": "string"
@@ -14852,6 +14904,10 @@
                             "type": "string"
                           },
                           "sizeBytes": {
+                            "type": "integer"
+                          },
+                          "sortOrder": {
+                            "description": "Position within the topic. May repeat or leave gaps.",
                             "type": "integer"
                           },
                           "status": {
@@ -14864,6 +14920,13 @@
                           },
                           "storageKey": {
                             "type": "string"
+                          },
+                          "title": {
+                            "description": "Display title; `null` falls back to the file name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "topicNodeId": {
                             "format": "uuid",
@@ -14893,6 +14956,9 @@
                           "originalName",
                           "uploadedById",
                           "status",
+                          "title",
+                          "sortOrder",
+                          "durationSeconds",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -15068,6 +15134,13 @@
                           "createdAt": {
                             "type": "string"
                           },
+                          "durationSeconds": {
+                            "description": "Length in whole seconds; `null` when unknown.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "format": "uuid",
                             "type": "string"
@@ -15076,6 +15149,10 @@
                             "type": "string"
                           },
                           "sizeBytes": {
+                            "type": "integer"
+                          },
+                          "sortOrder": {
+                            "description": "Position within the topic. May repeat or leave gaps.",
                             "type": "integer"
                           },
                           "status": {
@@ -15088,6 +15165,13 @@
                           },
                           "storageKey": {
                             "type": "string"
+                          },
+                          "title": {
+                            "description": "Display title; `null` falls back to the file name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "topicNodeId": {
                             "format": "uuid",
@@ -15117,6 +15201,9 @@
                           "originalName",
                           "uploadedById",
                           "status",
+                          "title",
+                          "sortOrder",
+                          "durationSeconds",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -15315,6 +15402,13 @@
                           "createdAt": {
                             "type": "string"
                           },
+                          "durationSeconds": {
+                            "description": "Length in whole seconds; `null` when unknown.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "format": "uuid",
                             "type": "string"
@@ -15323,6 +15417,10 @@
                             "type": "string"
                           },
                           "sizeBytes": {
+                            "type": "integer"
+                          },
+                          "sortOrder": {
+                            "description": "Position within the topic. May repeat or leave gaps.",
                             "type": "integer"
                           },
                           "status": {
@@ -15335,6 +15433,13 @@
                           },
                           "storageKey": {
                             "type": "string"
+                          },
+                          "title": {
+                            "description": "Display title; `null` falls back to the file name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "topicNodeId": {
                             "format": "uuid",
@@ -15364,6 +15469,9 @@
                           "originalName",
                           "uploadedById",
                           "status",
+                          "title",
+                          "sortOrder",
+                          "durationSeconds",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -15533,6 +15641,13 @@
                           "createdAt": {
                             "type": "string"
                           },
+                          "durationSeconds": {
+                            "description": "Length in whole seconds; `null` when unknown.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "format": "uuid",
                             "type": "string"
@@ -15541,6 +15656,10 @@
                             "type": "string"
                           },
                           "sizeBytes": {
+                            "type": "integer"
+                          },
+                          "sortOrder": {
+                            "description": "Position within the topic. May repeat or leave gaps.",
                             "type": "integer"
                           },
                           "status": {
@@ -15553,6 +15672,13 @@
                           },
                           "storageKey": {
                             "type": "string"
+                          },
+                          "title": {
+                            "description": "Display title; `null` falls back to the file name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "topicNodeId": {
                             "format": "uuid",
@@ -15582,6 +15708,9 @@
                           "originalName",
                           "uploadedById",
                           "status",
+                          "title",
+                          "sortOrder",
+                          "durationSeconds",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -15710,6 +15839,13 @@
                           "createdAt": {
                             "type": "string"
                           },
+                          "durationSeconds": {
+                            "description": "Length in whole seconds; `null` when unknown.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
                           "id": {
                             "format": "uuid",
                             "type": "string"
@@ -15718,6 +15854,10 @@
                             "type": "string"
                           },
                           "sizeBytes": {
+                            "type": "integer"
+                          },
+                          "sortOrder": {
+                            "description": "Position within the topic. May repeat or leave gaps.",
                             "type": "integer"
                           },
                           "status": {
@@ -15730,6 +15870,13 @@
                           },
                           "storageKey": {
                             "type": "string"
+                          },
+                          "title": {
+                            "description": "Display title; `null` falls back to the file name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           },
                           "topicNodeId": {
                             "format": "uuid",
@@ -15759,6 +15906,9 @@
                           "originalName",
                           "uploadedById",
                           "status",
+                          "title",
+                          "sortOrder",
+                          "durationSeconds",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -15851,6 +16001,13 @@
                         "createdAt": {
                           "type": "string"
                         },
+                        "durationSeconds": {
+                          "description": "Length in whole seconds; `null` when unknown.",
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
                         "id": {
                           "format": "uuid",
                           "type": "string"
@@ -15859,6 +16016,10 @@
                           "type": "string"
                         },
                         "sizeBytes": {
+                          "type": "integer"
+                        },
+                        "sortOrder": {
+                          "description": "Position within the topic. May repeat or leave gaps.",
                           "type": "integer"
                         },
                         "status": {
@@ -15871,6 +16032,13 @@
                         },
                         "storageKey": {
                           "type": "string"
+                        },
+                        "title": {
+                          "description": "Display title; `null` falls back to the file name.",
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         },
                         "topicNodeId": {
                           "format": "uuid",
@@ -15900,6 +16068,9 @@
                         "originalName",
                         "uploadedById",
                         "status",
+                        "title",
+                        "sortOrder",
+                        "durationSeconds",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -15932,6 +16103,161 @@
           }
         ],
         "summary": "Presign Upload",
+        "tags": [
+          "admin:media"
+        ]
+      }
+    },
+    "/v1/admin/topics/{topicId}/media/reorder": {
+      "post": {
+        "description": "Rewrite the order of a topic's ready media in one atomic write. `orderedIds` must hold every ready media id of the topic exactly once; a list that differs from the topic's current ready media (stale) is rejected and no position changes.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topicId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "orderedIds": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 500,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "orderedIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "properties": {
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "durationSeconds": {
+                            "description": "Length in whole seconds; `null` when unknown.",
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "originalName": {
+                            "type": "string"
+                          },
+                          "sizeBytes": {
+                            "type": "integer"
+                          },
+                          "sortOrder": {
+                            "description": "Position within the topic. May repeat or leave gaps.",
+                            "type": "integer"
+                          },
+                          "status": {
+                            "enum": [
+                              "pending",
+                              "ready",
+                              "deleted"
+                            ],
+                            "type": "string"
+                          },
+                          "storageKey": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "description": "Display title; `null` falls back to the file name.",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "topicNodeId": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "uploadedById": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "topicNodeId",
+                          "url",
+                          "type",
+                          "storageKey",
+                          "sizeBytes",
+                          "originalName",
+                          "uploadedById",
+                          "status",
+                          "title",
+                          "sortOrder",
+                          "durationSeconds",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The topic's ready media in the new order"
+          },
+          "400": {
+            "description": "MediaOrderStale — a missing, duplicated or foreign id; or Bad Request / Validation Failed (unknown key, non-uuid id)"
+          },
+          "404": {
+            "description": "Topic not found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Reorder Topic Media",
         "tags": [
           "admin:media"
         ]
@@ -15977,11 +16303,9 @@
         "tags": [
           "admin:media"
         ]
-      }
-    },
-    "/v1/admin/topics/{topicId}/media/{mediaId}/finalize": {
-      "post": {
-        "description": "Mark media upload as complete and ready for use.",
+      },
+      "patch": {
+        "description": "Set or clear the title of a media item. The title is trimmed and must be 1–120 characters; `null` clears it, and the display then falls back to the file name.",
         "parameters": [
           {
             "in": "path",
@@ -16002,6 +16326,30 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "maxLength": 120,
+                    "minLength": 1,
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "title"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -16011,6 +16359,13 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "durationSeconds": {
+                      "description": "Length in whole seconds; `null` when unknown.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "id": {
                       "format": "uuid",
                       "type": "string"
@@ -16019,6 +16374,10 @@
                       "type": "string"
                     },
                     "sizeBytes": {
+                      "type": "integer"
+                    },
+                    "sortOrder": {
+                      "description": "Position within the topic. May repeat or leave gaps.",
                       "type": "integer"
                     },
                     "status": {
@@ -16031,6 +16390,13 @@
                     },
                     "storageKey": {
                       "type": "string"
+                    },
+                    "title": {
+                      "description": "Display title; `null` falls back to the file name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "topicNodeId": {
                       "format": "uuid",
@@ -16060,6 +16426,157 @@
                     "originalName",
                     "uploadedById",
                     "status",
+                    "title",
+                    "sortOrder",
+                    "durationSeconds",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The updated media item (with a fresh signed `url` when ready)"
+          },
+          "400": {
+            "description": "Bad Request / Validation Failed — title empty or longer than 120 characters, or an unknown key"
+          },
+          "404": {
+            "description": "Media not found, deleted or not on `{topicId}`"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update Media",
+        "tags": [
+          "admin:media"
+        ]
+      }
+    },
+    "/v1/admin/topics/{topicId}/media/{mediaId}/finalize": {
+      "post": {
+        "description": "Mark media upload as complete and ready for use. The body is optional: `durationSeconds` is a display hint read from the file in the uploader's browser and is stored as given. Finalizing an item that is already ready returns it unchanged.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topicId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "mediaId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "durationSeconds": {
+                    "description": "Length of the media in whole seconds.",
+                    "maximum": 86400,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": false
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "durationSeconds": {
+                      "description": "Length in whole seconds; `null` when unknown.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "id": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "originalName": {
+                      "type": "string"
+                    },
+                    "sizeBytes": {
+                      "type": "integer"
+                    },
+                    "sortOrder": {
+                      "description": "Position within the topic. May repeat or leave gaps.",
+                      "type": "integer"
+                    },
+                    "status": {
+                      "enum": [
+                        "pending",
+                        "ready",
+                        "deleted"
+                      ],
+                      "type": "string"
+                    },
+                    "storageKey": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "description": "Display title; `null` falls back to the file name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "topicNodeId": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "uploadedById": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "topicNodeId",
+                    "url",
+                    "type",
+                    "storageKey",
+                    "sizeBytes",
+                    "originalName",
+                    "uploadedById",
+                    "status",
+                    "title",
+                    "sortOrder",
+                    "durationSeconds",
                     "createdAt",
                     "updatedAt"
                   ],
@@ -16068,6 +16585,9 @@
               }
             },
             "description": "Upload successfully finalized"
+          },
+          "400": {
+            "description": "Bad Request / Validation Failed — malformed JSON, unknown key, or `durationSeconds` not an integer in 1–86400"
           },
           "404": {
             "description": "Topic or Media not found"
@@ -16135,6 +16655,13 @@
                     "createdAt": {
                       "type": "string"
                     },
+                    "durationSeconds": {
+                      "description": "Length in whole seconds; `null` when unknown.",
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
                     "id": {
                       "format": "uuid",
                       "type": "string"
@@ -16143,6 +16670,10 @@
                       "type": "string"
                     },
                     "sizeBytes": {
+                      "type": "integer"
+                    },
+                    "sortOrder": {
+                      "description": "Position within the topic. May repeat or leave gaps.",
                       "type": "integer"
                     },
                     "status": {
@@ -16155,6 +16686,13 @@
                     },
                     "storageKey": {
                       "type": "string"
+                    },
+                    "title": {
+                      "description": "Display title; `null` falls back to the file name.",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     },
                     "topicNodeId": {
                       "format": "uuid",
@@ -16184,6 +16722,9 @@
                     "originalName",
                     "uploadedById",
                     "status",
+                    "title",
+                    "sortOrder",
+                    "durationSeconds",
                     "createdAt",
                     "updatedAt"
                   ],

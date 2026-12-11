@@ -1,6 +1,9 @@
 import type { IMediaRepository, CreateMediaInput } from '@arenaquest/shared/ports';
 import type { Entities } from '@arenaquest/shared/types/entities';
 
+/** The position right after the last row of a topic (deleted and pending rows included; gaps mean nothing). */
+const NEXT_POSITION_SQL = 'SELECT COALESCE(MAX(sort_order), -1) + 1 FROM media WHERE topic_node_id = ?';
+
 type MediaRow = {
   id: string;
   topic_node_id: string;
@@ -10,6 +13,9 @@ type MediaRow = {
   type: string;
   size_bytes: number;
   status: string;
+  title: string | null;
+  sort_order: number;
+  duration_seconds: number | null;
   created_at: string;
   updated_at: string;
 };
@@ -28,6 +34,9 @@ export class D1MediaRepository implements IMediaRepository {
       originalName: row.original_name,
       uploadedById: row.uploaded_by,
       status: row.status as Entities.Config.MediaStatus,
+      title: row.title,
+      sortOrder: row.sort_order,
+      durationSeconds: row.duration_seconds,
       createdAt: new Date(row.created_at),
       updatedAt: new Date(row.updated_at),
     };
@@ -56,7 +65,8 @@ export class D1MediaRepository implements IMediaRepository {
       sql += " AND status != 'pending'";
     }
 
-    sql += ' ORDER BY created_at ASC';
+    // Total order: two rows may share a position (concurrent uploads).
+    sql += ' ORDER BY sort_order ASC, created_at ASC, id ASC';
 
     const { results } = await this.db.prepare(sql).bind(...bindings).all<MediaRow>();
     return results.map(row => this.rowToMedia(row));
@@ -67,9 +77,21 @@ export class D1MediaRepository implements IMediaRepository {
 
     await this.db
       .prepare(
-        "INSERT INTO media (id, topic_node_id, uploaded_by, storage_key, original_name, type, size_bytes, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')",
+        // Appends at the end of the topic. The MAX is not transactional across
+        // requests — the same accepted trade-off as the topic tree.
+        `INSERT INTO media (id, topic_node_id, uploaded_by, storage_key, original_name, type, size_bytes, status, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', (${NEXT_POSITION_SQL}))`,
       )
-      .bind(id, data.topicNodeId, data.uploadedById, data.storageKey, data.originalName, data.type, data.sizeBytes)
+      .bind(
+        id,
+        data.topicNodeId,
+        data.uploadedById,
+        data.storageKey,
+        data.originalName,
+        data.type,
+        data.sizeBytes,
+        data.topicNodeId,
+      )
       .run();
 
     const media = await this.findById(id);
@@ -77,15 +99,41 @@ export class D1MediaRepository implements IMediaRepository {
     return media;
   }
 
-  async markReady(id: string): Promise<Entities.Content.Media> {
+  async markReady(id: string, opts?: { durationSeconds?: number }): Promise<Entities.Content.Media> {
     await this.db
-      .prepare("UPDATE media SET status = 'ready', updated_at = datetime('now') WHERE id = ?")
-      .bind(id)
+      .prepare(
+        "UPDATE media SET status = 'ready', duration_seconds = COALESCE(?, duration_seconds), updated_at = datetime('now') WHERE id = ?",
+      )
+      .bind(opts?.durationSeconds ?? null, id)
       .run();
 
     const media = await this.findById(id);
     if (!media) throw new Error(`D1MediaRepository: media not found (id=${id})`);
     return media;
+  }
+
+  async updateTitle(
+    id: string,
+    topicNodeId: string,
+    title: string | null,
+  ): Promise<Entities.Content.Media | null> {
+    const result = await this.db
+      .prepare(
+        "UPDATE media SET title = ?, updated_at = datetime('now') WHERE id = ? AND topic_node_id = ? AND status != 'deleted'",
+      )
+      .bind(title, id, topicNodeId)
+      .run();
+
+    if ((result.meta.changes ?? 0) === 0) return null;
+    return this.findById(id);
+  }
+
+  async reorder(topicNodeId: string, orderedIds: string[]): Promise<void> {
+    if (orderedIds.length === 0) return;
+
+    // One batch = one transaction: a topic is never left half-ordered.
+    const statement = this.db.prepare('UPDATE media SET sort_order = ? WHERE id = ? AND topic_node_id = ?');
+    await this.db.batch(orderedIds.map((id, position) => statement.bind(position, id, topicNodeId)));
   }
 
   async moveToTopic(
@@ -95,9 +143,11 @@ export class D1MediaRepository implements IMediaRepository {
   ): Promise<Entities.Content.Media | null> {
     const result = await this.db
       .prepare(
-        "UPDATE media SET topic_node_id = ?, updated_at = datetime('now') WHERE id = ? AND topic_node_id = ? AND status = 'ready'",
+        // Appends at the end of the target topic.
+        `UPDATE media SET topic_node_id = ?, sort_order = (${NEXT_POSITION_SQL}), updated_at = datetime('now')
+         WHERE id = ? AND topic_node_id = ? AND status = 'ready'`,
       )
-      .bind(toTopicId, id, fromTopicId)
+      .bind(toTopicId, toTopicId, id, fromTopicId)
       .run();
 
     if ((result.meta.changes ?? 0) === 0) return null;

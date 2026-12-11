@@ -2,26 +2,17 @@
 
 export const runtime = 'edge';
 
-import { Suspense, use } from 'react';
-import { MainPaneSkeleton } from '@web/components/catalog/MainPaneSkeleton';
-import { SubmissionsPage } from '@web/components/catalog/submissions/SubmissionsPage';
+import { Suspense } from 'react';
+import { SubmissionsPage, SubmissionsTabSkeleton } from '@web/components/catalog/submissions/SubmissionsPage';
 
-type CatalogSubmissionsPageProps = {
-  params: Promise<{ id: string }>;
-};
-
-/** `/catalog/[id]/submissions` — the topic's Demonstrations page; `?tab=` picks the tab. */
-export default function CatalogSubmissionsPage({ params }: CatalogSubmissionsPageProps) {
-  const { id } = use(params);
+/**
+ * `/catalog/[id]/submissions` — the *Demonstrations* tab of the topic shell. The
+ * topic comes from the shell's context; `?tab=` picks Mine / Class / All.
+ */
+export default function CatalogSubmissionsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-[900px] px-4 py-8 md:px-6 lg:px-10">
-          <MainPaneSkeleton />
-        </div>
-      }
-    >
-      <SubmissionsPage topicId={id} />
+    <Suspense fallback={<SubmissionsTabSkeleton />}>
+      <SubmissionsPage />
     </Suspense>
   );
 }

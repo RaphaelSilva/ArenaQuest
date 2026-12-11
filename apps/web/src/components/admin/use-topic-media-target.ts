@@ -33,8 +33,14 @@ export function useTopicMediaTarget(topicId: string): MediaUploadTarget {
         const { uploadUrl, media } = await client.adminMedia.getPresignedUrl(topicId, input);
         return { uploadUrl, handle: media.id };
       },
-      async finalize(handle) {
-        await client.adminMedia.finalize(topicId, handle);
+      async finalize(handle, details) {
+        if (details?.durationSeconds === undefined) {
+          await client.adminMedia.finalize(topicId, handle);
+        } else {
+          await client.adminMedia.finalize(topicId, handle, {
+            durationSeconds: details.durationSeconds,
+          });
+        }
       },
     }),
     [client, topicId, labels],
