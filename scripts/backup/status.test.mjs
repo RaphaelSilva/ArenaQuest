@@ -250,7 +250,7 @@ test('evaluate: a manifest without d1.latest → d1.dump red "never backed up"',
   assert.match(lineOf(rep, 'd1.dump').detail, /no d1\.latest — never backed up/);
   assert.equal(lineOf(rep, 'd1.dump').fix, 'make backup-d1-prod LABEL=budo');
   assert.equal(lineOf(rep, 'd1.drill').status, 'red');
-  assert.equal(lineOf(rep, 'r2.mirror').status, 'red');
+  assert.equal(lineOf(rep, 'r2.mirror').status, 'green');
 });
 
 // ── evaluate: d1.size ────────────────────────────────────────────────────────
@@ -348,8 +348,8 @@ test('evaluate: mirror pending > 0 → amber; failed > 0 → red; no run → red
   assert.equal(lineOf(failed, 'r2.mirror').fix, 'make backup-r2-prod LABEL=budo');
 
   const never = report({ manifest: healthyManifest({ run: null }) });
-  assert.equal(lineOf(never, 'r2.mirror').status, 'red');
-  assert.match(lineOf(never, 'r2.mirror').detail, /never run/);
+  assert.equal(lineOf(never, 'r2.mirror').status, 'green');
+  assert.match(lineOf(never, 'r2.mirror').detail, /database-only/);
   assert.equal(lineOf(never, 'r2.tombstones').status, 'green');
   assert.match(lineOf(never, 'r2.tombstones').detail, /no mirror run yet/);
   assert.equal(never.data.mirror, null);

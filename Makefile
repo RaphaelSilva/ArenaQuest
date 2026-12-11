@@ -188,6 +188,7 @@ test-scripts: ## Run the operational script unit tests (node:test — no network
 		scripts/db/check-migrations.test.mjs \
 		scripts/backup/manifest.test.mjs \
 		scripts/backup/export-d1.test.mjs \
+		scripts/backup/health.test.mjs \
 		scripts/backup/s3.test.mjs \
 		scripts/backup/mirror-r2.test.mjs \
 		scripts/backup/drill.test.mjs \
@@ -390,10 +391,26 @@ secret-staging: ## Set a staging Worker secret (NAME=JWT_SECRET)
 # ==============================================================================
 ##@ 🔴 PRODUCTION — remote (every target asks for confirmation)
 # ==============================================================================
-deploy-prod: ## Deploy BOTH apps to production (CLI runs guard + confirmation)
+# A release that touches the API migrates the production D1, so it takes a
+# database backup first: a dump in the label's backup bucket, verified before the
+# deploy CLI even asks for its confirmation. SKIP_BACKUP=1 releases without one
+# (e.g. the backup bucket is not provisioned yet) — say so in the release record.
+define backup-before-release
+	@if [ "$(SKIP_BACKUP)" = "1" ]; then \
+		printf "$(YELLOW)  ⚠  SKIP_BACKUP=1 — releasing $(DEPLOY_LABEL) without a database backup.$(RESET)\n"; \
+	else \
+		printf "$(CYAN)  →  Database backup of $(DEPLOY_LABEL) before the release (SKIP_BACKUP=1 skips)$(RESET)\n"; \
+		node scripts/backup/export-d1.mjs --label $(DEPLOY_LABEL) -e production --yes || { \
+			printf "$(YELLOW)  ✖  Backup failed — nothing was deployed. Fix it (node scripts/backup/health.mjs --label $(DEPLOY_LABEL)) or rerun with SKIP_BACKUP=1.$(RESET)\n"; exit 1; }; \
+	fi
+endef
+
+deploy-prod: ## Back up the D1, then deploy BOTH apps to production (DEPLOY_LABEL=x; SKIP_BACKUP=1; CLI runs guard + confirmation)
+	$(backup-before-release)
 	node scripts/cloudflare/deploy.mjs --label $(DEPLOY_LABEL) -e production --scope all
 
-deploy-api-prod: ## Deploy apps/api to production Workers (CLI runs guard + confirmation)
+deploy-api-prod: ## Back up the D1, then deploy apps/api to production Workers (DEPLOY_LABEL=x; SKIP_BACKUP=1; CLI runs guard + confirmation)
+	$(backup-before-release)
 	node scripts/cloudflare/deploy.mjs --label $(DEPLOY_LABEL) -e production --scope api
 
 deploy-web-prod: ## Build and deploy apps/web to production Pages (CLI runs guard + confirmation)

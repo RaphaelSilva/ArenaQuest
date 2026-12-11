@@ -353,18 +353,18 @@ test('--keep leaves the temp dir (dump + local store) for inspection', () =>
 
 // ── the workflow (text-level: no YAML parser in the tree; `python3 -c "import yaml"` is the parse check) ──
 
-test('backup.yml: schedules, the scripts with their flags, and only the four secret names', () => {
+test('backup.yml: schedules, health check before a database-only export, and only the two secret names', () => {
   const yml = readFileSync(join(ROOT, '.github', 'workflows', 'backup.yml'), 'utf8');
   assert.match(yml, /cron: '30 7 \* \* \*'/, 'daily, offset from the 06:00 UTC billing cron');
   assert.match(yml, /cron: '30 9 \* \* 0'/, 'weekly drill on Sunday');
   assert.ok(!yml.includes("'0 6 * * *'"), 'never on the billing cron');
   assert.match(yml, /node scripts\/backup\/export-d1\.mjs --label \$\{\{ matrix\.label \}\} -e production --yes/);
-  assert.match(yml, /node scripts\/backup\/mirror-r2\.mjs --label \$\{\{ matrix\.label \}\} -e production --yes --max-seconds 2700/);
+  assert.match(yml, /node scripts\/backup\/health\.mjs --label \$\{\{ matrix\.label \}\}/);
+  assert.ok(yml.indexOf('scripts/backup/health.mjs') < yml.indexOf('scripts/backup/export-d1.mjs'), 'the health check runs before the export');
+  assert.ok(!yml.includes('mirror-r2.mjs'), 'scheduled backups are database-only: no media mirror step');
   assert.match(yml, /node scripts\/backup\/drill\.mjs --label \$\{\{ matrix\.label \}\} -e production --yes/);
   const secrets = [...yml.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(secrets)].sort(), ['CF_ACCOUNT_ID', 'CF_API_TOKEN', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']);
-  const r2Lines = yml.split('\n').filter((line) => /secrets\.R2_/.test(line));
-  assert.equal(r2Lines.length, 2, 'the R2 keys reach exactly one step: the mirror');
+  assert.deepEqual([...new Set(secrets)].sort(), ['CF_ACCOUNT_ID', 'CF_API_TOKEN']);
   assert.ok(!/-e staging/.test(yml), 'staging is never backed up');
   assert.ok(!/wrangler d1 export|wrangler r2 object put/.test(yml), 'nothing re-implemented inline');
 });

@@ -40,22 +40,33 @@ Before any write, tell the owner:
 ## 3. Release — the owner's commands
 
 ```bash
-# 1. Rollback handle for the database, taken BEFORE the deploy migrates it.
+# 1. Database backup: a verified dump in <label>-backups. Every release has one.
+node scripts/backup/health.mjs --label <label>          # database + bucket exist, API answers
+make backup-d1-prod LABEL=<label> CONFIRM=1
+
+# 2. Rollback handle for the database, taken BEFORE the deploy migrates it.
 pnpm --filter api exec wrangler d1 time-travel info <db> --env <label> --json
 
-# 2. The plan, executed by nobody.
+# 3. The plan, executed by nobody.
 node scripts/cloudflare/deploy.mjs --label <label> -e production --scope <scope> --dry-run
 
-# 3. The release. Prompts for confirmation; runs guard → migrate → Worker → web build → Pages.
+# 4. The release. Prompts for confirmation; runs guard → migrate → Worker → web build → Pages.
 node scripts/cloudflare/deploy.mjs --label <label> -e production --scope <scope>
 ```
 
-Record the bookmark from step 1 before step 3 runs. `<db>` comes from
-`config/labels/<label>.jsonc` (`environments.production.d1.name`), not from memory.
-`make deploy-prod` wraps step 3 with `DEPLOY_LABEL=<label>` (it defaults to `arenaquest`,
-so the CLI form above is the one that cannot release the wrong label by omission).
-The *Deploy Production* workflow (Actions, from `main`) runs the same CLI behind the
-environment approval; it does **not** print a bookmark first, so take step 1 by hand.
+Two rollback handles, for two different failures. The **dump** (step 1) is the copy
+that survives anything — it is restored by hand and loses every write made after it.
+The **bookmark** (step 2) is the fast undo inside D1's Time Travel window. Record both
+before step 4 runs. `<db>` comes from `config/labels/<label>.jsonc`
+(`environments.production.d1.name`), not from memory.
+
+`make deploy-prod DEPLOY_LABEL=<label>` and `make deploy-api-prod` run step 1 by
+themselves before the CLI (a failed backup deploys nothing; `SKIP_BACKUP=1` releases
+without one and must be written in the release record). `DEPLOY_LABEL` defaults to
+`arenaquest`, so always pass it. The *Deploy Production* workflow (Actions, from `main`)
+also dumps the database first, behind the environment approval; neither prints a
+bookmark, so take step 2 by hand. A web-only release (`--scope web`) migrates nothing
+and needs neither.
 
 One label per release. Releasing several labels is several releases, each with its own
 bookmark and smoke test.
@@ -94,6 +105,7 @@ Release <label> production — <short sha> (<date, UTC>)
 Escopo: <all|api|web>
 Commits: <n> desde <previous sha> — <one line each, or the PR numbers>
 Migrations aplicadas: <list | nenhuma>
+Backup D1 (antes): <dump key em <label>-backups | pulado com SKIP_BACKUP=1 — motivo>
 Bookmark D1 (antes): <bookmark>
   desfazer: pnpm --filter api exec wrangler d1 time-travel restore <db> --bookmark=<bookmark> --env <label>
 Smoke test: API <code> · web <code> · CORS <ok|falhou> · eventos <code> · <feature route> <code>
@@ -106,8 +118,9 @@ Pendências: <warn/skip from the preflight, e.g. sem bucket de backup>
   behind `origin/main`.
 - **Never a production write on inference.** No `-e production` command that writes runs
   here without the owner's explicit instruction for *this* label and *this* commit.
-- **Bookmark before migrate.** A release with pending migrations and no recorded bookmark
-  is not started.
+- **Backup and bookmark before migrate.** A release that touches the API is not started
+  without a database dump (or an explicit, recorded `SKIP_BACKUP=1` from the owner) and,
+  when migrations are pending, a recorded bookmark.
 - **Never `--yes` / `CONFIRM=1` on a production target** unless the owner typed that
   instruction; the confirmation prompt is theirs.
 - **Secrets by name only.** Never write, print or pass a secret value.

@@ -53,17 +53,30 @@ credentials; nothing in this layout is served to users.
 
 ## CI secrets
 
-Four **repository secrets** (GitHub → Settings → Secrets and variables → Actions). Names
-only — no value is ever committed, printed or echoed by the workflow or the scripts:
+**The scheduled backup is the database only** (owner decision, December 2026). Each
+label's job runs a health check (`scripts/backup/health.mjs`: the database and the
+backup bucket exist, the API answers) and then the D1 export. Media is **not** mirrored
+on a schedule; the mirror script and everything this page says about `r2/production/`
+apply only to a mirror run by hand (`make backup-r2-prod LABEL=<label>`).
+
+A database dump is also taken **before every production release that touches the API**:
+`make deploy-prod` / `make deploy-api-prod` and the *Deploy Production* workflow run the
+export first and deploy nothing when it fails (`SKIP_BACKUP=1` overrides it by hand).
+
+Two secrets in the **GitHub environment `backups`** (Settings → Environments → backups —
+this repository has no repository-level secret). Names only — no value is ever committed,
+printed or echoed by the workflow or the scripts:
 
 | Secret | Used by | Notes |
 |---|---|---|
-| `CF_API_TOKEN` | every step (wrangler) | the same token the deploy workflows use; needs D1 read, R2 read/write on `<label>-backups` |
+| `CF_API_TOKEN` | every step (wrangler) | needs D1 read and R2 read/write on `<label>-backups` |
 | `CF_ACCOUNT_ID` | every step (wrangler) | the same as the deploy workflows |
-| `R2_ACCESS_KEY_ID` | the **R2 mirror** step only | an R2 API token (S3 API): read on `<label>-media`, read/write on `<label>-backups` — the same names as the Worker secrets, so the operator already holds a pair |
-| `R2_SECRET_ACCESS_KEY` | the **R2 mirror** step only | its secret |
 
-Locally, `wrangler login` replaces the first two; the mirror still needs the R2 pair in the
+The *Deploy Production* workflow takes its pre-release dump with the token of the label's
+own environment (`production` · `prod-budo` · `prod-spaziord`), which therefore needs the
+same R2 read/write on `<label>-backups`.
+
+Locally, `wrangler login` replaces both. A manual mirror also needs the R2 pair in the
 environment (`R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… make backup-r2-prod LABEL=<label>`),
 never on the command line.
 

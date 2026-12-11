@@ -1,27 +1,31 @@
 name: Backups
 
-# Off-database backups of every production label (RFC 0025 §4, M28 Task 04).
+# Database backups of every production label (RFC 0025 §4, M28 Task 04).
+#
+# DATABASE ONLY (owner decision, 2026-12): the scheduled backup is the D1 dump.
+# Media is not mirrored on a schedule — `make backup-r2-prod LABEL=x` still runs
+# the mirror by hand when one is wanted.
 #
 # Daily at 07:30 UTC — offset from the Worker's 06:00 UTC billing cron
 # (`apps/api/wrangler.jsonc`), so a dump never races the day's billing run —
-# each label gets a D1 export (scripts/backup/export-d1.mjs) followed by an R2
-# media mirror (scripts/backup/mirror-r2.mjs). Weekly, Sunday 09:30 UTC, the
+# each label runs, in its own job, a health check (scripts/backup/health.mjs:
+# the database and the backup bucket exist, the API answers) and then the D1
+# export (scripts/backup/export-d1.mjs). Weekly, Sunday 09:30 UTC, the
 # restore drill (scripts/backup/drill.mjs) downloads the latest dump, verifies
 # its SHA-256, applies it to a throwaway local D1 and compares row counts with
-# the manifest, writing `drill` back. A failed export, mirror or drill fails
-# the job — that is the notification.
+# the manifest, writing `drill` back. A failed health check, export or drill
+# fails that label's job — that is the notification — and never another label's.
 #
 # Every step calls the scripts with their flags, exactly as `make
-# backup-d1-prod` / `make backup-r2-prod` do; nothing is re-implemented here.
+# backup-d1-prod` does; nothing is re-implemented here.
 # Staging is never backed up (disposable, RFC 0021 §4); the scripts refuse it.
 #
-# Secrets (repository secrets, names only — see docs/operations/backup-restore.md):
-#   CF_API_TOKEN / CF_ACCOUNT_ID        wrangler (D1 export, R2 objects, manifest)
-#   R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY   the mirror's S3 client — passed to that step only
+# Secrets (environment `backups`, names only — see docs/operations/backup-restore.md):
+#   CF_API_TOKEN / CF_ACCOUNT_ID        wrangler (D1 export, the dump and manifest in R2)
 
 on:
   schedule:
-    - cron: '30 7 * * *'   # daily: D1 export + R2 mirror
+    - cron: '30 7 * * *'   # daily: health check + D1 export
     - cron: '30 9 * * 0'   # weekly (Sunday): restore drill
   workflow_dispatch:
     inputs:
@@ -38,8 +42,7 @@ on:
 permissions:
   contents: read
 
-# One backup run at a time, never cancelled: an interrupted mirror resumes
-# from its checkpointed index, but a cancelled export leaves nothing useful.
+# One backup run at a time, never cancelled: a cancelled export leaves nothing useful.
 concurrency:
   group: backups
   cancel-in-progress: false
@@ -49,7 +52,7 @@ env:
   # schedules cover every production label. (GitHub expressions have no
   # ternary; `cond && a || b` is the documented idiom.)
   LABELS: ${{ (github.event_name == 'schedule' || inputs.label == 'all') && '["arenaquest", "spaziord", "budo"]' || format('["{0}"]', inputs.label) }}
-  # Appends the label's manifest state (latest dump, mirror, drill) to the job
+  # Appends the label's manifest state (latest dump, drill) to the job
   # summary through the scripts' own helpers — the manifest is read once, by
   # wrangler, and nothing is re-implemented. `node --input-type=module -e`
   # resolves the relative imports against the checkout root.
@@ -67,14 +70,10 @@ env:
       lines.push('- no manifest yet');
     } else {
       const latest = manifest.d1.latest;
-      const mirror = manifest.r2?.lastRun;
       const drill = manifest.drill;
       lines.push(latest
         ? `- D1 latest: \`${latest.key}\` — ${latest.bytes} bytes, sha256 \`${latest.sha256.slice(0, 12)}…\`, ${Object.keys(latest.rowCounts).length} tables, exported ${latest.ts}`
         : '- D1 latest: none');
-      lines.push(mirror
-        ? `- R2 mirror: ${mirror.at} — copied ${mirror.copied.objects}, pending ${mirror.pending.objects}, failed ${mirror.failed}, tombstoned ${mirror.tombstoned}, unchanged ${mirror.unchanged}${mirror.stoppedBy ? ` (stopped by ${mirror.stoppedBy})` : ''}`
-        : '- R2 mirror: never run');
       const detail = drill?.error ? ` — ${drill.error}` : drill?.mismatches?.length
         ? ` — ${drill.mismatches.map((m) => `${m.table}: expected ${m.expected ?? 'absent'}, restored ${m.actual ?? 'absent'}`).join('; ')}`
         : '';
@@ -94,7 +93,7 @@ jobs:
         run: echo "labels=$LABELS"
 
   # ────────────────────────────────────────────────────────────────────────────
-  # Daily cron, or a dispatch without `drill`: D1 export then R2 mirror.
+  # Daily cron, or a dispatch without `drill`: per label, health check then D1 export.
   # ────────────────────────────────────────────────────────────────────────────
   backup:
     name: Backup (${{ matrix.label }})
@@ -103,11 +102,11 @@ jobs:
       (github.event_name == 'schedule' && github.event.schedule == '30 7 * * *') ||
       (github.event_name == 'workflow_dispatch' && !inputs.drill)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     # Secrets are environment-scoped in this repository (none at repository level).
     # `backups` has no required reviewers, unlike the deploy environments, so a
-    # scheduled run never waits for an approval. It holds CF_API_TOKEN,
-    # CF_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
+    # scheduled run never waits for an approval. It holds CF_API_TOKEN and
+    # CF_ACCOUNT_ID.
     environment: backups
     strategy:
       fail-fast: false
@@ -131,21 +130,21 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
 
+      # Read-only: the database and the backup bucket exist, the API answers.
+      # A backup that cannot work stops here, on a line that names the fix.
+      - name: Health check
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          node scripts/backup/health.mjs --label ${{ matrix.label }} | tee health.txt
+          { echo '```'; cat health.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       - name: D1 export
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
         run: node scripts/backup/export-d1.mjs --label ${{ matrix.label }} -e production --yes
-
-      # 2700 s = 45 min of copying, inside the job's 60 min; what is left is
-      # `pending` in the manifest and resumes on the next run.
-      - name: R2 mirror
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node scripts/backup/mirror-r2.mjs --label ${{ matrix.label }} -e production --yes --max-seconds 2700
 
       - name: Job summary
         if: always()
@@ -169,8 +168,8 @@ jobs:
     timeout-minutes: 30
     # Secrets are environment-scoped in this repository (none at repository level).
     # `backups` has no required reviewers, unlike the deploy environments, so a
-    # scheduled run never waits for an approval. It holds CF_API_TOKEN,
-    # CF_ACCOUNT_ID, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.
+    # scheduled run never waits for an approval. It holds CF_API_TOKEN and
+    # CF_ACCOUNT_ID.
     environment: backups
     strategy:
       fail-fast: false
