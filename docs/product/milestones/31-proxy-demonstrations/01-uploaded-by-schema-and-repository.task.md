@@ -24,7 +24,7 @@ proxy path on top of this.
 
 - **Scope guardrail:** changes restricted to:
   - `apps/api/migrations/00NN_add_submission_uploaded_by.sql` — one additive migration, taking
-    the next free number when this task opens (`0033` today; M29 or M30 may claim it first).
+    the next free number when this task opens (`0034` today, since M32 took `0033`; M29 or M30 may claim it first).
     Default `NULL`, no backfill; rollback is dropping the column.
   - `packages/shared/ports/i-submission-repository.ts` — the record and pending-insert fields.
   - `packages/shared/types/entities.ts` — `Entities.Engagement.Submission.uploadedBy`.

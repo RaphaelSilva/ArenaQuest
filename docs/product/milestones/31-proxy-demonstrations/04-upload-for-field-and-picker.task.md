@@ -35,7 +35,8 @@ owner's card and on the staff card. Students see no new control.
   - `apps/web/src/components/catalog/submissions/submission-errors.ts` — the new error code.
   - `apps/web/src/components/catalog/submissions/__tests__/**` — tests and fixtures.
   - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (and `types.ts` if keys are typed).
-- **Same page, same form.** No new route, tab or dialog; `SubmissionsPage` and the tab set are
+- **Same page, same form.** *Demonstrations* is a tab of the topic shell since M32; this task
+  adds no route, tab or dialog, and does not touch the shell; `SubmissionsPage` and the tab set are
   not changed.
 - **Staff only.** The field renders for `admin` and `content_creator`; a student or a tutor
   gets the form exactly as it is today.

@@ -4,7 +4,7 @@
 **Status:** Draft
 **Author:** raphaelsilva
 **Affected:**
-- `apps/api/migrations/0033_add_submission_uploaded_by.sql` (new — `topic_submissions.uploaded_by`)
+- `apps/api/migrations/0034_add_submission_uploaded_by.sql` (new — `topic_submissions.uploaded_by`)
 - `packages/shared/ports/i-submission-repository.ts` (`uploadedBy` / `uploadedByName` on the record, `uploadedBy` on `CreatePendingSubmission`)
 - `packages/shared/ports/i-enrollment-repository.ts` (new `listUsersWithTopicAccess` — the student picker's query)
 - `packages/shared/types/entities.ts` (`Entities.Engagement.Submission` gains `uploadedBy`)
@@ -91,7 +91,8 @@ means it never arrives, and the mission step it would have satisfied stays open.
 - **No user lookup is open to a content creator.** `/v1/admin/users/*` is `ADMIN`-only, and
   `IEnrollmentRepository` resolves user → topics (`getEffectiveAccessTopicIds`), not
   topic → users.
-- **The page.** `SubmissionsPage.tsx` gives staff the tabs *All* and *Mine*; `MineTab` hosts
+- **The page.** Since RFC 0028 (M32) *Demonstrations* is a tab of the topic shell, still at
+  `/catalog/[id]/submissions`. `SubmissionsPage.tsx` gives staff the tabs *All* and *Mine*; `MineTab` hosts
   `UploadForm`, which has file, title, description and a visibility switch.
 
 ## Proposed Design
@@ -99,7 +100,7 @@ means it never arrives, and the mission step it would have satisfied stays open.
 ### 1. Schema
 
 ```sql
--- Migration 0033: who actually sent the file, when it was not its author.
+-- Migration 0034: who actually sent the file, when it was not its author.
 -- NULL = the author uploaded it. ON DELETE SET NULL, like moderated_by / removed_by:
 -- deleting a staff account must not fail on, or delete, a student's submission.
 ALTER TABLE topic_submissions ADD COLUMN uploaded_by TEXT REFERENCES users(id) ON DELETE SET NULL;
@@ -216,7 +217,8 @@ no-store` like the rest of the router.
 
 ### 8. Frontend
 
-All on the existing page (`/catalog/[id]/submissions`), in the existing form:
+All on the existing *Demonstrations* tab of the topic page (`/catalog/[id]/submissions`), in
+the existing form:
 
 - **`UploadForm`** — for staff only, a first field *Upload for*: **Myself** (default) or
   **Someone else**, the latter revealing `StudentPicker` (a combobox over the candidates
@@ -260,7 +262,8 @@ All on the existing page (`/catalog/[id]/submissions`), in the existing form:
 Total: **~3 dev days**, two shippable phases plus docs.
 
 ### Phase 1 — API (~1.5 days)
-- Migration 0033; port, record and entity fields; repository read/write.
+- Migration 0034 (`0033` went to RFC 0028's media columns; take the next free number when
+  the task opens); port, record and entity fields; repository read/write.
 - `presign` with `onBehalfOf` (§2), the proxy limiter (§4), `findOwn` for the uploader (§3),
   the hook keyed on the author (§5), `uploadedBy` redaction per scope (§6).
 - `listUsersWithTopicAccess` and the candidates route (§7); OpenAPI schemas.
