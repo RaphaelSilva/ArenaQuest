@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dictPt } from '@web/i18n/dict-pt';
+import type { TopicPageState } from '@web/context/topic-page-context';
 import { SubmissionsApiError, type StaffAuthoredSubmission, type StaffSubmissionView } from '@web/lib/submissions-api';
 import { summary, view } from './fixtures';
 
 const mockClient = {
-  topics: { getById: vi.fn() },
   submissions: {
     summary: vi.fn(),
     listMine: vi.fn(),
@@ -25,6 +25,9 @@ const mockClient = {
 
 let currentRoles: string[] = [];
 
+// The topic shell's context: the tab reads the topic from it and never fetches it.
+const mockShell = { status: 'ready', data: { topicId: 't1' } } as TopicPageState;
+
 vi.mock('@web/context/auth-context', async () => {
   const actual = await vi.importActual('@web/context/auth-context');
   return { ...actual, useApiClient: () => mockClient };
@@ -32,6 +35,9 @@ vi.mock('@web/context/auth-context', async () => {
 vi.mock('@web/hooks/use-auth', () => ({
   useHasRole: (...roles: string[]) => roles.some((r) => currentRoles.includes(r)),
   useCurrentUser: () => ({ id: 'admin-1', name: 'Admin Ana' }),
+}));
+vi.mock('@web/context/topic-page-context', () => ({
+  useTopicPageState: () => mockShell,
 }));
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
@@ -46,7 +52,6 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-import { SubmissionsButton } from '../SubmissionsButton';
 import { SubmissionsPage } from '../SubmissionsPage';
 import { StaffUserSubmissionsSection } from '../StaffUserSubmissionsSection';
 import { staffActionsFor } from '../StaffSubmissionActions';
@@ -96,8 +101,8 @@ const beaRemoved = staffView({
 
 async function renderAllTab(data: StaffSubmissionView[]) {
   mockClient.submissions.listAll.mockResolvedValue({ data, nextCursor: null });
-  render(<SubmissionsPage topicId="t1" />);
-  await screen.findByRole('tab', { name: t.tabs.all });
+  render(<SubmissionsPage />);
+  await screen.findByRole('button', { name: t.tabs.all });
 }
 
 function card(title: string) {
@@ -107,29 +112,7 @@ function card(title: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   currentRoles = ['content_creator'];
-  mockClient.topics.getById.mockResolvedValue({ id: 't1', title: 'Kihon' });
   mockClient.submissions.summary.mockResolvedValue(summary({ totalCount: 4 }));
-});
-
-describe('SubmissionsButton for staff', () => {
-  it('reads Student demonstrations with the topic total', async () => {
-    currentRoles = ['admin'];
-    mockClient.submissions.summary.mockResolvedValue(summary({ totalCount: 7 }));
-    render(<SubmissionsButton topicId="t1" />);
-
-    const link = await screen.findByRole('link', { name: new RegExp(t.button.staffLabel) });
-    expect(link).toHaveAttribute('href', '/catalog/t1/submissions');
-    expect(await screen.findByText(t.button.total(7))).toBeInTheDocument();
-    expect(t.button.staffLabel).toBe('Demonstrações dos alunos');
-    expect(screen.queryByText(t.button.mineAndClass(3, 8))).not.toBeInTheDocument();
-  });
-
-  it('keeps the student label for a student', async () => {
-    currentRoles = ['student'];
-    render(<SubmissionsButton topicId="t1" />);
-    expect(await screen.findByText(t.button.mineAndClass(3, 8))).toBeInTheDocument();
-    expect(screen.queryByText(t.button.staffLabel)).not.toBeInTheDocument();
-  });
 });
 
 describe('All tab', () => {

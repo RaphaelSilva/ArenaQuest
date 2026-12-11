@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { useDict } from '@web/context/dict-context';
+import { readVideoDuration } from '@web/lib/media-duration';
 import type { MediaUploadTarget } from './media-upload-target';
 
 type UploadState = 'idle' | 'presigning' | 'uploading' | 'finalizing' | 'success' | 'error';
@@ -81,6 +82,12 @@ export function MediaUploader({ target, onUploadComplete }: MediaUploaderProps) 
       // 2. Upload the very same `File` object — untransformed, unsliced.
       updateUpload({ state: 'uploading' });
 
+      // A video's duration is read alongside the PUT. The read is best-effort
+      // and bounded by its own timeout, so it can never fail or stall an upload.
+      const durationRead: Promise<number | null> = upload.file.type.startsWith('video/')
+        ? readVideoDuration(upload.file).catch(() => null)
+        : Promise.resolve(null);
+
       const xhr = new XMLHttpRequest();
       xhr.open('PUT', ticket.uploadUrl, true);
       xhr.setRequestHeader('Content-Type', upload.file.type || 'application/octet-stream');
@@ -112,7 +119,12 @@ export function MediaUploader({ target, onUploadComplete }: MediaUploaderProps) 
 
       // 3. Finalize — where the API compares the stored bytes to its ceiling.
       updateUpload({ state: 'finalizing', progress: 100 });
-      await target.finalize(ticket.handle);
+      const durationSeconds = await durationRead;
+      if (durationSeconds === null) {
+        await target.finalize(ticket.handle);
+      } else {
+        await target.finalize(ticket.handle, { durationSeconds });
+      }
 
       updateUpload({ state: 'success' });
       onUploadComplete();

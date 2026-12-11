@@ -28,6 +28,9 @@ const mockAdminEvents = vi.hoisted(() => ({
   finalizeFlyer: vi.fn(),
 }));
 
+const mockReadVideoDuration = vi.hoisted(() => vi.fn());
+vi.mock('@web/lib/media-duration', () => ({ readVideoDuration: mockReadVideoDuration }));
+
 vi.mock('@web/context/auth-context', async () => {
   const actual = await vi.importActual('@web/context/auth-context');
   return {
@@ -68,6 +71,7 @@ class FakeXhr {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockReadVideoDuration.mockResolvedValue(null);
   sentBodies = [];
   globalThis.XMLHttpRequest = FakeXhr as unknown as typeof XMLHttpRequest;
 });
@@ -166,6 +170,89 @@ describe('MediaUploader', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Video duration — a best-effort hint that never gates the upload
+// ---------------------------------------------------------------------------
+
+describe('MediaUploader — video duration', () => {
+  function renderUploader() {
+    const presign = vi.fn().mockResolvedValue({ uploadUrl: 'https://r2.example/put', handle: 'h1' });
+    const finalize = vi.fn().mockResolvedValue(undefined);
+    const onUploadComplete = vi.fn();
+    const target: MediaUploadTarget = {
+      presign,
+      finalize,
+      maxBytes: 100 * 1024 * 1024,
+      multiple: true,
+      labels: { dropzoneTitle: 'Enviar', dropzoneHint: 'dica', fileTooBig: 'grande demais' },
+    };
+    render(
+      <DictProvider value={dictPt}>
+        <MediaUploader target={target} onUploadComplete={onUploadComplete} />
+      </DictProvider>,
+    );
+    return { finalize, onUploadComplete };
+  }
+
+  it('sends the duration read from a video file with finalize', async () => {
+    const user = userEvent.setup();
+    mockReadVideoDuration.mockResolvedValue(754);
+    const { finalize, onUploadComplete } = renderUploader();
+
+    const file = makeFile(2048, 'aula.mp4', 'video/mp4');
+    await user.upload(screen.getByLabelText('Enviar'), file);
+
+    await waitFor(() => expect(finalize).toHaveBeenCalledWith('h1', { durationSeconds: 754 }));
+    expect(mockReadVideoDuration).toHaveBeenCalledTimes(1);
+    expect(mockReadVideoDuration).toHaveBeenCalledWith(file);
+    // The bytes are untouched by the read.
+    expect(sentBodies).toEqual([file]);
+    expect(onUploadComplete).toHaveBeenCalled();
+  });
+
+  it('finalizes without a duration when the metadata cannot be read or the read times out', async () => {
+    const user = userEvent.setup();
+    // Unreadable and timed-out reads both surface as `null` from the helper.
+    mockReadVideoDuration.mockResolvedValue(null);
+    const { finalize, onUploadComplete } = renderUploader();
+
+    await user.upload(screen.getByLabelText('Enviar'), makeFile(2048, 'aula.mp4', 'video/mp4'));
+
+    await waitFor(() => expect(finalize).toHaveBeenCalledTimes(1));
+    expect(finalize.mock.calls[0]).toEqual(['h1']);
+    expect(onUploadComplete).toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('still completes the upload when the read itself throws', async () => {
+    const user = userEvent.setup();
+    mockReadVideoDuration.mockRejectedValue(new Error('boom'));
+    const { finalize, onUploadComplete } = renderUploader();
+
+    await user.upload(screen.getByLabelText('Enviar'), makeFile(2048, 'aula.mp4', 'video/mp4'));
+
+    await waitFor(() => expect(finalize).toHaveBeenCalledTimes(1));
+    expect(finalize.mock.calls[0]).toEqual(['h1']);
+    expect(onUploadComplete).toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['a PDF', 'apostila.pdf', 'application/pdf'],
+    ['an image', 'foto.png', 'image/png'],
+  ])('reads and sends no duration for %s', async (_label, name, type) => {
+    const user = userEvent.setup();
+    mockReadVideoDuration.mockResolvedValue(754);
+    const { finalize } = renderUploader();
+
+    await user.upload(screen.getByLabelText('Enviar'), makeFile(512, name, type));
+
+    await waitFor(() => expect(finalize).toHaveBeenCalledTimes(1));
+    expect(finalize.mock.calls[0]).toEqual(['h1']);
+    expect(mockReadVideoDuration).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
 // The two targets
 // ---------------------------------------------------------------------------
 
@@ -209,11 +296,32 @@ describe('useTopicMediaTarget — the topics lifecycle, unchanged', () => {
 
     await target.finalize('media-7');
     expect(mockAdminMedia.finalize).toHaveBeenCalledWith('topic-42', 'media-7');
+    expect(mockAdminMedia.finalize.mock.calls[0]).toHaveLength(2);
 
     // The 100 MB courtesy check the inline implementation used to make.
     expect(target.maxBytes).toBe(100 * 1024 * 1024);
     expect(target.multiple).toBe(true);
     expect(target.labels.dropzoneTitle).toBe(dictPt.admin.topics.media.uploader.dropzoneTitle);
+  });
+});
+
+describe('useTopicMediaTarget — video duration', () => {
+  it('forwards a duration to the topic finalize call', async () => {
+    mockAdminMedia.finalize.mockResolvedValue({});
+    const target = renderTarget(() => useTopicMediaTarget('topic-42'));
+
+    await target.finalize('media-7', { durationSeconds: 754 });
+    expect(mockAdminMedia.finalize).toHaveBeenCalledWith('topic-42', 'media-7', {
+      durationSeconds: 754,
+    });
+  });
+
+  it('keeps the call unchanged when the details carry no duration', async () => {
+    mockAdminMedia.finalize.mockResolvedValue({});
+    const target = renderTarget(() => useTopicMediaTarget('topic-42'));
+
+    await target.finalize('media-7', {});
+    expect(mockAdminMedia.finalize.mock.calls[0]).toEqual(['topic-42', 'media-7']);
   });
 });
 
@@ -244,6 +352,11 @@ describe('useEventFlyerTarget — the same lifecycle, event endpoints', () => {
 
     await target.finalize('');
     expect(mockAdminEvents.finalizeFlyer).toHaveBeenCalledWith('event-1');
+
+    // A flyer has no duration: details handed to this target go nowhere.
+    mockAdminEvents.finalizeFlyer.mockClear();
+    await target.finalize('', { durationSeconds: 754 });
+    expect(mockAdminEvents.finalizeFlyer.mock.calls[0]).toEqual(['event-1']);
 
     expect(target.maxBytes).toBe(5 * 1024 * 1024);
     // A second file would race the first for the one slot.

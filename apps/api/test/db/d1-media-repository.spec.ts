@@ -2,7 +2,8 @@ import { env } from 'cloudflare:test';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { D1MediaRepository } from '@api/adapters/db/d1-media-repository';
 import { Entities } from '@arenaquest/shared/types/entities';
-import { applyMigrations } from '../helpers/apply-migrations';
+import { applyMigrations, parseStatements } from '../helpers/apply-migrations';
+import migration0033 from '../../migrations/0033_media_title_order_duration.sql?raw';
 
 
 describe('D1MediaRepository', () => {
@@ -180,6 +181,198 @@ describe('D1MediaRepository', () => {
 
     it('returns null for an unknown id', async () => {
       expect(await repo.moveToTopic('00000000-0000-0000-0000-000000000000', topicNodeId, targetTopicId)).toBeNull();
+    });
+  });
+  // ── RFC 0028 §7: title, position and duration ─────────────────────────────
+
+  describe('title, order and duration', () => {
+    let seq = 0;
+
+    async function newTopic(title = 'Order Topic'): Promise<string> {
+      const id = crypto.randomUUID();
+      await env.DB.prepare('INSERT INTO topic_nodes (id, title) VALUES (?, ?)').bind(id, title).run();
+      return id;
+    }
+
+    /** Creates a READY row on `topic`. */
+    async function readyOn(topic: string) {
+      const m = await repo.create({ ...makeInput({ storageKey: `topics/order/${++seq}.mp4` }), topicNodeId: topic });
+      return repo.markReady(m.id);
+    }
+
+    const ids = async (topic: string, opts?: { includePending?: boolean }) =>
+      (await repo.listByTopic(topic, opts)).map(m => m.id);
+
+    it('a new row has no title, no duration and is appended at the end of its topic', async () => {
+      const topic = await newTopic();
+      const first = await repo.create({ ...makeInput({ storageKey: 'topics/order/first.mp4' }), topicNodeId: topic });
+      const second = await repo.create({ ...makeInput({ storageKey: 'topics/order/second.mp4' }), topicNodeId: topic });
+      const third = await repo.create({ ...makeInput({ storageKey: 'topics/order/third.mp4' }), topicNodeId: topic });
+
+      expect(first.title).toBeNull();
+      expect(first.durationSeconds).toBeNull();
+      expect([first.sortOrder, second.sortOrder, third.sortOrder]).toEqual([0, 1, 2]);
+      expect(await ids(topic, { includePending: true })).toEqual([first.id, second.id, third.id]);
+    });
+
+    it('positions are per topic', async () => {
+      const a = await newTopic();
+      const b = await newTopic();
+      await readyOn(a);
+      await readyOn(a);
+      const onB = await readyOn(b);
+      expect(onB.sortOrder).toBe(0);
+    });
+
+    it('listByTopic orders by position, then creation time, then id', async () => {
+      const topic = await newTopic();
+      const rows = [await readyOn(topic), await readyOn(topic), await readyOn(topic), await readyOn(topic)];
+      const [w, x, y, z] = rows.map(r => r.id);
+      const set = (id: string, sortOrder: number, createdAt: string) =>
+        env.DB.prepare('UPDATE media SET sort_order = ?, created_at = ? WHERE id = ?').bind(sortOrder, createdAt, id).run();
+
+      // z first by position; w before the y/x pair by creation time; y/x share
+      // position and creation time, so the id decides.
+      await set(z, 0, '2024-01-01 00:00:00');
+      await set(w, 5, '2024-01-01 00:00:00');
+      await set(x, 5, '2024-01-02 00:00:00');
+      await set(y, 5, '2024-01-02 00:00:00');
+
+      expect(await ids(topic)).toEqual([z, w, ...[x, y].sort()]);
+    });
+
+    it('reorder writes positions 0..n-1 and the next listing reflects it', async () => {
+      const topic = await newTopic();
+      const a = await readyOn(topic);
+      const b = await readyOn(topic);
+      const c = await readyOn(topic);
+
+      await repo.reorder(topic, [c.id, a.id, b.id]);
+
+      const list = await repo.listByTopic(topic);
+      expect(list.map(m => m.id)).toEqual([c.id, a.id, b.id]);
+      expect(list.map(m => m.sortOrder)).toEqual([0, 1, 2]);
+    });
+
+    it('reorder never touches a row of another topic and clears shared positions', async () => {
+      const topic = await newTopic();
+      const other = await newTopic();
+      const a = await readyOn(topic);
+      const b = await readyOn(topic);
+      const foreign = await readyOn(other);
+      await env.DB.prepare('UPDATE media SET sort_order = 7 WHERE id IN (?, ?, ?)').bind(a.id, b.id, foreign.id).run();
+
+      await repo.reorder(topic, [b.id, foreign.id, a.id]);
+
+      expect((await repo.findById(foreign.id))!.sortOrder).toBe(7);
+      expect(await ids(topic)).toEqual([b.id, a.id]);
+      await repo.reorder(topic, []);
+      expect(await ids(topic)).toEqual([b.id, a.id]);
+    });
+
+    it('a new upload appears last after a reorder', async () => {
+      const topic = await newTopic();
+      const a = await readyOn(topic);
+      const b = await readyOn(topic);
+      await repo.reorder(topic, [b.id, a.id]);
+
+      const c = await readyOn(topic);
+
+      expect(c.sortOrder).toBe(2);
+      expect(await ids(topic)).toEqual([b.id, a.id, c.id]);
+    });
+
+    it('moveToTopic appends at the end of the target topic', async () => {
+      const source = await newTopic('Source');
+      const target = await newTopic('Target');
+      const moving = await readyOn(source); // position 0 on the source
+      const t1 = await readyOn(target);
+      const t2 = await readyOn(target);
+
+      const moved = await repo.moveToTopic(moving.id, source, target);
+
+      expect(moved!.sortOrder).toBe(2);
+      expect(await ids(target)).toEqual([t1.id, t2.id, moving.id]);
+    });
+
+    it('moveToTopic into an empty topic lands at position 0', async () => {
+      const source = await newTopic('Source');
+      const target = await newTopic('Empty Target');
+      await readyOn(source);
+      const moving = await readyOn(source); // position 1 on the source
+
+      const moved = await repo.moveToTopic(moving.id, source, target);
+
+      expect(moved!.sortOrder).toBe(0);
+    });
+
+    it('updateTitle sets and clears the title, scoped to the topic', async () => {
+      const topic = await newTopic();
+      const other = await newTopic();
+      const m = await readyOn(topic);
+
+      const titled = await repo.updateTitle(m.id, topic, 'Opening kata');
+      expect(titled!.title).toBe('Opening kata');
+      expect((await repo.findById(m.id))!.title).toBe('Opening kata');
+
+      expect(await repo.updateTitle(m.id, other, 'Wrong topic')).toBeNull();
+      expect((await repo.findById(m.id))!.title).toBe('Opening kata');
+
+      const cleared = await repo.updateTitle(m.id, topic, null);
+      expect(cleared!.title).toBeNull();
+    });
+
+    it('updateTitle returns null for an unknown or deleted row', async () => {
+      const topic = await newTopic();
+      const m = await readyOn(topic);
+      await repo.softDelete(m.id);
+
+      expect(await repo.updateTitle(m.id, topic, 'Gone')).toBeNull();
+      expect((await repo.findById(m.id))!.title).toBeNull();
+      expect(await repo.updateTitle('00000000-0000-0000-0000-000000000000', topic, 'None')).toBeNull();
+    });
+
+    it('markReady stores a given duration and leaves it null when omitted', async () => {
+      const topic = await newTopic();
+      const withDuration = await repo.create({ ...makeInput({ storageKey: 'topics/order/d1.mp4' }), topicNodeId: topic });
+      const without = await repo.create({ ...makeInput({ storageKey: 'topics/order/d2.mp4' }), topicNodeId: topic });
+
+      expect((await repo.markReady(withDuration.id, { durationSeconds: 312 })).durationSeconds).toBe(312);
+      expect((await repo.markReady(without.id)).durationSeconds).toBeNull();
+      // A later markReady without a duration does not erase a stored one.
+      expect((await repo.markReady(withDuration.id)).durationSeconds).toBe(312);
+    });
+
+    it('the 0033 backfill gives each topic consecutive positions in created_at, then id order', async () => {
+      const topicA = await newTopic('Backfill A');
+      const topicB = await newTopic('Backfill B');
+      const insert = (id: string, topic: string, createdAt: string) =>
+        env.DB
+          .prepare(
+            "INSERT INTO media (id, topic_node_id, uploaded_by, storage_key, original_name, type, size_bytes, status, sort_order, created_at) VALUES (?, ?, ?, ?, 'f.mp4', 'video/mp4', 1, 'ready', 0, ?)",
+          )
+          .bind(id, topic, uploadedById, `topics/backfill/${id}`, createdAt)
+          .run();
+
+      // As before the migration: every row at position 0.
+      await insert('bf-a-newest', topicA, '2024-03-01 00:00:00');
+      await insert('bf-a-tie-2', topicA, '2024-02-01 00:00:00');
+      await insert('bf-a-oldest', topicA, '2024-01-01 00:00:00');
+      await insert('bf-a-tie-1', topicA, '2024-02-01 00:00:00');
+      await insert('bf-b-second', topicB, '2024-01-02 00:00:00');
+      await insert('bf-b-first', topicB, '2024-01-01 00:00:00');
+
+      const backfill = parseStatements(migration0033).find(sql => sql.startsWith('UPDATE media SET sort_order'));
+      expect(backfill).toBeDefined();
+      await env.DB.prepare(backfill!).run();
+
+      const listA = await repo.listByTopic(topicA);
+      expect(listA.map(m => m.id)).toEqual(['bf-a-oldest', 'bf-a-tie-1', 'bf-a-tie-2', 'bf-a-newest']);
+      expect(listA.map(m => m.sortOrder)).toEqual([0, 1, 2, 3]);
+
+      const listB = await repo.listByTopic(topicB);
+      expect(listB.map(m => m.id)).toEqual(['bf-b-first', 'bf-b-second']);
+      expect(listB.map(m => m.sortOrder)).toEqual([0, 1]);
     });
   });
 });

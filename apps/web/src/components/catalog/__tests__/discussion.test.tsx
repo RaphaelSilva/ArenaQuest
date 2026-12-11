@@ -56,6 +56,17 @@ describe('Discussion', () => {
     expect(likeBtn).toHaveAttribute('aria-pressed', 'false');
   });
 
+  it('shows the comment count in the heading', async () => {
+    mockListForTopic.mockResolvedValue([COMMENT, { ...COMMENT, id: 'c2' }]);
+
+    render(<Discussion topicId="t1" />);
+
+    expect(await screen.findByTestId('discussion-count')).toHaveTextContent('2');
+    expect(
+      screen.getByRole('heading', { name: new RegExp(dictPt.catalog.redesign.sectionDiscussion) }),
+    ).toHaveTextContent('2');
+  });
+
   it('optimistically toggles the like and calls the API', async () => {
     mockListForTopic.mockResolvedValue([COMMENT]);
 
