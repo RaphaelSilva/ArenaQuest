@@ -1,4 +1,4 @@
--- Migration 0033: payment gateway persistence (RFC 0026 section 2, M30 Task 03)
+-- Migration 0034: payment gateway persistence (RFC 0026 section 2, M30 Task 03)
 -- Additive. Adds the system actor, gateway_checkouts, gateway_events and the
 -- two money-level idempotency indexes, and rebuilds job_runs so its job CHECK
 -- admits reconcile_payments. No money table is altered or rebuilt, and no

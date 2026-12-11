@@ -12,7 +12,7 @@ import {
 } from './gateway-fixtures';
 
 /**
- * Migration 0033 (RFC 0026 section 2) keeps the gateway's invariants in the
+ * Migration 0034 (RFC 0026 section 2) keeps the gateway's invariants in the
  * schema, so most tests here assert that the database *rejects* a violation.
  * Foreign keys are switched on explicitly: they are off by default in the
  * Miniflare D1 and `ON DELETE RESTRICT` would otherwise never fire.
@@ -25,12 +25,12 @@ function rawMigration(pattern: Record<string, string>): string {
 const MIGRATION_0032 = rawMigration(
   import.meta.glob<string>('../../migrations/0032_*.sql', { eager: true, query: '?raw', import: 'default' }),
 );
-const MIGRATION_0033 = rawMigration(
-  import.meta.glob<string>('../../migrations/0033_*.sql', { eager: true, query: '?raw', import: 'default' }),
+const MIGRATION_0034 = rawMigration(
+  import.meta.glob<string>('../../migrations/0034_*.sql', { eager: true, query: '?raw', import: 'default' }),
 );
 
-async function replay0033(): Promise<void> {
-  await env.DB.batch(parseStatements(MIGRATION_0033).map((sql) => env.DB.prepare(sql)));
+async function replay0034(): Promise<void> {
+  await env.DB.batch(parseStatements(MIGRATION_0034).map((sql) => env.DB.prepare(sql)));
 }
 
 async function countRows(table: string): Promise<number> {
@@ -38,7 +38,7 @@ async function countRows(table: string): Promise<number> {
   return row?.n ?? 0;
 }
 
-describe('payment gateway schema (migration 0033)', () => {
+describe('payment gateway schema (migration 0034)', () => {
   let world: GatewayWorld;
 
   beforeAll(async () => {
@@ -79,7 +79,7 @@ describe('payment gateway schema (migration 0033)', () => {
   // -------------------------------------------------------------------------
 
   it('alters or rebuilds no money table: the only table dropped and renamed is job_runs', () => {
-    const statements = parseStatements(MIGRATION_0033);
+    const statements = parseStatements(MIGRATION_0034);
     const destructive = statements.filter((s) => /^\s*(ALTER|DROP)\b/i.test(s));
     expect(destructive.map((s) => s.replace(/\s+/g, ' '))).toEqual([
       'DROP TABLE IF EXISTS job_runs_new',
@@ -100,8 +100,8 @@ describe('payment gateway schema (migration 0033)', () => {
       checkouts: await countRows('gateway_checkouts'),
     };
 
-    await replay0033();
-    await replay0033();
+    await replay0034();
+    await replay0034();
 
     expect({
       users: await countRows('users'),
@@ -186,7 +186,7 @@ describe('payment gateway schema (migration 0033)', () => {
     const before = await env.DB.prepare('SELECT * FROM job_runs ORDER BY id').all();
     expect(before.results).toHaveLength(3);
 
-    await replay0033();
+    await replay0034();
 
     const after = await env.DB.prepare('SELECT * FROM job_runs ORDER BY id').all();
     expect(after.results).toEqual(before.results);

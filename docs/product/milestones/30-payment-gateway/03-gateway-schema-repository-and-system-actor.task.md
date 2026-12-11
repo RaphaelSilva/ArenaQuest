@@ -26,7 +26,7 @@ checkout and an event idempotently; nothing writes to them yet.
 
 - **Scope guardrail:** changes restricted to:
   - `apps/api/migrations/00NN_create_payment_gateway.sql` (new) — `NN` is the next free number
-    when this task opens (`0033` today; M29 plans `0033` and `0034`, so re-check `origin/main`).
+    when this task opens (`0033` at planning time, shipped as `0034`; M29 plans `0033` and `0034`, so re-check `origin/main`).
   - `apps/api/src/adapters/db/d1-gateway-repository.ts` (new).
   - `apps/api/src/adapters/db/d1-billing-repository.ts`, `d1-event-charge-repository.ts` —
     `findGatewayPayment` only.

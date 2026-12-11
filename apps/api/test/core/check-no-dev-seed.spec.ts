@@ -400,18 +400,18 @@ describe('runGuard', () => {
   });
 });
 
-describe('system actor (RFC 0026 R8, migration 0033)', () => {
-  const MIGRATION_0033 = readFileSync(
-    path.resolve(SEED_DIR, '../0033_create_payment_gateway.sql'),
+describe('system actor (RFC 0026 R8, migration 0034)', () => {
+  const MIGRATION_0034 = readFileSync(
+    path.resolve(SEED_DIR, '../0034_create_payment_gateway.sql'),
     'utf8',
   );
   const SYSTEM_ACTOR = { id: 'system:payment-gateway', email: 'payment-gateway@system.invalid', password_hash: '' };
 
   it('names exactly the actor the migration inserts, and no seed file inserts it', () => {
-    const inserted = extractSeedUsersFromSql(MIGRATION_0033.replace(/, ''/, ", '-'"));
+    const inserted = extractSeedUsersFromSql(MIGRATION_0034.replace(/, ''/, ", '-'"));
     expect(inserted.map((row) => row.id)).toEqual([...SYSTEM_ACTOR_IDS]);
     expect(inserted[0].email).toBe(SYSTEM_ACTOR.email);
-    expect(MIGRATION_0033).toContain(`VALUES ('${SYSTEM_ACTOR.id}', 'Payment gateway', '${SYSTEM_ACTOR.email}', '', 'system')`);
+    expect(MIGRATION_0034).toContain(`VALUES ('${SYSTEM_ACTOR.id}', 'Payment gateway', '${SYSTEM_ACTOR.email}', '', 'system')`);
 
     const matcher = buildSeedMatcher(readSeedSqlFiles(SEED_DIR));
     expect(matcher.seedIds).not.toContain(SYSTEM_ACTOR.id);

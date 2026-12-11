@@ -128,7 +128,7 @@ describe('D1UserRepository', () => {
   });
 
   // -------------------------------------------------------------------------
-  // The system actor (RFC 0026 R8, migration 0033) is not a person
+  // The system actor (RFC 0026 R8, migration 0034) is not a person
   // -------------------------------------------------------------------------
 
   describe('system actor', () => {

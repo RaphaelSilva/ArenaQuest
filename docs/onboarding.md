@@ -394,7 +394,7 @@ it:
   CLI cannot ship the provider secrets to a preview yet (`AQ_PREVIEW_PAYMENTS_*` is ignored) —
   see the runbook's *Previews* section.
 
-Locally, migration `0033` was edited in place before it reached `main`: run
+Locally, migration `0034` was edited in place before it reached `main`: run
 `make db-reset-local` once on a replica created from an earlier build of this milestone.
 
 ### Bringing up a new tenant

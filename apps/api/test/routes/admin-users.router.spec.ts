@@ -683,7 +683,7 @@ describe('POST /admin/users/:id/reset-password', () => {
 });
 
 // ---------------------------------------------------------------------------
-// The payment gateway's system actor (RFC 0026 R8, migration 0033)
+// The payment gateway's system actor (RFC 0026 R8, migration 0034)
 // ---------------------------------------------------------------------------
 
 describe('System actor is off every admin user surface', () => {

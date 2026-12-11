@@ -452,7 +452,7 @@ export class D1EventChargeRepository implements IEventChargeRepository {
 
   /**
    * The ledger row carrying a gateway reference (`<provider>:<id>`). At most
-   * one exists: `idx_event_charge_payments_gateway_reference` (migration 0033) is unique on
+   * one exists: `idx_event_charge_payments_gateway_reference` (migration 0034) is unique on
    * `external_reference WHERE method = 'gateway'`. An admin-typed row with the
    * same text is not a gateway row and is never returned.
    */

@@ -238,7 +238,7 @@ describe('POST /auth/login rate limiting (S-04)', () => {
 
 
 // ---------------------------------------------------------------------------
-// The payment gateway's system actor (RFC 0026 R8, migration 0033)
+// The payment gateway's system actor (RFC 0026 R8, migration 0034)
 // ---------------------------------------------------------------------------
 
 describe('System actor cannot log in', () => {

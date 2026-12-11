@@ -237,8 +237,8 @@ secrets are absent makes every payment route answer `500 PAYMENTS_CONFIG_INVALID
    and `PAYMENTS_KEY_MODE`. Run `make cf-typegen` and commit both files through a reviewed PR.
 4. **Check:** `make infra-check-<staging|production> LABEL=<label>` shows both secrets `set`
    and the declared key mode you expect. Do the three key-mode checks above.
-5. **Schema:** the build needs migration `0033_create_payment_gateway.sql` in its final shape
-   (see [Migration 0033](#migration-0033-was-edited-in-place)).
+5. **Schema:** the build needs migration `0034_create_payment_gateway.sql` in its final shape
+   (see [Migration 0034](#migration-0034-was-edited-in-place)).
 6. **Deploy:**
 
    ```bash
@@ -596,16 +596,16 @@ recorded fixtures, with the browser checks done on intercepted responses. The
 
 ---
 
-## Migration 0033 was edited in place
+## Migration 0034 was edited in place
 
-`apps/api/migrations/0033_create_payment_gateway.sql` gained two nullable columns
+`apps/api/migrations/0034_create_payment_gateway.sql` gained two nullable columns
 (`gateway_checkouts.paid_method`, `paid_method_label`) after it was first written, before it
 reached `main`. A database that applied the **earlier** shape will not get them from
 `migrations apply` (the migration is already recorded) and the code fails on the first paid
 checkout.
 
 - **Local replica:** `make db-reset-local`.
-- **A staging D1 that already applied 0033** (an earlier preview of this candidate):
+- **A staging D1 that already applied 0034** (an earlier preview of this candidate):
   `make db-reset-staging LABEL=<label>` (disposable staging; it prints the Time Travel restore
   command first), or add the two columns by hand.
 - **To know which case you are in** (read-only):
@@ -615,10 +615,17 @@ checkout.
     --command "PRAGMA table_info(gateway_checkouts)"
   ```
 
-  No such table: the deploy will apply 0033 in its final shape. The table with `paid_method`
+  No such table: the deploy will apply 0034 in its final shape. The table with `paid_method`
   and `paid_method_label`: fine. The table without them: reset or add them.
 
-Once 0033 is on `main` it is frozen; any later change is a new migration.
+**It was also renumbered.** The file was `0033_create_payment_gateway.sql` until `main` took
+`0033` for another migration; it is `0034` since the candidate was brought up to date. A
+database that recorded the old name (budo staging did, on the first walk deploy) would be
+offered `0034` again by `migrations apply` and fail on `CREATE TABLE`. Budo staging is
+disposable: `make db-reset-staging LABEL=budo` before the next deploy. No production database
+ever applied the old name.
+
+Once 0034 is on `main` it is frozen; any later change is a new migration.
 
 ---
 
@@ -626,7 +633,7 @@ Once 0033 is on `main` it is frozen; any later change is a new migration.
 
 Local development runs with `PAYMENTS_PROVIDERS = none` unless you opt in. To try the sandbox:
 
-1. `make db-reset-local` (migration 0033, see above).
+1. `make db-reset-local` (migration 0034, see above).
 2. In `apps/api/.dev.vars` (gitignored — never commit it):
 
    ```dotenv
@@ -666,7 +673,7 @@ e-mail or a real person's amount; check screenshots for them.
 2. `make infra-check-staging LABEL=budo` → both `PAYMENTS_MERCADOPAGO_*` secrets `set`,
    `Declared, not verified: PAYMENTS_KEY_MODE = test`. `make infra-check-staging LABEL=arenaquest`
    names no payment secret.
-3. The staging D1 is in the final 0033 shape (section above).
+3. The staging D1 is in the final 0034 shape (section above).
 4. Deploy: `node scripts/cloudflare/deploy.mjs --label budo -e staging --scope all`.
 5. Demo data: a demo student with an open contract invoice and an open event charge
    (`make db-reset-staging LABEL=budo` reseeds the demo).

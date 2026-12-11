@@ -28,7 +28,7 @@ another currency is a **mismatch**; and three derived fixtures are replaced by r
 - **Scope guardrail:** changes restricted to:
   - `packages/shared/ports/i-payment-gateway.ts`, `i-gateway-repository.ts`,
     `packages/shared/types/entities.ts` — the method label, the notification URL, the lookup by reference.
-  - `apps/api/migrations/0033_create_payment_gateway.sql` — two nullable columns on
+  - `apps/api/migrations/0034_create_payment_gateway.sql` — two nullable columns on
     `gateway_checkouts` (the migration has not reached `main`; no second file, no money table).
   - `apps/api/src/adapters/payment/mercadopago-gateway-adapter.ts`,
     `apps/api/src/adapters/db/d1-gateway-repository.ts`.
@@ -107,7 +107,7 @@ another currency is a **mismatch**; and three derived fixtures are replaced by r
 ## Verification Plan
 
 1. `cd apps/api && pnpm test test/adapters/payment test/core/payments test/core/jobs` — green.
-2. `make db-reset-local` — migration `0033` applies from scratch with the two new columns.
+2. `make db-reset-local` — migration `0034` applies from scratch with the two new columns.
 3. `make lint`, `make test-api`, `make test-web` — green.
 4. `node --test scripts/label.test.mjs scripts/cloudflare/provision-label.test.mjs` — green.
 5. `git diff --stat` confirms only scope-guardrail files changed.

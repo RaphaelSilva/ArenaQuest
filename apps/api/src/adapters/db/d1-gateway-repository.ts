@@ -21,7 +21,7 @@ import type { Entities } from '@arenaquest/shared/types/entities';
 
 /**
  * The `users` row that records machine-written payments (RFC 0026 R8). Inserted
- * by migration 0033 with `status = 'system'`, an empty password hash and no
+ * by migration 0034 with `status = 'system'`, an empty password hash and no
  * role; it cannot log in and appears on no human surface.
  */
 export const SYSTEM_PAYMENT_ACTOR_ID = 'system:payment-gateway';

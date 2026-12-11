@@ -272,7 +272,7 @@ export function buildGuardQuery(seed: SeedMatcher, demo: DemoMatcher | null): st
 
 // ---------------------------------------------------------------------------
 // System actors — rows a migration inserts on every database, production
-// included (RFC 0026 R8: migration 0033's `system:payment-gateway`, the
+// included (RFC 0026 R8: migration 0034's `system:payment-gateway`, the
 // `recorded_by` of a machine-written payment). They are neither dev seed nor
 // demo, so the guard never reports them, whatever a matcher would say. The
 // exemption is deliberately narrow: the exact id AND an empty password hash,
