@@ -1038,7 +1038,7 @@ export class GatewayService {
       // The index is released; the next Pay starts a new attempt.
       await repo.closeCheckout(row.id, {
         status: CheckoutStatus.FAILED,
-        failureDetail: `provider call failed (${error instanceof Error && error.name ? error.name : 'Error'})`,
+        failureDetail: providerFailureDetail(error),
       });
       return refusal(502, PAYMENTS_PROVIDER_ERROR);
     }
@@ -1607,4 +1607,20 @@ function toSession(checkout: GatewayCheckoutRecord): CheckoutSession {
     currency: checkout.currency,
     status: 'open',
   };
+}
+
+/**
+ * What an operator needs to tell a revoked key from a refused body: the error's
+ * name, plus the provider's HTTP status and its own error code when the adapter
+ * carried them. Never the message, a header or a body.
+ */
+export function providerFailureDetail(error: unknown): string {
+  const name = error instanceof Error && error.name ? error.name : 'Error';
+  const parts = [name];
+  if (error !== null && typeof error === 'object') {
+    const { httpStatus, code } = error as { httpStatus?: unknown; code?: unknown };
+    if (typeof httpStatus === 'number' && Number.isInteger(httpStatus)) parts.push(`HTTP ${httpStatus}`);
+    if (typeof code === 'string' && /^[\w.:-]{1,64}$/.test(code)) parts.push(`code ${code}`);
+  }
+  return `provider call failed (${parts.join(', ')})`;
 }

@@ -812,10 +812,10 @@ describe('POST /v1/me/billing/checkouts with the real adapter', () => {
   });
 
   it.each([
-    ['a refusal (recorded 400)', () => mpReply(400, 'preference-invalid-400'), 'MercadoPagoRefusalError'],
-    ['a 503', () => ({ status: 503, body: 'unavailable' }), 'MercadoPagoUnavailableError'],
-    ['a body without a session', () => ({ status: 201, body: '{}' }), 'MercadoPagoResponseError'],
-  ])('3: %s is 502 and closes the row failed with the adapter error name', async (_label, reply, errorName) => {
+    ['a refusal (recorded 400)', () => mpReply(400, 'preference-invalid-400'), 'MercadoPagoRefusalError, HTTP 400, code invalid_items'],
+    ['a 503', () => ({ status: 503, body: 'unavailable' }), 'MercadoPagoUnavailableError, HTTP 503'],
+    ['a body without a session', () => ({ status: 201, body: '{}' }), 'MercadoPagoResponseError, HTTP 201'],
+  ])('3: %s is 502 and closes the row failed with the adapter error name, status and code', async (_label, reply, detail) => {
     mp.on('POST', '/checkout/preferences', reply());
 
     const res = await api('POST', '/me/billing/checkouts', studentToken, { kind: 'invoice', id: world.invoiceId });
@@ -826,7 +826,7 @@ describe('POST /v1/me/billing/checkouts with the real adapter', () => {
       .prepare('SELECT status, failure_detail FROM gateway_checkouts WHERE receivable_id = ?')
       .bind(world.invoiceId)
       .first<{ status: string; failure_detail: string }>();
-    expect(row).toEqual({ status: 'failed', failure_detail: `provider call failed (${errorName})` });
+    expect(row).toEqual({ status: 'failed', failure_detail: `provider call failed (${detail})` });
   });
 });
 
