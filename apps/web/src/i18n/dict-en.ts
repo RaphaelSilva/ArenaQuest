@@ -2790,6 +2790,11 @@ export const dictEn = {
   settings: {
     title: 'Settings',
     subtitle: 'Manage your account preferences.',
+    billingLink: {
+      title: 'Billing',
+      subtitle: 'Your contract, your invoices month by month and the payments on record.',
+      open: 'Open my billing',
+    },
     changePassword: {
       title: 'Change password',
       subtitle: 'After saving, other open sessions will be signed out.',

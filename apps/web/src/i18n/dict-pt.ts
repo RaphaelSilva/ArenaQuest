@@ -2796,6 +2796,11 @@ export const dictPt = {
   settings: {
     title: 'Configurações',
     subtitle: 'Gerencie suas preferências de conta.',
+    billingLink: {
+      title: 'Financeiro',
+      subtitle: 'Seu contrato, suas faturas mês a mês e os pagamentos registrados.',
+      open: 'Ver meu financeiro',
+    },
     changePassword: {
       title: 'Alterar senha',
       subtitle: 'Após salvar, outras sessões abertas serão desconectadas.',
