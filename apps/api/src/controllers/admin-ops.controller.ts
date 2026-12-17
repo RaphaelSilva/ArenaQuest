@@ -51,6 +51,13 @@ export interface OpsHealth {
   jobs: JobHealth[];
 }
 
+/**
+ * The jobs health reports on: every job name. `reconcile_payments` (M30)
+ * records a run only on a label that binds a payment provider, so elsewhere
+ * its `lastRun` stays `null` — which is the truth there.
+ */
+const HEALTH_JOBS: ReadonlyArray<Entities.Config.JobName> = Object.values(Entities.Config.JobName);
+
 export interface ListJobRunsQuery {
   job?: Entities.Config.JobName;
   /** ISO timestamp, validated upstream. */
@@ -147,7 +154,7 @@ export class AdminOpsController {
 
     const checkedAt = this.now();
     const byJob = new Map(latestRuns.map((run) => [run.job, run]));
-    const jobs: JobHealth[] = Object.values(Entities.Config.JobName).map((job) => {
+    const jobs: JobHealth[] = HEALTH_JOBS.map((job) => {
       const run = byJob.get(job);
       return {
         job,

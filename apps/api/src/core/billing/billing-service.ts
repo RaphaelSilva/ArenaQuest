@@ -26,8 +26,19 @@ import {
   type StandingInvoice,
 } from '@arenaquest/shared/domain/billing/standing-resolver';
 import { fromInvoice, resolveRailStanding } from '@arenaquest/shared/domain/billing/receivable';
-import { resolveExtrasRail, type ExtrasRailSummary } from '@api/core/billing/event-charge-service';
+import { providerMethodsForCurrency, splitGatewayReference } from '@arenaquest/shared/domain/billing/gateway-money';
+import {
+  gatewayPaidDay,
+  isUniqueFailure,
+  paymentReferenceExists,
+  resolveExtrasRail,
+  PAYMENT_REFERENCE_EXISTS,
+  type ExtrasRailSummary,
+  type GatewayRefundKind,
+} from '@api/core/billing/event-charge-service';
+import { SYSTEM_PAYMENT_ACTOR_ID } from '@api/adapters/db/d1-gateway-repository';
 import type { ControllerResult } from '@api/core/result';
+import type { LiveCheckout } from '@api/core/payments/gateway-service';
 
 /**
  * BillingService — the rules the schema cannot state (RFC 0013 §4).
@@ -46,9 +57,13 @@ import type { ControllerResult } from '@api/core/result';
  * 3. **No automatic money.** The service accrues nothing — no interest, no
  *    percentage late fee, no daily incidence. `surcharge` is only ever written
  *    from an explicit admin request (RFC 0013 #8).
- * 4. **No access effect and no gateway.** Nothing here reads or writes an
- *    enrollment grant, and `method: 'gateway'` is an accepted input value and
- *    nothing more (RFC 0013 #9).
+ * 4. **No access effect and no provider.** Nothing here reads or writes an
+ *    enrollment grant, and nothing here calls a payment provider. A
+ *    provider-confirmed movement reaches the ledger only through the gateway
+ *    entry points (`recordGatewayPayment`, `reverseGatewayPayment`,
+ *    `recordGatewayRefund`; RFC 0026 §5), which fix `method = 'gateway'` and
+ *    the `<provider>:<id>` reference, write through the same repository
+ *    statement an admin payment uses and are idempotent on the reference.
  *
  * Every mutation records the acting admin on the row (`signedBy`,
  * `recordedBy`, `appliedBy`) and emits one structured `billing.*` event, in the
@@ -65,7 +80,11 @@ const {
   BillingStanding,
   ChargeStatus,
   UserStatus,
+  PaymentMethod,
 } = Entities.Config;
+
+export { PAYMENT_REFERENCE_EXISTS };
+export type { GatewayRefundKind };
 
 /** The only date shape that crosses this module's boundary. */
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -156,6 +175,49 @@ export interface ReversePaymentCommand {
   paidAt?: string;
 }
 
+/** A provider-confirmed payment, as the provider captured it (RFC 0026 §5). */
+export interface RecordGatewayPaymentCommand {
+  /** Strictly positive: what the provider captured, not what the checkout asked for. */
+  amountMinor: number;
+  /** Must equal the invoice's currency; anything else lands nothing. */
+  currency: string;
+  /** `YYYY-MM-DD` or an ISO timestamp; stored as its UTC day, like an admin payment. */
+  paidAt: string;
+  /** `<provider>:<provider payment id>`. */
+  externalReference: string;
+}
+
+/** The refund of a gateway row this ledger knows — the full amount, linked by `reversesId`. */
+export interface ReverseGatewayPaymentCommand {
+  /** `<provider>:<refund id>` — the refund's own id, never the original's reference. */
+  externalReference: string;
+  /** `YYYY-MM-DD` or an ISO timestamp. */
+  paidAt: string;
+  /** Defaults to `provider refund <refund id>`. */
+  note?: string;
+  /** Defaults to the system actor; the admin refund route names the admin. */
+  recordedBy?: string;
+}
+
+/** Money that left at the provider with no local original to link (dashboard refund, lost dispute). */
+export interface RecordGatewayRefundCommand {
+  /** Strictly positive magnitude; the row is written negative. */
+  amountMinor: number;
+  currency: string;
+  /** `YYYY-MM-DD` or an ISO timestamp. */
+  paidAt: string;
+  /** `<provider>:<refund or dispute id>`. */
+  externalReference: string;
+  /** Defaults to `refund`. */
+  kind?: GatewayRefundKind;
+}
+
+/** The landed row, and whether this call wrote it or found it already there. */
+export interface GatewayPaymentResult {
+  payment: PaymentRecord;
+  created: boolean;
+}
+
 /**
  * A student's standing, resolved rather than read (RFC 0013 §2).
  *
@@ -218,7 +280,31 @@ export interface RosterEntry {
   contract: RosterContractBlock | null;
   extras: RosterExtrasBlock | null;
   hold: BillingStandingHoldRecord | null;
+  /** "Pending online payment" (RFC 0026 §7): the student's payments in progress, both rails. */
+  pendingCheckouts: RosterPendingCheckouts;
 }
+
+/**
+ * How many of a student's **open** receivables — contract invoices and event
+ * charges together — have a hosted checkout in progress, and when the first
+ * of them expires. A count of links, never of money: nothing here is added to
+ * a balance, and nothing gates on it.
+ */
+export interface RosterPendingCheckouts {
+  count: number;
+  /** ISO timestamp; `null` when `count` is 0. */
+  earliestExpiresAt: string | null;
+}
+
+/**
+ * Every payment in progress, in one read (`GatewayService.listLiveCheckouts`).
+ * Injected per call rather than held: the gateway is built on top of this
+ * service, so the service cannot be built on top of the gateway.
+ */
+export type LiveCheckoutReader = () => Promise<ReadonlyArray<LiveCheckout>>;
+
+/** No gateway: what a label under `none`, and a caller that does not ask, read. */
+const NO_LIVE_CHECKOUTS: LiveCheckoutReader = async () => [];
 
 export interface RosterFilter {
   /** Contract rail. `exempt` is the held filter: a hold is the only way to reach it. */
@@ -248,6 +334,16 @@ export interface SetHoldCommand {
   reason: string;
   /** YYYY-MM-DD; omitted or null never expires. */
   expiresAt?: string | null;
+}
+
+/** The reason on the hold a provider dispute raises (RFC 0026 §5). */
+export const DISPUTE_HOLD_REASON = 'payment under dispute';
+
+export interface DisputeHoldResult {
+  /** The hold in force after the call — the dispute's, or the one that was already there. */
+  hold: BillingStandingHoldRecord;
+  /** `false` when a hold was already in force and was left untouched. */
+  raised: boolean;
 }
 
 /**
@@ -607,14 +703,84 @@ function formatAmount(amountMinor: number, currency: CurrencyRecord | null): str
   return `${sign}${symbol}${(Math.abs(amountMinor) / 10 ** exponent).toFixed(exponent)}`;
 }
 
+/**
+ * Answers the URL of the student's statement page when a receivable in
+ * `currency` can be paid online, and `null` when it cannot (RFC 0026 §7).
+ *
+ * It reads configuration only — never a provider, never the database — and the
+ * URL it returns is the statement itself: no checkout id, no token, no amount
+ * and no receivable id. A checkout is created when the logged-in student
+ * presses *Pay*, so no e-mail ever carries a link that pays an invoice.
+ */
+export type PayLinkResolver = (currency: string) => string | null;
+
+/** The default: a label with no online payment — the reminders stay as they were. */
+const NO_PAY_LINK: PayLinkResolver = () => null;
+
+/** The slice of a registry pay option the link is decided from. */
+export interface PayLinkOption {
+  provider: string;
+  methods: ReadonlyArray<string>;
+}
+
+/**
+ * Builds the resolver out of the label's pay options and its web origin.
+ *
+ * The link exists when at least one option offers a method that settles the
+ * receivable's currency. An empty registry — `PAYMENTS_PROVIDERS = none`, an
+ * invalid list (milestone 30 decision 24) or only retired providers — yields
+ * no option and therefore no link. The service also treats a resolver that
+ * throws as "no link": a reminder line is never worth a failed billing run.
+ */
+export function statementPayLink(
+  payOptions: () => ReadonlyArray<PayLinkOption>,
+  webBaseUrl: string,
+): PayLinkResolver {
+  const url = `${webBaseUrl.replace(/\/+$/, '')}/settings/billing`;
+  return (currency) => {
+    const payable = payOptions().some(({ provider, methods }) => {
+      const settles: ReadonlyArray<string> = providerMethodsForCurrency(provider, currency);
+      return methods.some((method) => settles.includes(method));
+    });
+    return payable ? url : null;
+  };
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * The one line a reminder gains when the label offers online payment. It
+ * invites and nothing more: not paying loses the student nothing.
+ */
+interface PayLine {
+  text: string;
+  html: string;
+}
+
+function payLine(url: string): PayLine {
+  return {
+    text: `You can pay online from your statement: ${url}`,
+    html: `You can pay online from <a href="${escapeHtml(url).replace(/"/g, '&quot;')}">your statement</a>.`,
+  };
+}
+
+/**
+ * A reminder's body with the pay line, when there is one, set just before its
+ * closing sentence. Without one the lines are returned untouched.
+ */
+function withPayLine(lines: string[], pay: PayLine | null): string[] {
+  return pay ? [...lines.slice(0, -1), pay.text, lines[lines.length - 1]] : lines;
+}
+
 /** The plain-text half of a message, mirrored into minimal HTML. */
-function asHtml(lines: string[]): string {
-  const escape = (line: string): string =>
-    line
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-  return `<p>${lines.map(escape).join('<br />')}</p>`;
+function asHtml(lines: string[], pay: PayLine | null = null): string {
+  const render = (line: string): string => (pay && line === pay.text ? pay.html : escapeHtml(line));
+  return `<p>${lines.map(render).join('<br />')}</p>`;
 }
 
 export class BillingService {
@@ -632,6 +798,12 @@ export class BillingService {
      * `IEventChargeRepository`.
      */
     private readonly charges: ChargeReader = NO_CHARGES,
+    /**
+     * Only the reminder builders ask (RFC 0026 §7). Defaults to "no link", so
+     * every existing caller sends the reminders it always sent; the container
+     * passes the resolver built from the label's pay options.
+     */
+    private readonly payLink: PayLinkResolver = NO_PAY_LINK,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -888,6 +1060,13 @@ export class BillingService {
     return { ok: true, data: invoice };
   }
 
+  /** One ledger row, whatever its sign — what the admin's reversal branches on. */
+  async getPayment(id: string): Promise<ControllerResult<PaymentRecord>> {
+    const payment = await this.repo.getPayment(id);
+    if (!payment) return notFound('payment not found');
+    return { ok: true, data: payment };
+  }
+
   /**
    * Issues one invoice by hand, snapshotting the **contract's** terms — never
    * the plan's, which may have moved since the signature.
@@ -1039,8 +1218,32 @@ export class BillingService {
     command: RecordPaymentCommand,
     actorId: string,
   ): Promise<ControllerResult<PaymentRecord>> {
+    return this.writePayment(invoiceId, command, actorId);
+  }
+
+  /**
+   * The one place a positive payment row is written on this rail — the admin
+   * form and `recordGatewayPayment` (`landed`) both end here, so the guards
+   * and the status refresh cannot drift apart.
+   *
+   * A `gateway` row is keyed on its reference: it must read `<known
+   * provider>:<id>` (`400`), and one already on the ledger is `409
+   * PAYMENT_REFERENCE_EXISTS` — checked before the insert and again when the
+   * partial unique index refuses a concurrent twin.
+   */
+  private async writePayment(
+    invoiceId: string,
+    command: RecordPaymentCommand,
+    actorId: string,
+    landed = false,
+  ): Promise<ControllerResult<PaymentRecord>> {
     if (command.amountMinor <= 0) {
       return badRequest('a payment amount must be positive; undo a payment with a reversal');
+    }
+    const viaGateway = command.method === PaymentMethod.GATEWAY;
+    const reference = command.externalReference ?? null;
+    if (viaGateway && !splitGatewayReference(reference)) {
+      return badRequest('a gateway payment needs an externalReference of the form "<provider>:<id>"');
     }
 
     const invoice = await this.repo.getInvoice(invoiceId);
@@ -1055,26 +1258,50 @@ export class BillingService {
       );
     }
 
-    const payment = await this.repo.recordPayment({
-      invoiceId,
-      amountMinor: command.amountMinor,
-      currency: invoice.currency,
-      method: command.method,
-      paidAt: command.paidAt ?? today(),
-      externalReference: command.externalReference ?? null,
-      note: command.note ?? '',
-      reversesId: null,
-      recordedBy: actorId,
-    });
+    if (viaGateway && reference !== null) {
+      const existing = await this.repo.findGatewayPayment(reference);
+      if (existing) return paymentReferenceExists(existing.id);
+    }
 
-    this.audit('billing.record_payment', actorId, {
-      userId: invoice.userId,
-      invoiceId,
-      paymentId: payment.id,
-      amountMinor: payment.amountMinor,
-      currency: payment.currency,
-      method: payment.method,
-    });
+    let payment: PaymentRecord;
+    try {
+      payment = await this.repo.recordPayment({
+        invoiceId,
+        amountMinor: command.amountMinor,
+        currency: invoice.currency,
+        method: command.method,
+        paidAt: command.paidAt ?? today(),
+        externalReference: reference,
+        note: command.note ?? '',
+        reversesId: null,
+        recordedBy: actorId,
+      });
+    } catch (error) {
+      if (viaGateway && reference !== null && isUniqueFailure(error)) {
+        const winner = await this.repo.findGatewayPayment(reference);
+        if (winner) return paymentReferenceExists(winner.id);
+      }
+      throw error;
+    }
+
+    if (landed) {
+      // A landed gateway payment is audited by ids only (RFC 0026 §5).
+      this.audit('payments.gateway_landed', actorId, {
+        rail: 'contract',
+        userId: invoice.userId,
+        invoiceId,
+        paymentId: payment.id,
+      });
+    } else {
+      this.audit('billing.record_payment', actorId, {
+        userId: invoice.userId,
+        invoiceId,
+        paymentId: payment.id,
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        method: payment.method,
+      });
+    }
 
     return { ok: true, data: payment };
   }
@@ -1096,6 +1323,12 @@ export class BillingService {
 
     const original = await this.repo.getPayment(paymentId);
     if (!original) return notFound('payment not found');
+    if (original.method === PaymentMethod.GATEWAY) {
+      // The mirror row would copy the original's reference, which the ledger
+      // admits once; and the money is at a provider, which must return it
+      // first (`GatewayService.refundInvoicePayment`, RFC 0026 §5).
+      return conflict('a gateway payment is reversed by refunding it at its provider');
+    }
     if (original.reversesId !== null) {
       return conflict('a reversal cannot itself be reversed');
     }
@@ -1127,6 +1360,190 @@ export class BillingService {
     });
 
     return { ok: true, data: reversal };
+  }
+
+  // -------------------------------------------------------------------------
+  // Gateway entry points (RFC 0026 §5) — idempotent on the reference
+  // -------------------------------------------------------------------------
+
+  /**
+   * Lands a provider-confirmed payment: an ordinary payment row with `method =
+   * 'gateway'`, recorded by the system actor. A reference already on the
+   * ledger returns that row with `created: false` and writes nothing —
+   * whatever the invoice's state has become since. An overpayment is a credit,
+   * exactly as it is for an admin payment.
+   */
+  async recordGatewayPayment(
+    invoiceId: string,
+    command: RecordGatewayPaymentCommand,
+  ): Promise<ControllerResult<GatewayPaymentResult>> {
+    if (!splitGatewayReference(command.externalReference)) {
+      return badRequest('a gateway payment needs an externalReference of the form "<provider>:<id>"');
+    }
+    const paidAt = gatewayPaidDay(command.paidAt);
+    if (!paidAt) return badRequest('paidAt must be a YYYY-MM-DD date or an ISO timestamp');
+
+    const existing = await this.repo.findGatewayPayment(command.externalReference);
+    if (existing) return { ok: true, data: { payment: existing, created: false } };
+
+    const written = await this.writePayment(
+      invoiceId,
+      {
+        amountMinor: command.amountMinor,
+        currency: command.currency,
+        method: PaymentMethod.GATEWAY,
+        paidAt,
+        externalReference: command.externalReference,
+      },
+      SYSTEM_PAYMENT_ACTOR_ID,
+      true,
+    );
+    if (written.ok) return { ok: true, data: { payment: written.data, created: true } };
+    if (written.error !== PAYMENT_REFERENCE_EXISTS) return written;
+
+    // A concurrent call won the insert: its row is the answer.
+    const winner = await this.repo.findGatewayPayment(command.externalReference);
+    if (!winner) return written;
+    return { ok: true, data: { payment: winner, created: false } };
+  }
+
+  /**
+   * Reverses a gateway row this ledger knows, in full: the mirror amount,
+   * `reversesId` set, and the provider's **refund id** as the row's own
+   * reference — never the original's, which the partial unique index would
+   * refuse. A refund id already on the ledger (this call's twin, or the
+   * provider's notification landing it first with no link) is returned with
+   * `created: false`.
+   */
+  async reverseGatewayPayment(
+    paymentId: string,
+    command: ReverseGatewayPaymentCommand,
+  ): Promise<ControllerResult<GatewayPaymentResult>> {
+    const refund = splitGatewayReference(command.externalReference);
+    if (!refund) {
+      return badRequest('a gateway reversal needs an externalReference of the form "<provider>:<refund id>"');
+    }
+    const paidAt = gatewayPaidDay(command.paidAt);
+    if (!paidAt) return badRequest('paidAt must be a YYYY-MM-DD date or an ISO timestamp');
+
+    const original = await this.repo.getPayment(paymentId);
+    if (!original) return notFound('payment not found');
+    if (original.method !== PaymentMethod.GATEWAY) {
+      return conflict('only a gateway payment is reversed through the gateway');
+    }
+    if (original.reversesId !== null || original.amountMinor <= 0) {
+      return conflict('a reversal cannot itself be reversed');
+    }
+    if (original.externalReference === command.externalReference) {
+      return badRequest("a reversal carries the refund id, never the original payment's reference");
+    }
+    if (splitGatewayReference(original.externalReference)?.provider !== refund.provider) {
+      return badRequest('the refund belongs to another provider than the payment it reverses');
+    }
+
+    const existing = await this.repo.findGatewayPayment(command.externalReference);
+    if (existing) return { ok: true, data: { payment: existing, created: false } };
+
+    const ledger = await this.repo.listLedger({ invoiceId: original.invoiceId });
+    const alreadyReversed = ledger.some(
+      (entry) => entry.entry === 'payment' && entry.payment.reversesId === paymentId,
+    );
+    if (alreadyReversed) return conflict('the payment has already been reversed');
+
+    const recordedBy = command.recordedBy ?? SYSTEM_PAYMENT_ACTOR_ID;
+    let reversal: PaymentRecord;
+    try {
+      reversal = await this.repo.recordPayment({
+        invoiceId: original.invoiceId,
+        amountMinor: -original.amountMinor,
+        currency: original.currency,
+        method: PaymentMethod.GATEWAY,
+        paidAt,
+        externalReference: command.externalReference,
+        note: isBlank(command.note) ? `provider refund ${refund.id}` : command.note!.trim(),
+        reversesId: original.id,
+        recordedBy,
+      });
+    } catch (error) {
+      if (!isUniqueFailure(error)) throw error;
+      const winner = await this.repo.findGatewayPayment(command.externalReference);
+      if (winner) return { ok: true, data: { payment: winner, created: false } };
+      // Not the reference: `idx_payments_one_reversal` fired.
+      return conflict('the payment has already been reversed');
+    }
+
+    this.audit('payments.gateway_reversed', recordedBy, {
+      rail: 'contract',
+      invoiceId: original.invoiceId,
+      paymentId: reversal.id,
+      reversesId: original.id,
+    });
+
+    return { ok: true, data: { payment: reversal, created: true } };
+  }
+
+  /**
+   * Books money that left at the provider with no local original to link — a
+   * refund made in the provider's dashboard (full or partial) or a lost
+   * dispute: a **negative** gateway row, `reversesId` null, keyed on the
+   * provider's refund or dispute id and named in the note. Like an admin
+   * reversal, it does not ask whether the invoice is void.
+   */
+  async recordGatewayRefund(
+    invoiceId: string,
+    command: RecordGatewayRefundCommand,
+  ): Promise<ControllerResult<GatewayPaymentResult>> {
+    const reference = splitGatewayReference(command.externalReference);
+    if (!reference) {
+      return badRequest('a gateway refund needs an externalReference of the form "<provider>:<id>"');
+    }
+    if (!Number.isInteger(command.amountMinor) || command.amountMinor <= 0) {
+      return badRequest('a refund amount is a positive count of minor units; it is written negative');
+    }
+    const paidAt = gatewayPaidDay(command.paidAt);
+    if (!paidAt) return badRequest('paidAt must be a YYYY-MM-DD date or an ISO timestamp');
+
+    const existing = await this.repo.findGatewayPayment(command.externalReference);
+    if (existing) return { ok: true, data: { payment: existing, created: false } };
+
+    const invoice = await this.repo.getInvoice(invoiceId);
+    if (!invoice) return notFound('invoice not found');
+    if (command.currency !== invoice.currency) {
+      return badRequest(
+        `the refund currency "${command.currency}" differs from the invoice currency "${invoice.currency}"`,
+      );
+    }
+
+    const kind: GatewayRefundKind = command.kind ?? 'refund';
+    let refund: PaymentRecord;
+    try {
+      refund = await this.repo.recordPayment({
+        invoiceId,
+        amountMinor: -command.amountMinor,
+        currency: invoice.currency,
+        method: PaymentMethod.GATEWAY,
+        paidAt,
+        externalReference: command.externalReference,
+        note: `provider ${kind} ${reference.id}`,
+        reversesId: null,
+        recordedBy: SYSTEM_PAYMENT_ACTOR_ID,
+      });
+    } catch (error) {
+      if (!isUniqueFailure(error)) throw error;
+      const winner = await this.repo.findGatewayPayment(command.externalReference);
+      if (!winner) throw error;
+      return { ok: true, data: { payment: winner, created: false } };
+    }
+
+    this.audit('payments.gateway_refund_landed', SYSTEM_PAYMENT_ACTOR_ID, {
+      rail: 'contract',
+      kind,
+      userId: invoice.userId,
+      invoiceId,
+      paymentId: refund.id,
+    });
+
+    return { ok: true, data: { payment: refund, created: true } };
   }
 
   // -------------------------------------------------------------------------
@@ -1178,8 +1595,16 @@ export class BillingService {
    * The two rails never meet: invoices go to `resolveRailStanding('contract')`
    * with the hold, charges go to `resolveExtrasRail` without it, and the
    * iteration is over the union of **user ids**, never of receivables.
+   *
+   * `liveCheckouts` is a fifth set-based read — every payment in progress, at
+   * once — joined in memory like the other four. A checkout counts only while
+   * its receivable is still `open`, the statement's own rule, so a roster line
+   * and the student's statement never disagree about what is pending.
    */
-  async listStudentRoster(filter: RosterFilter = {}): Promise<ControllerResult<RosterEntry[]>> {
+  async listStudentRoster(
+    filter: RosterFilter = {},
+    liveCheckouts: LiveCheckoutReader = NO_LIVE_CHECKOUTS,
+  ): Promise<ControllerResult<RosterEntry[]>> {
     const asOf = filter.asOf ?? today();
 
     if (
@@ -1191,12 +1616,35 @@ export class BillingService {
     }
     const contractStanding = filter.contractStanding ?? filter.standing;
 
-    const [subscriptions, invoices, charges, holds] = await Promise.all([
+    const [subscriptions, invoices, charges, holds, live] = await Promise.all([
       this.repo.listSubscriptions({}),
       this.repo.listInvoices({}),
       this.charges.listCharges({}),
       this.repo.listHolds(),
+      liveCheckouts(),
     ]);
+
+    // Receivables a checkout can still be collecting: `open` on either rail.
+    const openReceivables = new Set<string>();
+    for (const invoice of invoices) {
+      if (invoice.status === InvoiceStatus.OPEN) openReceivables.add(`invoice:${invoice.id}`);
+    }
+    for (const charge of charges) {
+      if (charge.status === ChargeStatus.OPEN) openReceivables.add(`event_charge:${charge.id}`);
+    }
+    const pendingByUser = new Map<string, RosterPendingCheckouts>();
+    for (const checkout of live) {
+      if (!openReceivables.has(`${checkout.receivableKind}:${checkout.receivableId}`)) continue;
+      const known = pendingByUser.get(checkout.userId) ?? { count: 0, earliestExpiresAt: null };
+      const expiresAt = checkout.pending.expiresAt;
+      pendingByUser.set(checkout.userId, {
+        count: known.count + 1,
+        earliestExpiresAt:
+          known.earliestExpiresAt === null || Date.parse(expiresAt) < Date.parse(known.earliestExpiresAt)
+            ? expiresAt
+            : known.earliestExpiresAt,
+      });
+    }
 
     const invoicesByUser = new Map<string, InvoiceWithBalanceRecord[]>();
     for (const invoice of unvoided(invoices)) push(invoicesByUser, invoice.userId, invoice);
@@ -1248,7 +1696,15 @@ export class BillingService {
       // No hold here, ever: a contract hold is not an arrangement about an extra.
       const extras = userCharges ? resolveExtrasRail(userCharges, asOf) : null;
 
-      entries.push({ userId, asOf, currency, contract, extras, hold });
+      entries.push({
+        userId,
+        asOf,
+        currency,
+        contract,
+        extras,
+        hold,
+        pendingCheckouts: pendingByUser.get(userId) ?? { count: 0, earliestExpiresAt: null },
+      });
     }
 
     const filtered = entries.filter(
@@ -1323,6 +1779,60 @@ export class BillingService {
     });
 
     return { ok: true, data: null };
+  }
+
+  /**
+   * The dispute hold (RFC 0026 §5): "stop chasing this one — a payment is
+   * being verified", raised by the system actor when a provider opens a
+   * dispute on a contract-rail payment. Never called for an event charge.
+   *
+   * A hold already in force is left exactly as it is — an admin's arrangement
+   * outranks the machine's — and the call reports `raised: false`. Like every
+   * hold it changes a reported standing, never a balance or a permission.
+   */
+  async raiseDisputeHold(userId: string): Promise<ControllerResult<DisputeHoldResult>> {
+    const existing = await this.repo.getHold(userId);
+    if (existing && holdInForce(existing, today())) {
+      return { ok: true, data: { hold: existing, raised: false } };
+    }
+
+    const hold = await this.repo.setHold({
+      userId,
+      reason: DISPUTE_HOLD_REASON,
+      expiresAt: null,
+      setBy: SYSTEM_PAYMENT_ACTOR_ID,
+    });
+
+    this.audit('billing.set_hold', SYSTEM_PAYMENT_ACTOR_ID, {
+      userId: hold.userId,
+      reason: hold.reason,
+      expiresAt: hold.expiresAt,
+    });
+
+    return { ok: true, data: { hold, raised: true } };
+  }
+
+  /**
+   * Releases the dispute hold when the dispute closes, won or lost. Only a hold
+   * the system actor wrote is removed: one an admin set — before the dispute,
+   * or in its place — is not the gateway's to lift. An admin may still lift
+   * the dispute hold earlier through `clearHold`; this then finds nothing.
+   */
+  async releaseDisputeHold(userId: string): Promise<ControllerResult<{ released: boolean }>> {
+    const existing = await this.repo.getHold(userId);
+    if (!existing || existing.setBy !== SYSTEM_PAYMENT_ACTOR_ID) {
+      return { ok: true, data: { released: false } };
+    }
+
+    await this.repo.clearHold(userId);
+
+    this.audit('billing.clear_hold', SYSTEM_PAYMENT_ACTOR_ID, {
+      userId,
+      reason: existing.reason,
+      expiresAt: existing.expiresAt,
+    });
+
+    return { ok: true, data: { released: true } };
   }
 
   // -------------------------------------------------------------------------
@@ -1743,6 +2253,19 @@ export class BillingService {
     }
   }
 
+  /**
+   * The pay line for a receivable in `currency`, or `null`. Configuration
+   * only; a resolver that throws costs the line, never the run.
+   */
+  private payLineFor(currency: string): PayLine | null {
+    try {
+      const url = this.payLink(currency);
+      return url ? payLine(url) : null;
+    } catch {
+      return null;
+    }
+  }
+
   /** The student's notice. Two of them exist and there is no third. */
   private reminderMessage(
     kind: ContractReminderKind,
@@ -1751,7 +2274,8 @@ export class BillingService {
     currency: CurrencyRecord | null,
   ): MailMessage {
     const amount = formatAmount(invoice.balanceMinor, currency);
-    const lines =
+    const pay = this.payLineFor(invoice.currency);
+    const body =
       kind === 'due_date'
         ? [
             `Hello ${recipient.name},`,
@@ -1765,6 +2289,7 @@ export class BillingService {
             `Your membership invoice of ${amount}, due on ${invoice.dueDate}, is now past its grace period.`,
             'Please get in touch so we can settle it together.',
           ];
+    const lines = withPayLine(body, pay);
 
     return {
       to: recipient.email,
@@ -1773,7 +2298,7 @@ export class BillingService {
           ? `Your membership invoice is due today (${invoice.dueDate})`
           : `Your membership invoice is overdue (due ${invoice.dueDate})`,
       text: lines.join('\n'),
-      html: asHtml(lines),
+      html: asHtml(lines, pay),
     };
   }
 
@@ -1790,7 +2315,8 @@ export class BillingService {
   ): MailMessage {
     const amount = formatAmount(charge.balanceMinor, currency);
     const event = charge.description;
-    const lines =
+    const pay = this.payLineFor(charge.currency);
+    const body =
       kind === 'extras_due_date'
         ? [
             `Hello ${recipient.name},`,
@@ -1804,6 +2330,7 @@ export class BillingService {
             `Your charge of ${amount} for ${event}, due on ${charge.dueDate}, is now past its grace period.`,
             'Please get in touch so we can settle it together.',
           ];
+    const lines = withPayLine(body, pay);
 
     return {
       to: recipient.email,
@@ -1812,7 +2339,7 @@ export class BillingService {
           ? `Your charge for ${event} is due today (${charge.dueDate})`
           : `Your charge for ${event} is overdue (due ${charge.dueDate})`,
       text: lines.join('\n'),
-      html: asHtml(lines),
+      html: asHtml(lines, pay),
     };
   }
 

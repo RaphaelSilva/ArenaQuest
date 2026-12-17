@@ -1,4 +1,5 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { MiddlewareHandler } from 'hono';
 import { requireRole } from '@api/middleware/require-role';
 import { ROLES } from '@arenaquest/shared/constants/roles';
 import {
@@ -7,8 +8,26 @@ import {
 } from '@api/controllers/admin-billing.controller';
 import { billingRunDeps } from '@api/core/billing/billing-service';
 import { recordJobRun, billingOutcome } from '@api/jobs/record-job-run';
+import { runReconcilePayments } from '@api/jobs/reconcile-payments';
 import { Entities } from '@arenaquest/shared/types/entities';
 import { respondWith, respondCreated, respondNoContent } from '@api/routes/_shared/envelope';
+import {
+  CheckoutSessionSchema,
+  CreateCheckoutOnBehalfBodySchema,
+  DismissedPaymentExceptionSchema,
+  DismissPaymentExceptionBodySchema,
+  ErrorBody,
+  PaymentExceptionListSchema,
+  ReconcilePaymentsRunSchema,
+  PaymentConflictBody,
+  PayOptionSchema,
+  PendingCheckoutSchema,
+  PendingCheckoutsSummarySchema,
+  RefundConflictBody,
+  RefundBusyBody,
+  RefundUnrecordedBody,
+  ValidationErrorBody,
+} from '@api/openapi/components';
 import { runMissionHook } from '@api/core/missions/hook';
 import type { AppContainer } from '@api/container';
 
@@ -110,6 +129,39 @@ const AdjustmentSchema = z
   })
   .openapi('BillingInvoiceAdjustment');
 
+
+/**
+ * How a gateway payment was made (RFC 0026 §7; M30 Task 17) — **admin
+ * responses only**: the admin statement and the charge detail set both keys on
+ * every payment row (`null` when unknown); the student statement
+ * (`GET /v1/me/billing`) and the record / reverse answers never carry them.
+ */
+const GATEWAY_METHOD_FIELDS = {
+  gatewayMethod: z
+    .enum(['pix', 'card', 'boleto', 'other'])
+    .nullable()
+    .optional()
+    .openapi({
+      description:
+        'Admin statement and charge detail only. The normalised method of a payment a hosted checkout ' +
+        'landed; `other` is anything the platform does not offer by name (e.g. the payer\'s provider ' +
+        'balance). `null` for every other row — a non-gateway payment, a hand-matched gateway row, a refund.',
+      example: 'other',
+    }),
+  gatewayMethodLabel: z
+    .string()
+    .max(64)
+    .nullable()
+    .optional()
+    .openapi({
+      description:
+        'Admin statement and charge detail only. The provider\'s own name for the method — its ' +
+        'identifiers, `[a-z0-9_/-]`, never free text: `account_money`, `credit_card/visa`, ' +
+        '`ticket/bolbradesco`, `bank_transfer/pix`. `null` when unknown. Display only.',
+      example: 'account_money',
+    }),
+};
+
 const PaymentSchema = z
   .object({
     id: z.string(),
@@ -123,8 +175,24 @@ const PaymentSchema = z
     reversesId: z.string().nullable(),
     recordedBy: z.string(),
     recordedAt: z.string(),
+    ...GATEWAY_METHOD_FIELDS,
   })
   .openapi('BillingPayment');
+
+/**
+ * `201` of the two record-payment routes: the row, plus the receivable's
+ * hosted checkout still in progress so the form can warn (RFC 0026 §7).
+ */
+const RECORDED_PENDING_CHECKOUT = PendingCheckoutSchema.nullable().openapi({
+  description:
+    'The hosted checkout still in progress on this receivable, or `null`. The payment was recorded ' +
+    'either way; a non-null value means the student holds a live link and may pay again online — the ' +
+    'reconcile run expires it on its own.',
+});
+
+const RecordedPaymentSchema = PaymentSchema.extend({
+  pendingCheckout: RECORDED_PENDING_CHECKOUT,
+}).openapi('BillingRecordedPayment');
 
 const IdParamSchema = z.object({
   id: z.string().openapi({ param: { name: 'id', in: 'path' }, example: 'plan-id' }),
@@ -201,9 +269,17 @@ const AgingReportSchema = z
   })
   .openapi('BillingAgingReport');
 
+/** The receivable's live hosted checkout (RFC 0026 §7); null when none is in progress. */
+const PendingCheckoutField = PendingCheckoutSchema.nullable().openapi({
+  description:
+    'The live hosted checkout of this receivable — open, with a provider session and not yet ' +
+    'expired — or `null`. A receivable has at most one.',
+});
+
 const StatementInvoiceSchema = InvoiceWithBalanceSchema.extend({
   adjustments: z.array(AdjustmentSchema),
   payments: z.array(PaymentSchema),
+  pendingCheckout: PendingCheckoutField,
 }).openapi('BillingStatementInvoice');
 
 const StatementContractGroupSchema = z
@@ -269,8 +345,22 @@ const ChargePaymentSchema = z
     reversesId: z.string().nullable(),
     recordedBy: z.string(),
     recordedAt: z.string(),
+    ...GATEWAY_METHOD_FIELDS,
   })
   .openapi('BillingEventChargePayment');
+
+const RecordedChargePaymentSchema = ChargePaymentSchema.extend({
+  pendingCheckout: RECORDED_PENDING_CHECKOUT,
+}).openapi('BillingRecordedEventChargePayment');
+
+/** One row of the admin charge list: the charge, its balance and its payment in progress. */
+const EventChargeListItemSchema = EventChargeWithBalanceSchema.extend({
+  pendingCheckout: PendingCheckoutSchema.nullable().openapi({
+    description:
+      'The live hosted checkout of this charge — open, with a provider session and not yet expired — ' +
+      'or `null`. Always `null` for a charge that is not `open`.',
+  }),
+}).openapi('BillingEventChargeListItem');
 
 const EventChargeDetailSchema = EventChargeWithBalanceSchema.extend({
   adjustments: z.array(ChargeAdjustmentSchema),
@@ -282,6 +372,7 @@ const StatementChargeSchema = EventChargeDetailSchema.extend({
   eventTitle: z.string().openapi({ example: 'Seminário de Inverno' }),
   /** When the event starts; null when the event no longer exists. */
   eventStartsAt: z.string().nullable().openapi({ example: '2026-07-18T13:00:00.000Z' }),
+  pendingCheckout: PendingCheckoutField,
 }).openapi('BillingStatementCharge');
 
 export const StandingSchema = z
@@ -316,6 +407,12 @@ export const StudentStatementSchema = z
     contractGroups: z.array(StatementContractGroupSchema),
     invoices: z.array(StatementInvoiceSchema),
     extras: StatementExtrasSchema,
+    payOptions: z.array(PayOptionSchema).openapi({
+      description:
+        'The providers a receivable can be paid through and the methods each offers, in the ' +
+        'label\'s list order. Empty when online payment is off or misconfigured — the statement ' +
+        'never fails on payment configuration.',
+    }),
   })
   .openapi('BillingStudentStatement');
 
@@ -378,6 +475,8 @@ const RosterEntrySchema = z
     extras: RosterExtrasSchema.nullable(),
     /** The stored row, expired or not; `contract.standing === 'exempt'` says whether it bites. */
     hold: HoldSchema.nullable(),
+    /** "Pending online payment": the student's hosted checkouts in progress, both rails. */
+    pendingCheckouts: PendingCheckoutsSummarySchema,
   })
   .openapi('BillingRosterEntry');
 
@@ -494,6 +593,84 @@ const ERROR_RESPONSES = {
   403: { description: 'Forbidden — admin only' },
   404: { description: 'Not found' },
   409: { description: 'Conflict' },
+};
+
+/**
+ * The two payment routes: with `method: 'gateway'` the reference must read
+ * `<provider>:<id>` (`400`) and may sit on the ledger once (`409
+ * PAYMENT_REFERENCE_EXISTS`, RFC 0026 §5).
+ */
+const PAYMENT_RESPONSES = {
+  ...ERROR_RESPONSES,
+  400: {
+    description:
+      'Validation failed — including a `gateway` payment whose externalReference is not `<provider>:<id>`',
+  },
+  409: json(
+    'Conflict — `PAYMENT_REFERENCE_EXISTS` when a gateway payment with this reference is already on the ledger (`paymentId` names it); otherwise a void receivable',
+    PaymentConflictBody,
+  ),
+};
+
+const PAYMENT_BODY_DESCRIPTION =
+  'With `method: "gateway"` the `externalReference` is required, must read `<provider>:<id>` for a known provider, and is unique on the ledger. ' +
+  'Recording a payment on a receivable with a hosted checkout in progress is allowed (the student may have paid at the door): the answer carries that checkout as `pendingCheckout` so the form can warn.';
+
+/**
+ * The two reverse routes. A row whose `method` is anything but `gateway` is
+ * RFC 0013's reversal, unchanged (`201`, no provider call). A `gateway` row is
+ * a refund (RFC 0026 §5) and answers `200`.
+ */
+const REVERSE_DESCRIPTION =
+  'Appends the mirror-image row; the original is never updated or deleted. A reversal cannot be reversed, and a payment is reversed at most once. ' +
+  '**A payment whose `method` is `gateway` is refunded at its provider first** (full amount only), in this order: the provider named by the reference prefix must still be bound (`409 PAYMENTS_PROVIDER_NOT_ENABLED`) → the payment is read from the provider → a full refund it already holds is recorded under that refund id, or the row already carrying it is returned (`200`, nothing refunded again) → otherwise the refund is requested under an idempotency key derived from the payment row → a refusal is `409 PAYMENTS_REFUND_REFUSED` and **nothing is written**; a provider that cannot take the request right now (rate limit, timeout — refunds fired back to back are rate-limited) is `503 PAYMENTS_PROVIDER_BUSY`, also with nothing written, and the same request repeated a few seconds later completes → accepted and written is `200` → accepted but not written is `503 PAYMENTS_REFUND_UNRECORDED`, and the same request repeated completes it. ' +
+  'The reversal row carries `method: "gateway"`, `reversesId` and `externalReference: "<provider>:<refund id>"`. Repeating the request answers `200` with the same row. Every other method never calls a provider.';
+
+const jsonError = (description: string) => json(description, ErrorBody);
+
+const REVERSE_RESPONSES = {
+  ...ERROR_RESPONSES,
+  409: json(
+    'Conflict. For a gateway payment: `PAYMENTS_PROVIDER_NOT_ENABLED` or `PAYMENTS_REFUND_REFUSED` — nothing was written',
+    RefundConflictBody,
+  ),
+  500: jsonError('`PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid (gateway payments only)'),
+  502: jsonError(
+    '`PAYMENTS_PROVIDER_ERROR`: the provider could not be asked about the payment; no refund was requested and nothing was written',
+  ),
+  503: json(
+    'Repeat the same request — it cannot refund twice. `PAYMENTS_REFUND_UNRECORDED` (with `refundId`): the provider returned the money and the reversal was not written. `PAYMENTS_PROVIDER_BUSY`: the provider could not take the request right now (rate limit, timeout); nothing was refunded by this call and nothing was written',
+    z.union([RefundUnrecordedBody, RefundBusyBody]),
+  ),
+};
+
+/**
+ * The two on-behalf checkout routes (RFC 0026 §3; milestone 30 decision 22 for
+ * the charge path).
+ */
+const ON_BEHALF_DESCRIPTION =
+  'Opens the hosted checkout for the **full open balance** of a student\'s receivable, or hands back the one already open, and answers the URL the admin hands over. ' +
+  'Same rules as `POST /v1/me/billing/checkouts`: one live checkout per receivable (`200` with the same session while more than five minutes remain, replaced otherwise; another provider cancels the first). ' +
+  'The student is the receivable\'s own — the request names none — and the admin is recorded as `createdBy`. Nothing is charged to anyone until the student pays, and the student\'s hourly limit is not consumed. ' +
+  'Refusals, in order: `403` → `500 PAYMENTS_CONFIG_INVALID` / `404` (no provider on this label) → `400` → `404` → `409 RECEIVABLE_NOT_PAYABLE` → `409 PAYMENTS_UNSUPPORTED_CURRENCY` → `502 PAYMENTS_PROVIDER_ERROR`. ' +
+  'The provider is told to notify the API origin this request was made on (`<origin>/v1/webhooks/payments/<provider>`). Sent with `Cache-Control: private, no-store`.';
+
+const ON_BEHALF_RESPONSES = {
+  200: json('The receivable already had an open checkout; this is it', CheckoutSessionSchema),
+  201: json('A new hosted checkout was opened', CheckoutSessionSchema),
+  400: json(
+    'Invalid body, or `PAYMENT_PROVIDER_REQUIRED`: several providers offer a method and none was named, or the one named offers no method on this label',
+    z.union([ErrorBody, ValidationErrorBody]),
+  ),
+  403: { description: 'Forbidden — admin only' },
+  404: jsonError(
+    'The receivable does not exist. Also the answer of a label with no payment provider (`PAYMENTS_PROVIDERS = none`): the route does not exist there',
+  ),
+  409: jsonError(
+    '`RECEIVABLE_NOT_PAYABLE`: void, settled or with no balance. `PAYMENTS_UNSUPPORTED_CURRENCY`: the provider cannot settle the receivable\'s currency. `CHECKOUT_IN_PROGRESS`: a concurrent request is opening this receivable\'s checkout — ask again',
+  ),
+  500: jsonError('`PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid'),
+  502: jsonError('`PAYMENTS_PROVIDER_ERROR`: the provider did not open the session; nothing is left open'),
 };
 
 // ---------------------------------------------------------------------------
@@ -630,6 +807,9 @@ const SetHoldBodySchema = z
 // ---------------------------------------------------------------------------
 
 const common = { tags: ['admin:billing'], security: [{ bearerAuth: [] }] };
+
+/** The `method` of a ledger row a provider collected — and of its reversal. */
+const GATEWAY_METHOD = Entities.Config.PaymentMethod.GATEWAY;
 
 export const listPlansRoute = createRoute({
   ...common,
@@ -793,8 +973,9 @@ export const recordPaymentRoute = createRoute({
   method: 'post',
   path: '/invoices/{id}/payments',
   summary: 'Record a Payment',
+  description: PAYMENT_BODY_DESCRIPTION,
   request: { params: IdParamSchema, ...body(RecordPaymentBodySchema) },
-  responses: { 201: json('Payment recorded', PaymentSchema), ...ERROR_RESPONSES },
+  responses: { 201: json('Payment recorded', RecordedPaymentSchema), ...PAYMENT_RESPONSES },
 });
 
 export const reversePaymentRoute = createRoute({
@@ -802,9 +983,26 @@ export const reversePaymentRoute = createRoute({
   method: 'post',
   path: '/payments/{id}/reverse',
   summary: 'Reverse a Payment',
-  description: 'Appends the mirror-image row; the original is never updated or deleted.',
+  description: REVERSE_DESCRIPTION,
   request: { params: IdParamSchema, ...body(ReversePaymentBodySchema) },
-  responses: { 201: json('Reversal recorded', PaymentSchema), ...ERROR_RESPONSES },
+  responses: {
+    200: json('Gateway payment refunded at its provider; the reversal is on the ledger', PaymentSchema),
+    201: json('Reversal recorded (any method but `gateway`)', PaymentSchema),
+    ...REVERSE_RESPONSES,
+  },
+});
+
+export const createInvoiceCheckoutRoute = createRoute({
+  ...common,
+  method: 'post',
+  path: '/invoices/{id}/checkouts',
+  summary: 'Open a Checkout for a Student\'s Invoice',
+  description: ON_BEHALF_DESCRIPTION,
+  request: {
+    params: IdParamSchema,
+    body: { content: { 'application/json': { schema: CreateCheckoutOnBehalfBodySchema } }, required: true },
+  },
+  responses: ON_BEHALF_RESPONSES,
 });
 
 // ---------------------------------------------------------------------------
@@ -885,7 +1083,7 @@ export const studentRosterRoute = createRoute({
   path: '/students',
   summary: 'The Student Billing Roster',
   description:
-    "Every user with a contract or any event charge, with two standings resolved side by side and never merged: `contract` (from contract invoices only — outstanding balance, oldest overdue date, next due date, negotiated terms; null when there is no contract) and `extras` (from event charges only — outstanding balance, oldest overdue date, open and overdue charge counts; null when never charged). There is no top-level standing or total. `contractStanding` and `extrasStanding` filter independently; `standing` is kept as an alias of `contractStanding`. `contractStanding=exempt` is the held filter — a hold applies to the contract rail only. Reporting only: nothing here gates a student's access.",
+    "Every user with a contract or any event charge, with two standings resolved side by side and never merged: `contract` (from contract invoices only — outstanding balance, oldest overdue date, next due date, negotiated terms; null when there is no contract) and `extras` (from event charges only — outstanding balance, oldest overdue date, open and overdue charge counts; null when never charged). There is no top-level standing or total. `pendingCheckouts` is the line's \"pending online payment\": how many of the student's open receivables, on both rails, have a hosted checkout in progress, and when the first expires. `contractStanding` and `extrasStanding` filter independently; `standing` is kept as an alias of `contractStanding`. `contractStanding=exempt` is the held filter — a hold applies to the contract rail only. Reporting only: nothing here gates a student's access.",
   request: {
     query: z.object({
       contractStanding: StandingSchema.optional().openapi({
@@ -1056,7 +1254,10 @@ export const listEventChargesRoute = createRoute({
     }),
   },
   responses: {
-    200: json('Charges with their balances', z.array(EventChargeWithBalanceSchema)),
+    200: json(
+      'Charges with their balances and their payment in progress',
+      z.array(EventChargeListItemSchema),
+    ),
     ...ERROR_RESPONSES,
   },
 });
@@ -1111,8 +1312,22 @@ export const recordChargePaymentRoute = createRoute({
   method: 'post',
   path: '/charges/{id}/payments',
   summary: 'Record an Event Charge Payment',
+  description: PAYMENT_BODY_DESCRIPTION,
   request: { params: IdParamSchema, ...body(RecordPaymentBodySchema) },
-  responses: { 201: json('Payment recorded', ChargePaymentSchema), ...ERROR_RESPONSES },
+  responses: { 201: json('Payment recorded', RecordedChargePaymentSchema), ...PAYMENT_RESPONSES },
+});
+
+export const createChargeCheckoutRoute = createRoute({
+  ...common,
+  method: 'post',
+  path: '/charges/{id}/checkouts',
+  summary: 'Open a Checkout for a Student\'s Event Charge',
+  description: ON_BEHALF_DESCRIPTION,
+  request: {
+    params: IdParamSchema,
+    body: { content: { 'application/json': { schema: CreateCheckoutOnBehalfBodySchema } }, required: true },
+  },
+  responses: ON_BEHALF_RESPONSES,
 });
 
 export const reverseChargePaymentRoute = createRoute({
@@ -1120,10 +1335,13 @@ export const reverseChargePaymentRoute = createRoute({
   method: 'post',
   path: '/charge-payments/{id}/reverse',
   summary: 'Reverse an Event Charge Payment',
-  description:
-    'Appends the mirror-image row. A reversal cannot be reversed, and a payment is reversed at most once.',
+  description: REVERSE_DESCRIPTION,
   request: { params: IdParamSchema, ...body(ReversePaymentBodySchema) },
-  responses: { 201: json('Reversal recorded', ChargePaymentSchema), ...ERROR_RESPONSES },
+  responses: {
+    200: json('Gateway payment refunded at its provider; the reversal is on the ledger', ChargePaymentSchema),
+    201: json('Reversal recorded (any method but `gateway`)', ChargePaymentSchema),
+    ...REVERSE_RESPONSES,
+  },
 });
 
 export const eventChargeSummaryRoute = createRoute({
@@ -1156,6 +1374,58 @@ export const eventAudienceCheckRoute = createRoute({
 });
 
 // ---------------------------------------------------------------------------
+// Payment reconcile and exceptions (RFC 0026 §6, §7)
+// ---------------------------------------------------------------------------
+
+export const reconcilePaymentsRoute = createRoute({
+  ...common,
+  method: 'post',
+  path: '/payments/reconcile',
+  summary: 'Run the Payment Reconcile',
+  description:
+    'Runs the hourly reconcile job on demand, with the same caps: at most 25 checkouts are asked about at their provider and 10 unsettled events retried; the rest is counted as deferred and taken first by the next run. ' +
+    'A payment the provider holds whose notification never arrived lands exactly as a webhook would land it. The run is recorded as a `reconcile_payments` job run with `trigger: manual`. ' +
+    '`200` even when the run failed — read `status`. `404` on a label with no payment provider (nothing is recorded).',
+  responses: {
+    200: json('The run and its counts', ReconcilePaymentsRunSchema),
+    403: { description: 'Forbidden — admin only' },
+    404: jsonError('No payment provider is bound on this label'),
+    500: jsonError('`PAYMENTS_CONFIG_INVALID`: the provider list, a secret or the `PAYMENTS_KEY_MODE` value is invalid; the failed run is recorded'),
+  },
+});
+
+export const listPaymentExceptionsRoute = createRoute({
+  ...common,
+  method: 'get',
+  path: '/payments/exceptions',
+  summary: 'List Payment Exceptions',
+  description:
+    'What the gateway could not settle on its own, oldest first: `orphan`, `mismatch` and `failed` events, events left `received` for over an hour, checkouts in `mismatch` and checkouts under dispute. Dismissed rows are excluded. ' +
+    'Reads the database only — no provider is called — so it also answers on a label whose provider was unbound.',
+  responses: {
+    200: json('The exceptions', PaymentExceptionListSchema),
+    403: { description: 'Forbidden — admin only' },
+  },
+});
+
+export const dismissPaymentExceptionRoute = createRoute({
+  ...common,
+  method: 'post',
+  path: '/payments/exceptions/dismiss',
+  summary: 'Dismiss a Payment Exception',
+  description:
+    'Records who dismissed the row, when and why, and removes it from the list and from the reconcile run\'s stale count. It changes no status, no outcome and writes no ledger row. ' +
+    '`404` when the `ref` names nothing currently on the list (unknown, or already dismissed).',
+  request: body(DismissPaymentExceptionBodySchema),
+  responses: {
+    200: json('Dismissed', DismissedPaymentExceptionSchema),
+    400: { description: 'Validation failed — a malformed `ref`, or a note that is blank or longer than 500 characters' },
+    403: { description: 'Forbidden — admin only' },
+    404: jsonError('The `ref` names nothing on the exceptions list'),
+  },
+});
+
+// ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
 
@@ -1166,8 +1436,25 @@ export function buildAdminBillingRouter(container: AppContainer) {
     // The same two ports `runScheduledBilling` hands the cron, assembled the
     // same way, so the manual twin and the cron mail through one code path.
     billingRunDeps(container.infra.mailer, container.identity.users),
+    container.payments.gatewayService,
+    // The job the hourly trigger runs (`src/index.ts`), recorded as a manual
+    // run with the admin as its actor — never a second implementation.
+    (actorId) =>
+      runReconcilePayments(
+        {
+          config: container.payments.config,
+          gateways: container.payments.gateways,
+          gatewayRepo: container.payments.gatewayRepo,
+          gatewayService: container.payments.gatewayService,
+          jobRuns: container.infra.jobRuns,
+        },
+        { trigger: Entities.Config.JobTrigger.MANUAL, actorId },
+      ),
   );
-  const extras = new AdminEventChargeController(container.billing.eventChargeService);
+  const extras = new AdminEventChargeController(
+    container.billing.eventChargeService,
+    container.payments.gatewayService,
+  );
 
   const router = new OpenAPIHono({
     defaultHook: (result, c) => {
@@ -1182,6 +1469,45 @@ export function buildAdminBillingRouter(container: AppContainer) {
   // this guard would hand every content creator the money. A tutor is
   // deliberately given nothing here (RFC 0013 §5).
   router.use('*', requireRole(ROLES.ADMIN));
+
+  // The on-behalf checkout routes exist only where a provider is bound. Asked
+  // after the role guard and before the body is validated, so a label under
+  // `none` answers `404` to any body and an invalid provider list is a loud
+  // `500` — the student routes' own order (RFC 0026 §3).
+  const privateNoStore: MiddlewareHandler = async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'private, no-store');
+  };
+  const checkoutGate: MiddlewareHandler = async (c, next) => {
+    const closed = controller.checkoutGate();
+    if (closed && !closed.ok) return c.json({ error: closed.error }, closed.status as 404 | 500);
+    return next();
+  };
+  for (const path of ['/invoices/:id/checkouts', '/charges/:id/checkouts']) {
+    router.use(path, privateNoStore);
+    router.use(path, checkoutGate);
+  }
+  router.use('/payments/reconcile', privateNoStore);
+  router.use('/payments/exceptions', privateNoStore);
+  router.use('/payments/exceptions/*', privateNoStore);
+
+  router.openapi(reconcilePaymentsRoute, async (c) => {
+    const result = await controller.reconcilePayments(c.get('user').sub);
+    if (!result.ok) return c.json({ error: result.error }, result.status as 404 | 500);
+    return c.json(result.data, 200);
+  });
+
+  router.openapi(listPaymentExceptionsRoute, async (c) => {
+    const result = await controller.listPaymentExceptions();
+    if (!result.ok) return respondWith(c, result);
+    return c.json(result.data, 200);
+  });
+
+  router.openapi(dismissPaymentExceptionRoute, async (c) => {
+    const result = await controller.dismissPaymentException(c.req.valid('json'), c.get('user').sub);
+    if (!result.ok) return respondWith(c, result);
+    return c.json(result.data, 200);
+  });
 
   router.openapi(listPlansRoute, async (c) => {
     const q = c.req.valid('query');
@@ -1281,7 +1607,16 @@ export function buildAdminBillingRouter(container: AppContainer) {
   router.openapi(reversePaymentRoute, async (c) => {
     const { id } = c.req.valid('param');
     const result = await controller.reversePayment(id, c.req.valid('json'), c.get('user').sub);
+    // A refund answers `200` however often it is asked; a mirror row is `201`.
+    if (result.ok && result.data.method === GATEWAY_METHOD) return c.json(result.data, 200);
     return respondCreated(c, result);
+  });
+
+  router.openapi(createInvoiceCheckoutRoute, async (c) => {
+    const { id } = c.req.valid('param');
+    const result = await controller.createCheckout(id, c.req.valid('json'), c.get('user').sub, new URL(c.req.url).origin);
+    if (result.ok) return c.json(result.data.checkout, result.data.created ? 201 : 200);
+    return respondWith(c, result);
   });
 
   // Reports. Read-only: none of the three writes a row, and none repairs a
@@ -1395,7 +1730,15 @@ export function buildAdminBillingRouter(container: AppContainer) {
     const { id } = c.req.valid('param');
     const result = await extras.reversePayment(id, c.req.valid('json'), c.get('user').sub);
     if (result.ok) await runMissionHook(container, { kind: 'event_charge_by_id', chargeId: result.data.chargeId });
+    if (result.ok && result.data.method === GATEWAY_METHOD) return c.json(result.data, 200);
     return respondCreated(c, result);
+  });
+
+  router.openapi(createChargeCheckoutRoute, async (c) => {
+    const { id } = c.req.valid('param');
+    const result = await extras.createCheckout(id, c.req.valid('json'), c.get('user').sub, new URL(c.req.url).origin);
+    if (result.ok) return c.json(result.data.checkout, result.data.created ? 201 : 200);
+    return respondWith(c, result);
   });
 
   router.openapi(eventChargeSummaryRoute, async (c) => {

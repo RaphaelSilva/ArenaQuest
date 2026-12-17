@@ -1253,6 +1253,7 @@ export const dictEn = {
         students: 'Students',
         ledger: 'Ledger',
         extras: 'Extras',
+        exceptions: 'Payment exceptions',
         reports: 'Reports',
         plans: 'Plans',
       },
@@ -1361,6 +1362,361 @@ export const dictEn = {
           balance: 'Balance',
         },
       },
+      gateway: {
+        provider: {
+          stripe: 'Stripe',
+          mercadopago: 'Mercado Pago',
+          asaas: 'Asaas',
+          pagarme: 'Pagar.me',
+        },
+        method: {
+          pix: 'Pix',
+          card: 'Card',
+          boleto: 'Boleto',
+        },
+        methodSeparator: ', ',
+        methodLabel: {
+          accountMoney: 'Mercado Pago balance',
+          creditCard: 'credit card',
+          creditCardBrand: (brand: string) => `credit card (${brand})`,
+          debitCard: 'debit card',
+          debitCardBrand: (brand: string) => `debit card (${brand})`,
+          boleto: 'boleto',
+          pix: 'Pix',
+        },
+        ledger: {
+          methodWithLabel: (method: string, label: string) => `${method} · ${label}`,
+          paymentId: (provider: string, id: string) => `${provider} · payment ${id}`,
+          refundId: (provider: string, id: string) => `${provider} · refund ${id}`,
+          unknownReference: (reference: string) => `Provider reference ${reference}`,
+          dashboardLink: 'Open in the provider dashboard',
+          dashboardAriaLabel: (provider: string, id: string) =>
+            `Open payment ${id} in the ${provider} dashboard (new tab)`,
+          refundButton: 'Refund',
+          refundAriaLabel: (reference: string) => `Refund online payment ${reference}`,
+          refundOf: (reference: string) => `Refund of payment ${reference}`,
+          refunded: 'Refunded',
+          providerRefund: 'Refund made at the provider',
+          providerRefundNote:
+            'Returned on the provider side (a refund or a lost dispute) and recorded from there. It mirrors no entry on this ledger.',
+        },
+        refund: {
+          dialogTitle: 'Refund an online payment',
+          explainer: (provider: string, amount: string) =>
+            `This asks ${provider} to return ${amount} to the student. The reversal is written to the ledger only when ${provider} accepts.`,
+          fullOnly:
+            'The refund is for the full amount of the payment. Nothing is deleted: the reversal is appended under the original with your name and the reason below.',
+          confirmLabel: (provider: string, amount: string) =>
+            `I confirm: ask ${provider} to return ${amount}`,
+          confirmRequired: 'Tick the confirmation to request the refund.',
+          submit: 'Request refund',
+          retry: 'Try again',
+          outcomes: {
+            accepted: (provider: string) =>
+              `${provider} accepted the refund. The reversal is on the ledger.`,
+            alreadyRefunded: (provider: string) =>
+              `${provider} had already returned this payment. The refund is on the ledger; nothing was refunded twice.`,
+            refused: (provider: string) =>
+              `${provider} refused the refund. Nothing changed on the ledger.`,
+            refusedDetail: (provider: string, detail: string) =>
+              `${provider} refused the refund: ${detail} Nothing changed on the ledger.`,
+            providerNotEnabled: (provider: string) =>
+              `${provider} is not enabled on this label any more, so the refund cannot be requested from here. Nothing changed.`,
+            unrecorded: (provider: string, refundId: string) =>
+              `${provider} accepted the refund (${refundId}) and the money is being returned, but the reversal is not on the ledger yet. Try again: the same request records it and cannot refund twice.`,
+            providerBusy: (provider: string) =>
+              `${provider} is busy right now. Nothing was changed — no refund was made and the ledger is as it was. Try again in a moment.`,
+            configuration:
+              'Online payments are misconfigured on this label. No refund was requested and nothing changed.',
+            providerUnavailable: (provider: string) =>
+              `${provider} could not be reached. No refund was requested; try again in a moment.`,
+            conflict:
+              'This entry cannot be refunded: it is itself a refund, or it was already reversed. Nothing changed.',
+            unknown:
+              'The refund request failed. Read the entries again before trying once more.',
+          },
+        },
+        pending: {
+          label: 'Pending online payment',
+          line: (expiresAt: string) => `Pending online payment · expires ${expiresAt}`,
+          roster: (count: number, expiresAt: string) =>
+            count === 1
+              ? `Pending online payment · expires ${expiresAt}`
+              : `${count} pending online payments · first expires ${expiresAt}`,
+          rosterNoExpiry: (count: number) =>
+            count === 1 ? 'Pending online payment' : `${count} pending online payments`,
+          openedByStudent: 'link opened by the student',
+          openedOnBehalf: (name: string) => `link created by ${name}`,
+          eventPanel: (count: number, expiresAt: string) =>
+            count === 1
+              ? `1 charge has a pending online payment · expires ${expiresAt}`
+              : `${count} charges have a pending online payment · first expires ${expiresAt}`,
+        },
+        link: {
+          column: 'Online payment',
+          button: 'Payment link',
+          invoiceAriaLabel: (reference: string) => `Create a payment link for invoice ${reference}`,
+          chargeAriaLabel: (reference: string) => `Create a payment link for charge ${reference}`,
+          dialogTitle: 'Payment link',
+          explainer:
+            'Creates the hosted payment page for this student and gives you its link to send. Nothing is charged until the student pays, and the payment lands on the ledger by itself.',
+          liveNote: (expiresAt: string) =>
+            `A link is already live for this receivable (expires ${expiresAt}). Asking again with the same provider gives you that same link; another provider replaces it.`,
+          loadingOptions: 'Loading the payment methods…',
+          noProvider:
+            'No online payment method is enabled on this label, so no link can be created.',
+          providerLegend: 'How the student will pay',
+          providerOption: (provider: string, methods: string) => `${provider} — ${methods}`,
+          balanceLabel: 'Balance to pay',
+          create: 'Create link',
+          creating: 'Creating the link…',
+          created: 'New link created.',
+          reused: 'This is the link that was already live.',
+          urlLabel: 'Link to send to the student',
+          copy: 'Copy',
+          copied: 'Link copied.',
+          copyFailed: 'The link could not be copied. Select it and copy it by hand.',
+          expires: (expiresAt: string) => `Expires ${expiresAt}`,
+          close: 'Close',
+          errors: {
+            not_payable:
+              'This receivable can no longer be paid online: it is paid, void or has no balance left.',
+            provider_unavailable:
+              'The payment provider did not answer. No link was created; try again in a moment.',
+            configuration:
+              'Online payments are misconfigured on this label. No link was created.',
+            in_progress: 'Another link is being created for this receivable. Try again.',
+            provider_required:
+              'The payment methods on offer changed. Close this dialog and open it again.',
+            not_found:
+              'No link can be created: the receivable is gone, or no provider is enabled.',
+            unknown: 'The link could not be created.',
+          },
+        },
+        form: {
+          explainer:
+            'Online is for matching by hand a payment the provider already holds. Enter the provider and the payment id exactly as the provider shows it.',
+          providerLabel: 'Provider',
+          paymentIdLabel: 'Provider payment id',
+          paymentIdHelp: (provider: string) =>
+            `Recorded as ${provider}:<id>. A provider payment can be on the ledger only once.`,
+          paymentIdRequired: 'An online payment needs the provider payment id.',
+          paymentIdInvalid: 'The payment id cannot contain spaces.',
+          duplicate: (reference: string) =>
+            `This provider payment is already on the ledger as payment ${reference}. Nothing was recorded.`,
+          openCheckoutWarning: (expiresAt: string) =>
+            `This receivable has an open online checkout (expires ${expiresAt}), so the student may still pay through it. You can record this payment anyway; the checkout expires on its own.`,
+          recordedWithOpenCheckout: (expiresAt: string) =>
+            `Payment recorded. An online checkout is still open until ${expiresAt}; it expires on its own.`,
+        },
+        exceptions: {
+          heading: 'Payment exceptions',
+          intro:
+            'Everything the payment provider reported that could not be settled by itself, oldest first. An empty list is the normal state. Each row leaves the list in one of three ways: match it by hand, refund it, or dismiss it with a note.',
+          noGateNote:
+            'Nothing here changes what a student can see. An exception is about money that is not yet explained on the ledger, and nothing else.',
+          countLabel: (count: number) => (count === 1 ? '1 open' : `${count} open`),
+          listLabel: 'Open payment exceptions',
+          loading: 'Loading the payment exceptions…',
+          loadError: 'The payment exceptions could not be loaded.',
+          reload: 'Reload',
+          empty: {
+            title: 'No payment exceptions',
+            body: 'Every payment the provider reported is on the ledger or was dismissed. There is nothing to do here.',
+          },
+          kind: {
+            orphan: 'Orphan payment',
+            mismatch: 'Mismatch',
+            failed: 'Processing failed',
+            received: 'Not processed',
+            dispute: 'Dispute',
+          },
+          explanation: {
+            orphan:
+              'The provider received a payment that names no checkout created here, so it is on no invoice or charge. Find who paid and match it by hand, or refund it at the provider.',
+            mismatch:
+              'A payment arrived for this checkout but does not fit it — a different currency, or a receivable that could no longer take it. Nothing was recorded on the ledger.',
+            failed:
+              'The notification could not be processed. It is retried by itself every hour for 72 hours; act only if it keeps failing.',
+            received:
+              'The notification arrived more than an hour ago and was never finished. The next reconcile run tries it again.',
+            dispute:
+              'The payer contested this payment with the provider (a chargeback). The payment is on the ledger; the provider decides the dispute, and a lost one comes back as a refund.',
+          },
+          fields: {
+            provider: 'Provider',
+            payment: 'Provider payment',
+            event: 'Notification id',
+            eventType: 'Notification type',
+            checkout: 'Checkout',
+            age: 'Age',
+            attempts: 'Attempts',
+            student: 'Student',
+            receivable: 'Receivable',
+            amount: 'Amount',
+            detail: 'What was recorded',
+          },
+          paymentIdUnknown: 'The provider payment id is not known.',
+          noDashboardLink: (provider: string) =>
+            `No direct link exists for ${provider}: look the id up in its dashboard.`,
+          receivableKind: {
+            invoice: (reference: string) => `Invoice ${reference}`,
+            event_charge: (reference: string) => `Event charge ${reference}`,
+          },
+          amountAsked: (amount: string) => `${amount} — what the checkout asked for`,
+          amountUnknown: 'Not known here. The provider dashboard shows what was paid.',
+          studentUnknown: 'Not known',
+          age: {
+            justNow: 'less than a minute',
+            minutes: (count: number) => (count === 1 ? '1 minute' : `${count} minutes`),
+            hours: (count: number) => (count === 1 ? '1 hour' : `${count} hours`),
+            days: (count: number) => (count === 1 ? '1 day' : `${count} days`),
+          },
+          ageLine: (age: string, when: string) => `${age} · since ${when}`,
+          attempts: (count: number) => (count === 1 ? '1 attempt' : `${count} attempts`),
+          sameCheckout:
+            'Another row on this list is about the same checkout. Dismissing one leaves the other.',
+          actionsLabel: (kind: string) => `Actions for this ${kind}`,
+          actions: {
+            match: 'Match by hand',
+            refund: 'Refund',
+            dismiss: 'Dismiss',
+          },
+          dismiss: {
+            dialogTitle: 'Dismiss a payment exception',
+            explainer:
+              'Dismissing takes the row off this list and records who did it, when and why. It changes no payment, no invoice and no charge.',
+            target: (kind: string, provider: string) => `${kind} · ${provider}`,
+            noteLabel: 'Why it is being dismissed',
+            notePlaceholder: 'e.g. Refunded at the provider on 12 Nov; nothing was owed.',
+            noteRequired: 'Write a note: an exception cannot be dismissed without one.',
+            noteTooLong: (max: number) => `The note can have at most ${max} characters.`,
+            counter: (length: number, max: number) => `${length}/${max}`,
+            submit: 'Dismiss',
+            cancel: 'Cancel',
+            success: 'Exception dismissed. It is off the list.',
+            gone: 'That exception was no longer on the list: it was already dismissed or settled.',
+            errors: {
+              invalid: 'The note was refused. It needs 1 to 500 characters.',
+              forbidden: 'Only an administrator can dismiss a payment exception.',
+              unknown: 'The exception could not be dismissed. Nothing changed.',
+            },
+          },
+          match: {
+            dialogTitle: 'Match a payment by hand',
+            explainer:
+              'Pick who paid and what it pays. The payment form then opens with the method Online and the provider reference filled in; recording it dismisses this exception.',
+            studentHeading: 'Student',
+            searchLabel: 'Search by name or email',
+            searchPlaceholder: 'Name or email',
+            studentEmpty: 'No student matches the search.',
+            studentMore: (count: number) => `${count} more — refine the search.`,
+            pickStudent: (name: string) => `Choose ${name}`,
+            studentFromCheckout: 'The student of the checkout this payment came through.',
+            changeStudent: 'Choose another student',
+            receivableHeading: 'Open receivables',
+            loadingStatement: 'Loading the student statement…',
+            statementError: 'The student statement could not be loaded.',
+            noOpenReceivable:
+              'This student has no open invoice or charge to take the payment. Choose another student, or refund the payment at the provider.',
+            invoiceOption: (reference: string, dueDate: string) =>
+              `Invoice ${reference} · due ${dueDate}`,
+            chargeOption: (title: string, dueDate: string) => `${title} · due ${dueDate}`,
+            balance: (amount: string) => `Balance ${amount}`,
+            fromCheckout: 'the checkout was for this one',
+            pickReceivable: (label: string) => `Record the payment on ${label}`,
+            amountHint:
+              'The amount is not filled in: enter what the provider dashboard shows was paid.',
+            cancel: 'Cancel',
+            finishing: 'Payment recorded. Dismissing the exception…',
+            success: (reference: string) =>
+              `Payment ${reference} recorded and the exception dismissed.`,
+            successNotDismissed: (reference: string) =>
+              `Payment ${reference} was recorded, but the exception could not be dismissed. Dismiss it by hand.`,
+            note: (payment: string, reference: string) =>
+              `Matched by hand: recorded as payment ${payment} (${reference}).`,
+            already: {
+              title: 'This payment is already on the ledger',
+              body: (payment: string) =>
+                `The provider reference already belongs to ledger payment ${payment}, so nothing was recorded. The money is accounted for; this exception only needs to leave the list.`,
+              dismiss: 'Dismiss the exception',
+              keep: 'Keep it on the list',
+              note: (payment: string) =>
+                `Already on the ledger as payment ${payment}; nothing more to record.`,
+              success: 'The payment was already on the ledger. Exception dismissed.',
+            },
+          },
+          refund: {
+            dialogTitle: 'Refund',
+            close: 'Close',
+            atProvider: {
+              explainer:
+                'This payment is on no invoice or charge, so the ledger owes nothing back. The refund is made in the provider dashboard, not here.',
+              noPaymentId:
+                'The provider payment id is not known for this row. Find the payment in the provider dashboard by its notification id.',
+              afterHint:
+                'Once refunded there, dismiss this row with a note. The provider may report the refund as another row here; dismiss that one too.',
+              dismissNow: 'Dismiss this row',
+            },
+            onLedger: {
+              explainer:
+                'This payment is on the ledger. It is refunded from its ledger entry — the ordinary reversal, which asks the provider to return the money and writes the reversal when the provider accepts.',
+              target: (student: string, receivable: string) => `${student} · ${receivable}`,
+              openLedger: 'Open the entry in the ledger',
+              openExtras: 'Open the charge in Extras',
+              resolveError: 'The charge could not be found. Open the Extras tab and look for it there.',
+            },
+          },
+          reconcile: {
+            heading: 'Reconcile',
+            explainer:
+              'Asks the provider about every checkout that is still waiting and retries the notifications that did not finish — what runs by itself every hour.',
+            button: 'Run reconcile now',
+            running: 'Reconciling…',
+            ok: 'Reconcile finished.',
+            failed: (reason: string) => `Reconcile failed: ${reason}`,
+            failedNoReason: 'Reconcile failed. The run is recorded with its reason.',
+            off: 'Online payments are off on this label, so there is nothing to reconcile. Nothing ran.',
+            configuration:
+              'Online payments are misconfigured on this label. Nothing was asked of a provider; the failed run is recorded.',
+            unknown: 'Reconcile could not be run.',
+            summaryLabel: 'Result of the reconcile run',
+            keyMode: {
+              test: 'Declared key mode: test',
+              live: 'Declared key mode: live',
+            },
+            headline: {
+              confirmed: 'Checkouts confirmed',
+              landed: 'Payments landed',
+              expired: 'Checkouts expired',
+              deferred: 'Left for the next run',
+              retried: 'Notifications retried',
+              stale: 'Exceptions older than 7 days',
+              unreachable: 'Unreachable',
+            },
+            allCounts: 'All counts',
+            counts: {
+              checkoutsDue: 'Checkouts due',
+              checkoutsAsked: 'Checkouts asked at the provider',
+              landed: 'Payments landed',
+              expired: 'Checkouts expired',
+              stillOpen: 'Checkouts still open',
+              abandoned: 'Checkouts abandoned (no provider session)',
+              unreachable: 'Checkouts on a provider no longer bound',
+              mismatched: 'Checkouts with a mismatch',
+              checkoutErrors: 'Checkouts the provider could not answer for',
+              checkoutsDeferred: 'Checkouts left for the next run',
+              eventsDue: 'Notifications due',
+              eventsRetried: 'Notifications retried',
+              eventsSettled: 'Notifications settled',
+              eventsFailed: 'Notifications that failed again',
+              eventsDeferred: 'Notifications left for the next run',
+              staleOrphans: 'Orphans older than 7 days',
+              staleMismatches: 'Mismatches older than 7 days',
+            },
+          },
+        },
+      },
       ledger: {
         heading: 'Invoices, adjustments and payments',
         appendOnlyNote:
@@ -1413,7 +1769,7 @@ export const dictEn = {
           pix: 'Pix',
           bank_transfer: 'Bank transfer',
           card: 'Card',
-          gateway: 'Gateway',
+          gateway: 'Online',
           other: 'Other',
         },
         recordedBy: (author: string) => `recorded by ${author}`,
@@ -2324,6 +2680,13 @@ export const dictEn = {
     },
     trackSubtitle: 'Track your progress and keep the momentum.',
     errorLoading: 'Failed to load dashboard.',
+    paymentDue: {
+      locale: 'en-US',
+      title: 'Payment due',
+      statementLink: 'Open statement',
+      dueOn: (date: string) => `Due on ${date}`,
+      overdueSince: (date: string) => `Overdue since ${date}`,
+    },
     levelCard: {
       label: 'Level & XP',
       ariaLabel: 'Level and XP',
@@ -2427,6 +2790,11 @@ export const dictEn = {
   settings: {
     title: 'Settings',
     subtitle: 'Manage your account preferences.',
+    billingLink: {
+      title: 'Billing',
+      subtitle: 'Your contract, your invoices month by month and the payments on record.',
+      open: 'Open my billing',
+    },
     changePassword: {
       title: 'Change password',
       subtitle: 'After saving, other open sessions will be signed out.',
@@ -2523,6 +2891,48 @@ export const dictEn = {
         credit: 'Credit',
         waiver: 'Waiver',
         surcharge: 'Surcharge',
+      },
+      pay: {
+        note:
+          'You can pay an open invoice or charge online with the Pay button beside it. Payments made in person are still recorded by the dojo. If something here looks wrong, talk to your instructor.',
+        groupLabel: 'Online payment',
+        action: 'Pay',
+        payWith: (methods: string) => `Pay with ${methods}`,
+        method: {
+          pix: 'Pix',
+          card: 'Card',
+          boleto: 'Boleto',
+        },
+        methodSeparator: ' or ',
+        opening: 'Opening the payment page in a new tab…',
+        inProgress: (expiresAt: string) => `Payment in progress · expires at ${expiresAt}`,
+        openAgain: 'Open again',
+        blocked: 'Your browser blocked the new tab.',
+        blockedLink: 'Open the payment page',
+        errors: {
+          not_payable: 'This can no longer be paid online — it may already be paid or cancelled. Your statement was updated.',
+          provider_unavailable: 'The payment provider is unavailable right now. Please try again in a few minutes.',
+          too_many_attempts: 'Too many payment attempts. Wait a while before trying again.',
+          configuration: 'Online payment is not working at the moment. Please let your instructor know.',
+          in_progress: 'A payment is already being opened for this item. Wait a moment and try again.',
+          provider_required: 'The payment options changed. Choose how to pay again.',
+          not_found: 'This item is no longer available for online payment. Your statement was updated.',
+          unknown: 'The payment page could not be opened. Please try again.',
+        },
+        history: {
+          paidOnline: (date: string) => `Paid online · ${date}`,
+          refund: (date: string) => `Refunded · ${date}`,
+          refundedTag: 'Refunded',
+        },
+        returned: {
+          confirming: 'Confirming your payment…',
+          paid: 'Payment confirmed. Thank you!',
+          cancelled: 'The payment was not completed. You can try again whenever you like.',
+          expired: 'This payment link expired. You can pay again from your statement.',
+          failed: 'The payment could not be completed. If you were charged, talk to your instructor.',
+          still_confirming:
+            'Your payment is still being confirmed. It is safe to leave this page — your statement updates as soon as it is confirmed.',
+        },
       },
       extras: {
         heading: 'Extras',

@@ -68,9 +68,24 @@ test('db-reset-local is local-only and idempotently replaces all workerd state',
     await assert.rejects(access(path.join(root, 'apps/api/.wrangler/state/legacy-workerd-state')));
     await access(path.join(root, 'apps/api/.wrangler/state/v3/d1'));
 
+    // The fake pnpm logs one line per call. The exact number tracks the seed
+    // (it grows with every seed file), so assert the shape instead of a count:
+    // both runs issue the same sequence, it starts with the migration, and
+    // every call is a local D1 or local R2 write — never remote, never a deploy.
     const commands = (await readFile(logPath, 'utf8')).trim().split('\n');
-    assert.equal(commands.length, 8);
-    assert.ok(commands.every((command) => command.includes('wrangler d1 ') && command.includes(' --local')));
+    assert.equal(commands.length % 2, 0, 'both runs must issue the same number of commands');
+    const firstRun = commands.slice(0, commands.length / 2);
+    const secondRun = commands.slice(commands.length / 2);
+    assert.deepEqual(secondRun, firstRun);
+    assert.ok(firstRun.length >= 2, 'a reset migrates and seeds');
+    assert.ok(firstRun[0].includes('wrangler d1 migrations apply'));
+    assert.ok(
+      commands.every(
+        (command) =>
+          (command.includes('wrangler d1 ') || command.includes('wrangler r2 object put ')) &&
+          command.includes(' --local'),
+      ),
+    );
     assert.ok(commands.every((command) => !command.includes('--remote') && !command.includes('deploy')));
   });
 });

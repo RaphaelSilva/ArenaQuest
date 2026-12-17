@@ -343,7 +343,7 @@ export interface paths {
         put?: never;
         /**
          * Reverse an Event Charge Payment
-         * @description Appends the mirror-image row. A reversal cannot be reversed, and a payment is reversed at most once.
+         * @description Appends the mirror-image row; the original is never updated or deleted. A reversal cannot be reversed, and a payment is reversed at most once. **A payment whose `method` is `gateway` is refunded at its provider first** (full amount only), in this order: the provider named by the reference prefix must still be bound (`409 PAYMENTS_PROVIDER_NOT_ENABLED`) → the payment is read from the provider → a full refund it already holds is recorded under that refund id, or the row already carrying it is returned (`200`, nothing refunded again) → otherwise the refund is requested under an idempotency key derived from the payment row → a refusal is `409 PAYMENTS_REFUND_REFUSED` and **nothing is written**; a provider that cannot take the request right now (rate limit, timeout — refunds fired back to back are rate-limited) is `503 PAYMENTS_PROVIDER_BUSY`, also with nothing written, and the same request repeated a few seconds later completes → accepted and written is `200` → accepted but not written is `503 PAYMENTS_REFUND_UNRECORDED`, and the same request repeated completes it. The reversal row carries `method: "gateway"`, `reversesId` and `externalReference: "<provider>:<refund id>"`. Repeating the request answers `200` with the same row. Every other method never calls a provider.
          */
         post: {
             parameters: {
@@ -360,7 +360,16 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Reversal recorded */
+                /** @description Gateway payment refunded at its provider; the reversal is on the ledger */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingEventChargePayment"];
+                    };
+                };
+                /** @description Reversal recorded (any method but `gateway`) */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -390,12 +399,45 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Conflict */
+                /** @description Conflict. For a gateway payment: `PAYMENTS_PROVIDER_NOT_ENABLED` or `PAYMENTS_REFUND_REFUSED` — nothing was written */
                 409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["RefundConflictBody"];
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid (gateway payments only) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_PROVIDER_ERROR`: the provider could not be asked about the payment; no refund was requested and nothing was written */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Repeat the same request — it cannot refund twice. `PAYMENTS_REFUND_UNRECORDED` (with `refundId`): the provider returned the money and the reversal was not written. `PAYMENTS_PROVIDER_BUSY`: the provider could not take the request right now (rate limit, timeout); nothing was refunded by this call and nothing was written */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundUnrecordedBody"] | components["schemas"]["RefundBusyBody"];
+                    };
                 };
             };
         };
@@ -426,13 +468,13 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Charges with their balances */
+                /** @description Charges with their balances and their payment in progress */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BillingEventChargeWithBalance"][];
+                        "application/json": components["schemas"]["BillingEventChargeListItem"][];
                     };
                 };
                 /** @description Validation failed */
@@ -676,6 +718,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/billing/charges/{id}/checkouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a Checkout for a Student's Event Charge
+         * @description Opens the hosted checkout for the **full open balance** of a student's receivable, or hands back the one already open, and answers the URL the admin hands over. Same rules as `POST /v1/me/billing/checkouts`: one live checkout per receivable (`200` with the same session while more than five minutes remain, replaced otherwise; another provider cancels the first). The student is the receivable's own — the request names none — and the admin is recorded as `createdBy`. Nothing is charged to anyone until the student pays, and the student's hourly limit is not consumed. Refusals, in order: `403` → `500 PAYMENTS_CONFIG_INVALID` / `404` (no provider on this label) → `400` → `404` → `409 RECEIVABLE_NOT_PAYABLE` → `409 PAYMENTS_UNSUPPORTED_CURRENCY` → `502 PAYMENTS_PROVIDER_ERROR`. The provider is told to notify the API origin this request was made on (`<origin>/v1/webhooks/payments/<provider>`). Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateCheckoutOnBehalfBody"];
+                };
+            };
+            responses: {
+                /** @description The receivable already had an open checkout; this is it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description A new hosted checkout was opened */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description Invalid body, or `PAYMENT_PROVIDER_REQUIRED`: several providers offer a method and none was named, or the one named offers no method on this label */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": (components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        }) | components["schemas"]["ValidationErrorBody"];
+                    };
+                };
+                /** @description Forbidden — admin only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The receivable does not exist. Also the answer of a label with no payment provider (`PAYMENTS_PROVIDERS = none`): the route does not exist there */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `RECEIVABLE_NOT_PAYABLE`: void, settled or with no balance. `PAYMENTS_UNSUPPORTED_CURRENCY`: the provider cannot settle the receivable's currency. `CHECKOUT_IN_PROGRESS`: a concurrent request is opening this receivable's checkout — ask again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_PROVIDER_ERROR`: the provider did not open the session; nothing is left open */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/billing/charges/{id}/payments": {
         parameters: {
             query?: never;
@@ -685,7 +843,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record an Event Charge Payment */
+        /**
+         * Record an Event Charge Payment
+         * @description With `method: "gateway"` the `externalReference` is required, must read `<provider>:<id>` for a known provider, and is unique on the ledger. Recording a payment on a receivable with a hosted checkout in progress is allowed (the student may have paid at the door): the answer carries that checkout as `pendingCheckout` so the form can warn.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -707,10 +868,10 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BillingEventChargePayment"];
+                        "application/json": components["schemas"]["BillingRecordedEventChargePayment"];
                     };
                 };
-                /** @description Validation failed */
+                /** @description Validation failed — including a `gateway` payment whose externalReference is not `<provider>:<id>` */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -731,12 +892,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Conflict */
+                /** @description Conflict — `PAYMENT_REFERENCE_EXISTS` when a gateway payment with this reference is already on the ledger (`paymentId` names it); otherwise a void receivable */
                 409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["PaymentConflictBody"];
+                    };
                 };
             };
         };
@@ -1529,6 +1692,122 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/billing/invoices/{id}/checkouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a Checkout for a Student's Invoice
+         * @description Opens the hosted checkout for the **full open balance** of a student's receivable, or hands back the one already open, and answers the URL the admin hands over. Same rules as `POST /v1/me/billing/checkouts`: one live checkout per receivable (`200` with the same session while more than five minutes remain, replaced otherwise; another provider cancels the first). The student is the receivable's own — the request names none — and the admin is recorded as `createdBy`. Nothing is charged to anyone until the student pays, and the student's hourly limit is not consumed. Refusals, in order: `403` → `500 PAYMENTS_CONFIG_INVALID` / `404` (no provider on this label) → `400` → `404` → `409 RECEIVABLE_NOT_PAYABLE` → `409 PAYMENTS_UNSUPPORTED_CURRENCY` → `502 PAYMENTS_PROVIDER_ERROR`. The provider is told to notify the API origin this request was made on (`<origin>/v1/webhooks/payments/<provider>`). Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateCheckoutOnBehalfBody"];
+                };
+            };
+            responses: {
+                /** @description The receivable already had an open checkout; this is it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description A new hosted checkout was opened */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description Invalid body, or `PAYMENT_PROVIDER_REQUIRED`: several providers offer a method and none was named, or the one named offers no method on this label */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": (components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        }) | components["schemas"]["ValidationErrorBody"];
+                    };
+                };
+                /** @description Forbidden — admin only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The receivable does not exist. Also the answer of a label with no payment provider (`PAYMENTS_PROVIDERS = none`): the route does not exist there */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `RECEIVABLE_NOT_PAYABLE`: void, settled or with no balance. `PAYMENTS_UNSUPPORTED_CURRENCY`: the provider cannot settle the receivable's currency. `CHECKOUT_IN_PROGRESS`: a concurrent request is opening this receivable's checkout — ask again */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_PROVIDER_ERROR`: the provider did not open the session; nothing is left open */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/billing/invoices/{id}/payments": {
         parameters: {
             query?: never;
@@ -1538,7 +1817,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Record a Payment */
+        /**
+         * Record a Payment
+         * @description With `method: "gateway"` the `externalReference` is required, must read `<provider>:<id>` for a known provider, and is unique on the ledger. Recording a payment on a receivable with a hosted checkout in progress is allowed (the student may have paid at the door): the answer carries that checkout as `pendingCheckout` so the form can warn.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1560,10 +1842,10 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BillingPayment"];
+                        "application/json": components["schemas"]["BillingRecordedPayment"];
                     };
                 };
-                /** @description Validation failed */
+                /** @description Validation failed — including a `gateway` payment whose externalReference is not `<provider>:<id>` */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1584,12 +1866,14 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Conflict */
+                /** @description Conflict — `PAYMENT_REFERENCE_EXISTS` when a gateway payment with this reference is already on the ledger (`paymentId` names it); otherwise a void receivable */
                 409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["PaymentConflictBody"];
+                    };
                 };
             };
         };
@@ -1672,6 +1956,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/billing/payments/exceptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Payment Exceptions
+         * @description What the gateway could not settle on its own, oldest first: `orphan`, `mismatch` and `failed` events, events left `received` for over an hour, checkouts in `mismatch` and checkouts under dispute. Dismissed rows are excluded. Reads the database only — no provider is called — so it also answers on a label whose provider was unbound.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The exceptions */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentExceptionList"];
+                    };
+                };
+                /** @description Forbidden — admin only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/payments/exceptions/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss a Payment Exception
+         * @description Records who dismissed the row, when and why, and removes it from the list and from the reconcile run's stale count. It changes no status, no outcome and writes no ledger row. `404` when the `ref` names nothing currently on the list (unknown, or already dismissed).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["DismissPaymentExceptionBody"];
+                };
+            };
+            responses: {
+                /** @description Dismissed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DismissedPaymentException"];
+                    };
+                };
+                /** @description Validation failed — a malformed `ref`, or a note that is blank or longer than 500 characters */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Forbidden — admin only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description The `ref` names nothing on the exceptions list */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/billing/payments/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the Payment Reconcile
+         * @description Runs the hourly reconcile job on demand, with the same caps: at most 25 checkouts are asked about at their provider and 10 unsettled events retried; the rest is counted as deferred and taken first by the next run. A payment the provider holds whose notification never arrived lands exactly as a webhook would land it. The run is recorded as a `reconcile_payments` job run with `trigger: manual`. `200` even when the run failed — read `status`. `404` on a label with no payment provider (nothing is recorded).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The run and its counts */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReconcilePaymentsRun"];
+                    };
+                };
+                /** @description Forbidden — admin only */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No payment provider is bound on this label */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list, a secret or the `PAYMENTS_KEY_MODE` value is invalid; the failed run is recorded */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/billing/payments/{id}/reverse": {
         parameters: {
             query?: never;
@@ -1683,7 +2149,7 @@ export interface paths {
         put?: never;
         /**
          * Reverse a Payment
-         * @description Appends the mirror-image row; the original is never updated or deleted.
+         * @description Appends the mirror-image row; the original is never updated or deleted. A reversal cannot be reversed, and a payment is reversed at most once. **A payment whose `method` is `gateway` is refunded at its provider first** (full amount only), in this order: the provider named by the reference prefix must still be bound (`409 PAYMENTS_PROVIDER_NOT_ENABLED`) → the payment is read from the provider → a full refund it already holds is recorded under that refund id, or the row already carrying it is returned (`200`, nothing refunded again) → otherwise the refund is requested under an idempotency key derived from the payment row → a refusal is `409 PAYMENTS_REFUND_REFUSED` and **nothing is written**; a provider that cannot take the request right now (rate limit, timeout — refunds fired back to back are rate-limited) is `503 PAYMENTS_PROVIDER_BUSY`, also with nothing written, and the same request repeated a few seconds later completes → accepted and written is `200` → accepted but not written is `503 PAYMENTS_REFUND_UNRECORDED`, and the same request repeated completes it. The reversal row carries `method: "gateway"`, `reversesId` and `externalReference: "<provider>:<refund id>"`. Repeating the request answers `200` with the same row. Every other method never calls a provider.
          */
         post: {
             parameters: {
@@ -1700,7 +2166,16 @@ export interface paths {
                 };
             };
             responses: {
-                /** @description Reversal recorded */
+                /** @description Gateway payment refunded at its provider; the reversal is on the ledger */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BillingPayment"];
+                    };
+                };
+                /** @description Reversal recorded (any method but `gateway`) */
                 201: {
                     headers: {
                         [name: string]: unknown;
@@ -1730,12 +2205,45 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Conflict */
+                /** @description Conflict. For a gateway payment: `PAYMENTS_PROVIDER_NOT_ENABLED` or `PAYMENTS_REFUND_REFUSED` — nothing was written */
                 409: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["RefundConflictBody"];
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid (gateway payments only) */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_PROVIDER_ERROR`: the provider could not be asked about the payment; no refund was requested and nothing was written */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Repeat the same request — it cannot refund twice. `PAYMENTS_REFUND_UNRECORDED` (with `refundId`): the provider returned the money and the reversal was not written. `PAYMENTS_PROVIDER_BUSY`: the provider could not take the request right now (rate limit, timeout); nothing was refunded by this call and nothing was written */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RefundUnrecordedBody"] | components["schemas"]["RefundBusyBody"];
+                    };
                 };
             };
         };
@@ -2074,7 +2582,7 @@ export interface paths {
         };
         /**
          * The Student Billing Roster
-         * @description Every user with a contract or any event charge, with two standings resolved side by side and never merged: `contract` (from contract invoices only — outstanding balance, oldest overdue date, next due date, negotiated terms; null when there is no contract) and `extras` (from event charges only — outstanding balance, oldest overdue date, open and overdue charge counts; null when never charged). There is no top-level standing or total. `contractStanding` and `extrasStanding` filter independently; `standing` is kept as an alias of `contractStanding`. `contractStanding=exempt` is the held filter — a hold applies to the contract rail only. Reporting only: nothing here gates a student's access.
+         * @description Every user with a contract or any event charge, with two standings resolved side by side and never merged: `contract` (from contract invoices only — outstanding balance, oldest overdue date, next due date, negotiated terms; null when there is no contract) and `extras` (from event charges only — outstanding balance, oldest overdue date, open and overdue charge counts; null when never charged). There is no top-level standing or total. `pendingCheckouts` is the line's "pending online payment": how many of the student's open receivables, on both rails, have a hosted checkout in progress, and when the first expires. `contractStanding` and `extrasStanding` filter independently; `standing` is kept as an alias of `contractStanding`. `contractStanding=exempt` is the held filter — a hold applies to the contract rail only. Reporting only: nothing here gates a student's access.
          */
         get: {
             parameters: {
@@ -4230,7 +4738,7 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
-                    job?: "billing" | "sweep_submissions";
+                    job?: "billing" | "sweep_submissions" | "reconcile_payments";
                     since?: string;
                     limit?: number;
                 };
@@ -8735,6 +9243,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/billing/checkouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay One Of My Receivables
+         * @description Opens the hosted checkout for the **full open balance** of one invoice or event charge of the caller's own, or hands back the one already open. A receivable has one live checkout: a second call answers `200` with the same session while more than five minutes remain before its expiry, and replaces it otherwise; naming another provider cancels the first. The body names a receivable, never a user — anything that is not the caller's is `404`, as a missing one is. Refusals come in this order: `404` (no provider on this label) / `500 PAYMENTS_CONFIG_INVALID` → `400` → `404` → `409 RECEIVABLE_NOT_PAYABLE` → `409 PAYMENTS_UNSUPPORTED_CURRENCY` → `429` → `502 PAYMENTS_PROVIDER_ERROR`. Handing back an open checkout does not count toward the limit of 10 new checkouts an hour. The provider is told to notify the API origin this request was made on (`<origin>/v1/webhooks/payments/<provider>`), so each environment receives the deliveries of its own checkouts. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateCheckoutBody"];
+                };
+            };
+            responses: {
+                /** @description The receivable already had an open checkout; this is it */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description A new hosted checkout was opened */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutSession"];
+                    };
+                };
+                /** @description Invalid body, or `PAYMENT_PROVIDER_REQUIRED`: several providers offer a method and none was named, or the one named offers no method on this label */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": (components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        }) | components["schemas"]["ValidationErrorBody"];
+                    };
+                };
+                /** @description Unauthenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found. Also the answer of a label with no payment provider (`PAYMENTS_PROVIDERS = none`): the route does not exist there. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `RECEIVABLE_NOT_PAYABLE`: void, settled or with no balance. `PAYMENTS_UNSUPPORTED_CURRENCY`: the provider cannot settle the receivable's currency (decided before the provider is called). `CHECKOUT_IN_PROGRESS`: a concurrent request is opening this receivable's checkout — ask again. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Too Many Requests: 10 new checkouts per hour per student (`Retry-After` is set) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_PROVIDER_ERROR`: the provider did not open the session; nothing is left open */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/billing/checkouts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Checkout Status
+         * @description One checkout of the caller's own, as its row stands. **The provider is never called** — polling this costs one database read. The page a student returns to from the hosted checkout reads this and believes it, not the `outcome` in its own URL. A checkout that belongs to someone else is `404`, the same as one that does not exist. Sent with `Cache-Control: private, no-store`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The checkout */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CheckoutStatus"];
+                    };
+                };
+                /** @description Unauthenticated */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not found. Also the answer of a label with no payment provider (`PAYMENTS_PROVIDERS = none`): the route does not exist there. */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/change-password": {
         parameters: {
             query?: never;
@@ -11041,6 +11744,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/webhooks/payments/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive a payment provider webhook
+         * @description Anonymous, signed by the provider. A delivery is a **trigger only**: the body decides nothing but which payment to fetch from the provider, and the fetched state decides the outcome. Verified-but-unusable deliveries (`orphan`, `mismatch`) answer `200` and are recorded for an admin; the service's own failure answers `503` so the provider delivers again. The request body is the provider's own payload and is read raw, so no schema is declared for it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    provider: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The delivery was verified and recorded */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PaymentsWebhookAck"];
+                    };
+                };
+                /** @description The delivery is not authentic; nothing was written */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description This label and environment do not bind the provider */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description The body exceeds 64 KiB */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description Too Many Requests (120 per minute per IP) */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_CONFIG_INVALID`: the provider list or its secrets are invalid */
+                500: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `PAYMENTS_EVENT_FAILED`: processing failed; deliver again */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11215,12 +12025,26 @@ export interface components {
             adjustments: components["schemas"]["BillingEventChargeAdjustment"][];
             payments: components["schemas"]["BillingEventChargePayment"][];
         };
+        BillingEventChargeListItem: components["schemas"]["BillingEventChargeWithBalance"] & {
+            pendingCheckout: components["schemas"]["PendingCheckout"] & unknown;
+        };
         BillingEventChargePayment: {
             /** @example 15000 */
             amountMinor: number;
             chargeId: string;
             currency: string;
             externalReference: string | null;
+            /**
+             * @description Admin statement and charge detail only. The normalised method of a payment a hosted checkout landed; `other` is anything the platform does not offer by name (e.g. the payer's provider balance). `null` for every other row — a non-gateway payment, a hand-matched gateway row, a refund.
+             * @example other
+             * @enum {string|null}
+             */
+            gatewayMethod?: "pix" | "card" | "boleto" | "other" | null;
+            /**
+             * @description Admin statement and charge detail only. The provider's own name for the method — its identifiers, `[a-z0-9_/-]`, never free text: `account_money`, `credit_card/visa`, `ticket/bolbradesco`, `bank_transfer/pix`. `null` when unknown. Display only.
+             * @example account_money
+             */
+            gatewayMethodLabel?: string | null;
             id: string;
             /** @enum {string} */
             method: "cash" | "pix" | "bank_transfer" | "card" | "gateway" | "other";
@@ -11346,6 +12170,17 @@ export interface components {
             amountMinor: number;
             currency: string;
             externalReference: string | null;
+            /**
+             * @description Admin statement and charge detail only. The normalised method of a payment a hosted checkout landed; `other` is anything the platform does not offer by name (e.g. the payer's provider balance). `null` for every other row — a non-gateway payment, a hand-matched gateway row, a refund.
+             * @example other
+             * @enum {string|null}
+             */
+            gatewayMethod?: "pix" | "card" | "boleto" | "other" | null;
+            /**
+             * @description Admin statement and charge detail only. The provider's own name for the method — its identifiers, `[a-z0-9_/-]`, never free text: `account_money`, `credit_card/visa`, `ticket/bolbradesco`, `bank_transfer/pix`. `null` when unknown. Display only.
+             * @example account_money
+             */
+            gatewayMethodLabel?: string | null;
             id: string;
             invoiceId: string;
             /** @enum {string} */
@@ -11374,6 +12209,12 @@ export interface components {
             name: string;
             scopeTopicId: string | null;
             updatedAt: string;
+        };
+        BillingRecordedEventChargePayment: components["schemas"]["BillingEventChargePayment"] & {
+            pendingCheckout: components["schemas"]["PendingCheckout"];
+        };
+        BillingRecordedPayment: components["schemas"]["BillingPayment"] & {
+            pendingCheckout: components["schemas"]["PendingCheckout"];
         };
         BillingReportCurrency: {
             /** @example BRL */
@@ -11409,6 +12250,7 @@ export interface components {
             currency: string;
             extras: components["schemas"]["BillingRosterExtras"];
             hold: components["schemas"]["BillingStandingHold"];
+            pendingCheckouts: components["schemas"]["PendingCheckoutsSummary"];
             userId: string;
         };
         BillingRosterExtras: {
@@ -11555,6 +12397,7 @@ export interface components {
             eventStartsAt: string | null;
             /** @example Seminário de Inverno */
             eventTitle: string;
+            pendingCheckout: components["schemas"]["PendingCheckout"] & unknown;
         };
         BillingStatementContractGroup: {
             contractGroupId: string;
@@ -11581,6 +12424,7 @@ export interface components {
         BillingStatementInvoice: components["schemas"]["BillingInvoiceWithBalance"] & {
             adjustments: components["schemas"]["BillingInvoiceAdjustment"][];
             payments: components["schemas"]["BillingPayment"][];
+            pendingCheckout: components["schemas"]["PendingCheckout"] & unknown;
         };
         BillingStudentStatement: {
             contractGroups: components["schemas"]["BillingStatementContractGroup"][];
@@ -11591,6 +12435,8 @@ export interface components {
             invoices: components["schemas"]["BillingStatementInvoice"][];
             /** @example 15000 */
             outstandingMinor: number;
+            /** @description The providers a receivable can be paid through and the methods each offers, in the label's list order. Empty when online payment is off or misconfigured — the statement never fails on payment configuration. */
+            payOptions: components["schemas"]["PayOption"][];
             /** @example 2026-01-01 */
             studentSince: string | null;
             userId: string;
@@ -11644,6 +12490,60 @@ export interface components {
             /** @example 2026-01-01 */
             endDate?: string;
             graceDays?: number;
+        };
+        CheckoutSession: {
+            /**
+             * @description The receivable's full open balance when the checkout was created.
+             * @example 15000
+             */
+            amountMinor: number;
+            checkoutId: string;
+            /** @example BRL */
+            currency: string;
+            /**
+             * @description The earlier of the provider's own expiry and 24 hours from creation.
+             * @example 2026-11-27T14:03:00.000Z
+             */
+            expiresAt: string;
+            /**
+             * @example mercadopago
+             * @enum {string}
+             */
+            provider: "stripe" | "mercadopago" | "asaas" | "pagarme";
+            /** @enum {string} */
+            status: "open";
+            /**
+             * @description The provider's hosted page. Open it in a new tab; never in a frame.
+             * @example https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=123
+             */
+            url: string;
+        };
+        CheckoutStatus: {
+            /** @example 15000 */
+            amountMinor: number;
+            checkoutId: string;
+            closedAt: string | null;
+            createdAt: string;
+            /** @example BRL */
+            currency: string;
+            expiresAt: string;
+            /**
+             * @example invoice
+             * @enum {string}
+             */
+            kind: "invoice" | "event_charge";
+            /**
+             * @example mercadopago
+             * @enum {string}
+             */
+            provider: "stripe" | "mercadopago" | "asaas" | "pagarme";
+            receivableId: string;
+            /**
+             * @description `open`: no payment confirmed yet (a Pix may be confirmed minutes after the redirect). `paid`: the money is on the ledger — refetch the statement. Anything else: this attempt is over.
+             * @example open
+             * @enum {string}
+             */
+            status: "open" | "paid" | "expired" | "cancelled" | "failed" | "mismatch";
         };
         ClassNote: components["schemas"]["Note"] & {
             /**
@@ -11759,6 +12659,27 @@ export interface components {
             name: string;
             scopeTopicId?: string | null;
         };
+        CreateCheckoutBody: {
+            /** @description The invoice or event charge id. */
+            id: string;
+            /**
+             * @example invoice
+             * @enum {string}
+             */
+            kind: "invoice" | "event_charge";
+            /**
+             * @description Required when several providers offer a method (see `payOptions`); one that offers nothing on this label is `400 PAYMENT_PROVIDER_REQUIRED`.
+             * @example mercadopago
+             */
+            provider?: string;
+        };
+        CreateCheckoutOnBehalfBody: {
+            /**
+             * @description Required when several providers offer a method (see the statement's `payOptions`); one that offers nothing on this label is `400 PAYMENT_PROVIDER_REQUIRED`.
+             * @example mercadopago
+             */
+            provider?: string;
+        };
         DashboardMissionEntry: {
             enrollment: components["schemas"]["MissionEnrollmentView"];
             /** @description `open` mission, inside its window, caller not enrolled */
@@ -11788,6 +12709,21 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded" | "down";
+        };
+        DismissPaymentExceptionBody: {
+            /**
+             * @description Why it is being dismissed — 1 to 500 characters, not blank.
+             * @example Matched by hand to the November invoice.
+             */
+            note: string;
+            /** @example event:mercadopago:123456789 */
+            ref: string;
+        };
+        DismissedPaymentException: {
+            /** @example 2026-11-26T15:00:00.000Z */
+            dismissedAt: string;
+            dismissedBy: string;
+            ref: string;
         };
         EditSubmissionBody: {
             /** @description Markdown; sanitised, then must be ≤ SUBMISSION_DESCRIPTION_MAX characters */
@@ -11881,7 +12817,7 @@ export interface components {
              * @example billing
              * @enum {string}
              */
-            job: "billing" | "sweep_submissions";
+            job: "billing" | "sweep_submissions" | "reconcile_payments";
             /** @description Null when the job has never run */
             lastRun: components["schemas"]["JobRun"] & ({
                 /**
@@ -11915,7 +12851,7 @@ export interface components {
              * @example billing
              * @enum {string}
              */
-            job: "billing" | "sweep_submissions";
+            job: "billing" | "sweep_submissions" | "reconcile_payments";
             /** @example 2026-10-11T03:00:00.000Z */
             startedAt: string;
             /**
@@ -12653,6 +13589,127 @@ export interface components {
              */
             status: "ok" | "degraded" | "down";
         };
+        PayOption: {
+            /**
+             * @example [
+             *       "pix",
+             *       "card"
+             *     ]
+             */
+            methods: ("pix" | "card" | "boleto")[];
+            /**
+             * @example mercadopago
+             * @enum {string}
+             */
+            provider: "stripe" | "mercadopago" | "asaas" | "pagarme";
+        };
+        PaymentConflictBody: {
+            /**
+             * @description `PAYMENT_REFERENCE_EXISTS` when a gateway payment with this externalReference is already on the ledger; `Conflict` otherwise
+             * @example PAYMENT_REFERENCE_EXISTS
+             */
+            error: string;
+            message?: string;
+            /** @description With `PAYMENT_REFERENCE_EXISTS`: the id of the ledger row that already carries the reference */
+            paymentId?: string;
+        };
+        PaymentException: {
+            /** @description Processing attempts of an event; `null` for a checkout row. */
+            attempts: number | null;
+            checkoutId: string | null;
+            /**
+             * @description The stored failure, mismatch or dispute description. Never a provider message.
+             * @example payment not landed: the receivable is void
+             */
+            detail: string | null;
+            /** @description The provider's notification id; `null` for a checkout row. */
+            eventId: string | null;
+            /** @example payment */
+            eventType: string | null;
+            /**
+             * @description `orphan`: a provider payment that names no checkout of ours. `mismatch`: a payment that does not fit its checkout — nothing landed. `failed`: processing failed and is retried for 72 hours. `received`: left unprocessed for over an hour. `dispute`: a chargeback on a landed payment (`detail` reads `dispute opened|won|lost`).
+             * @example orphan
+             * @enum {string}
+             */
+            kind: "orphan" | "mismatch" | "failed" | "received" | "dispute";
+            /**
+             * @description When the event was received, or the checkout last changed. The list is ordered by it, oldest first.
+             * @example 2026-11-26T14:03:00.000Z
+             */
+            occurredAt: string;
+            /**
+             * @example mercadopago
+             * @enum {string}
+             */
+            provider: "stripe" | "mercadopago" | "asaas" | "pagarme";
+            /** @description The provider's payment id (bare), when known — what the dashboard link and *match by hand* use. */
+            providerPaymentId: string | null;
+            /** @description What the checkout was collecting; `null` when no checkout is known. */
+            receivable: {
+                /**
+                 * @description What the checkout asked for — not necessarily what the provider captured.
+                 * @example 15000
+                 */
+                amountMinor: number;
+                /** @example BRL */
+                currency: string;
+                id: string;
+                /**
+                 * @example invoice
+                 * @enum {string}
+                 */
+                kind: "invoice" | "event_charge";
+                studentName: string | null;
+                /** @description The student who owes it. */
+                userId: string;
+            } | null;
+            /**
+             * @description Stable handle for dismissal: `event:<provider>:<eventId>` or `checkout:<checkoutId>`. Opaque to the client — send it back as is.
+             * @example event:mercadopago:123456789
+             */
+            ref: string;
+            /**
+             * @description Which record the row stands for.
+             * @enum {string}
+             */
+            source: "event" | "checkout";
+        };
+        PaymentExceptionList: {
+            /** @description Oldest first; dismissed rows excluded. */
+            exceptions: components["schemas"]["PaymentException"][];
+        };
+        PaymentsWebhookAck: {
+            /**
+             * @description `applied`: this delivery changed the ledger or a dispute state. `duplicate`: the event, or everything it named, was already recorded. `ignored`: nothing to do (a pending, failed or expired payment, or an event kind the adapter ignores). `orphan`: the provider does not know the payment, or it names no checkout of this provider. `mismatch`: the payment does not fit its checkout; nothing landed.
+             * @example applied
+             * @enum {string}
+             */
+            outcome: "applied" | "duplicate" | "ignored" | "orphan" | "mismatch";
+        };
+        /** @description The hosted checkout still in progress on this receivable, or `null`. The payment was recorded either way; a non-null value means the student holds a live link and may pay again online — the reconcile run expires it on its own. */
+        PendingCheckout: {
+            checkoutId: string;
+            /** @example 2026-11-26T14:03:00.000Z */
+            createdAt: string;
+            /** @description The student, or the admin who opened it on their behalf. */
+            createdBy: string;
+            /** @example 2026-11-27T14:03:00.000Z */
+            expiresAt: string;
+            /**
+             * @example mercadopago
+             * @enum {string}
+             */
+            provider: "stripe" | "mercadopago" | "asaas" | "pagarme";
+        } | null;
+        PendingCheckoutsSummary: {
+            /** @example 1 */
+            count: number;
+            /**
+             * @description When the first of them expires; `null` when `count` is 0.
+             * @example 2026-11-27T14:03:00.000Z
+             */
+            earliestExpiresAt: string | null;
+        };
         PlayerProgression: {
             badges: {
                 badgeId: string;
@@ -12713,6 +13770,113 @@ export interface components {
              */
             uploadUrl: string;
         };
+        ReconcilePaymentsRun: {
+            /**
+             * @description Why the run failed; `null` on `ok`.
+             * @example null
+             */
+            error: string | null;
+            /**
+             * @description What `PAYMENTS_KEY_MODE` declares for this environment. A reminder of which credentials the integrator says are installed: the run inspects no key and verifies nothing against it.
+             * @example test
+             * @enum {string}
+             */
+            keyMode: "test" | "live";
+            /**
+             * @description `failed` when a checkout sat on a provider that is no longer bound (`unreachable > 0`).
+             * @example ok
+             * @enum {string}
+             */
+            status: "ok" | "failed";
+            summary: components["schemas"]["ReconcilePaymentsSummary"];
+        };
+        ReconcilePaymentsSummary: {
+            /**
+             * @description Open with no provider session for over 30 minutes: closed `failed`, no provider call.
+             * @example 0
+             */
+            abandoned: number;
+            /**
+             * @description The provider could not be asked; tried again next run.
+             * @example 0
+             */
+            checkoutErrors: number;
+            /**
+             * @description Provider searches made — at most 25 per run.
+             * @example 0
+             */
+            checkoutsAsked: number;
+            /**
+             * @description Due and left for the next run.
+             * @example 0
+             */
+            checkoutsDeferred: number;
+            /**
+             * @description Checkouts due when the run started.
+             * @example 0
+             */
+            checkoutsDue: number;
+            /**
+             * @description Due and left for the next run.
+             * @example 0
+             */
+            eventsDeferred: number;
+            /**
+             * @description Unsettled events due when the run started.
+             * @example 0
+             */
+            eventsDue: number;
+            /**
+             * @description Of those, how many failed again.
+             * @example 0
+             */
+            eventsFailed: number;
+            /**
+             * @description Events processed again — at most 10 per run.
+             * @example 0
+             */
+            eventsRetried: number;
+            /**
+             * @description Of those, how many reached a final outcome.
+             * @example 0
+             */
+            eventsSettled: number;
+            /**
+             * @description Checkouts closed `expired` after the provider reported nothing paid.
+             * @example 0
+             */
+            expired: number;
+            /**
+             * @description Payments the provider held whose checkout is now `paid`.
+             * @example 0
+             */
+            landed: number;
+            /**
+             * @description A payment was found that does not fit its checkout; see the exceptions list.
+             * @example 0
+             */
+            mismatched: number;
+            /**
+             * @description `mismatch` events and checkouts older than 7 days, not dismissed.
+             * @example 0
+             */
+            staleMismatches: number;
+            /**
+             * @description `orphan` events older than 7 days, not dismissed.
+             * @example 0
+             */
+            staleOrphans: number;
+            /**
+             * @description Asked, nothing paid yet, not yet expired.
+             * @example 0
+             */
+            stillOpen: number;
+            /**
+             * @description On a provider that is no longer bound: expired without being asked. Non-zero fails the run.
+             * @example 0
+             */
+            unreachable: number;
+        };
         RecordPaymentBody: {
             /** @example 15000 */
             amountMinor: number;
@@ -12723,6 +13887,30 @@ export interface components {
             note?: string;
             /** @example 2026-01-01 */
             paidAt?: string;
+        };
+        RefundBusyBody: {
+            /**
+             * @description The provider rate-limited the request or did not answer in time. Repeat the same request after a few seconds: a refund the provider did accept is found and recorded, never asked for twice.
+             * @enum {string}
+             */
+            error: "PAYMENTS_PROVIDER_BUSY";
+        };
+        RefundConflictBody: {
+            /**
+             * @description `PAYMENTS_PROVIDER_NOT_ENABLED`: the payment's provider is not bound on this label any more. `PAYMENTS_REFUND_REFUSED`: the provider did not return the money, does not know the payment, or already holds a partial refund of it. `Conflict`: the row is itself a reversal, or was already reversed. In every case nothing was written.
+             * @example PAYMENTS_REFUND_REFUSED
+             */
+            error: string;
+            message?: string;
+        };
+        RefundUnrecordedBody: {
+            /** @enum {string} */
+            error: "PAYMENTS_REFUND_UNRECORDED";
+            /**
+             * @description The provider's refund id. The refund **happened**; repeat the same request to record it — it cannot refund twice.
+             * @example 1234567890
+             */
+            refundId: string;
         };
         RegisterRequest: {
             /**

@@ -848,6 +848,22 @@ export class D1BillingRepository implements IBillingRepository {
     return row ? rowToPayment(row) : null;
   }
 
+  /**
+   * The ledger row carrying a gateway reference (`<provider>:<id>`). At most
+   * one exists: `idx_payments_gateway_reference` (migration 0034) is unique on
+   * `external_reference WHERE method = 'gateway'`. An admin-typed row with the
+   * same text is not a gateway row and is never returned.
+   */
+  async findGatewayPayment(externalReference: string): Promise<PaymentRecord | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT * FROM payments WHERE external_reference = ? AND method = 'gateway'`,
+      )
+      .bind(externalReference)
+      .first<PaymentRow>();
+    return row ? rowToPayment(row) : null;
+  }
+
   async applyAdjustment(input: ApplyAdjustmentInput): Promise<InvoiceAdjustmentRecord> {
     const id = crypto.randomUUID();
 

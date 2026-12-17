@@ -25,6 +25,7 @@ import { D1SubmissionRepository } from '@api/adapters/db/d1-submission-repositor
 import { D1JobRunRepository } from '@api/adapters/db/d1-job-run-repository';
 import { D1BillingRepository } from '@api/adapters/db/d1-billing-repository';
 import { D1EventChargeRepository } from '@api/adapters/db/d1-event-charge-repository';
+import { D1GatewayRepository } from '@api/adapters/db/d1-gateway-repository';
 import { D1EventRepository } from '@api/adapters/db/d1-event-repository';
 import { D1StorageReferenceRepository } from '@api/adapters/db/d1-storage-reference-repository';
 import { R2StorageAdapter } from '@api/adapters/storage/r2-storage-adapter';
@@ -47,7 +48,15 @@ import {
   type SubmissionConfigResult,
   type SubmissionEnv,
 } from '@api/core/submissions/config';
-import { BillingService } from '@api/core/billing/billing-service';
+import type { PaymentsConfigResult, PaymentsEnv } from '@api/core/payments/config';
+import {
+  buildPaymentsWiring,
+  PRODUCTION_GATEWAY_FACTORIES,
+  type GatewayRegistry,
+  type PaymentGatewayFactoryMap,
+} from '@api/core/payments/gateway-registry';
+import { GatewayService } from '@api/core/payments/gateway-service';
+import { BillingService, statementPayLink } from '@api/core/billing/billing-service';
 import { AccountingService } from '@api/core/billing/accounting-service';
 import { EventChargeService } from '@api/core/billing/event-charge-service';
 import { buildRegistrationMailHandler } from '@api/core/registration/registration-mail-handler';
@@ -88,6 +97,7 @@ import type {
   IMailer,
   IBillingRepository,
   IEventChargeRepository,
+  IGatewayRepository,
   IEventRepository,
   IJobRunRepository,
 } from '@arenaquest/shared/ports';
@@ -213,6 +223,13 @@ export interface InfraContext {
     forgotPassword: IRateLimiter;
     /** The anonymous events board, keyed on `CF-Connecting-IP`. */
     events: IRateLimiter;
+    /** The payment webhook (RFC 0026 §4), keyed on `CF-Connecting-IP`: 120 a minute. */
+    webhooks: IRateLimiter;
+    /**
+     * Checkout creation (RFC 0026 §3), keyed on the student's user id: 10 an
+     * hour. The same instance `GatewayService.createCheckout` draws on.
+     */
+    checkouts: IRateLimiter;
   };
   cors: {
     allowedOrigins?: string;
@@ -227,6 +244,32 @@ export interface InfraContext {
    * it records every job, and nothing in it is a billing rule.
    */
   jobRuns: IJobRunRepository;
+}
+
+/** Payment gateway (RFC 0026 section 9). */
+export interface PaymentsContext {
+  /**
+   * The checked `PAYMENTS_PROVIDERS` / `PAYMENTS_KEY_MODE` — the *result*, not a
+   * config, so a bad list surfaces as `500 PAYMENTS_CONFIG_INVALID` on the
+   * payment routes instead of failing every request at container build time.
+   * The declared key mode is already validated (it is never inferred from a key).
+   */
+  config: PaymentsConfigResult;
+  /** The adapters bound for this label and environment; empty under `none` and under an invalid list. */
+  gateways: GatewayRegistry;
+  /** `gateway_checkouts` and `gateway_events`; built per request like every adapter. */
+  gatewayRepo: IGatewayRepository;
+  /** The collection path: a verified provider event in, ledger rows out (RFC 0026 §4, §5). */
+  gatewayService: GatewayService;
+}
+
+/** What a caller may replace when building the container. */
+export interface BuildContainerOptions {
+  /**
+   * The payment adapters this Worker can build. Defaults to the production
+   * map; a test passes its own to bind stub adapters under real provider names.
+   */
+  paymentGatewayFactories?: PaymentGatewayFactoryMap;
 }
 
 export interface ControllersContext {
@@ -245,6 +288,7 @@ export interface AppContainer {
   gamification: GamificationContext;
   billing: BillingContext;
   events: EventsContext;
+  payments: PaymentsContext;
   infra: InfraContext;
   controllers: ControllersContext;
 }
@@ -293,7 +337,7 @@ function buildMissionContextResolver(
   };
 }
 
-export function buildContainer(env: Env): AppContainer {
+export function buildContainer(env: Env, options: BuildContainerOptions = {}): AppContainer {
   // Infra: auth adapter
   const auth = new JwtAuthAdapter({
     secret: env.JWT_SECRET,
@@ -371,6 +415,13 @@ export function buildContainer(env: Env): AppContainer {
     { sharingEnabled: submissionConfig.ok ? submissionConfig.config.sharingEnabled : false },
   );
 
+  // Payment gateway (RFC 0026 §8.1): the provider list, checked, and the
+  // adapters it binds. Never throws — a bad list is a recorded state.
+  const payments = buildPaymentsWiring(
+    env as unknown as PaymentsEnv,
+    options.paymentGatewayFactories ?? PRODUCTION_GATEWAY_FACTORIES,
+  );
+
   // Billing repo + service
   const billingRepo = new D1BillingRepository(env.DB);
   // Extras rail (RFC 0015). Per request like every adapter, next to its sibling.
@@ -379,19 +430,64 @@ export function buildContainer(env: Env): AppContainer {
   // unknown student with a 404 rather than letting the hold table's foreign key
   // surface as a 500.
   const userExists = (userId: string) => users.findById(userId).then((user) => user !== null);
-  const billingService = new BillingService(billingRepo, userExists, eventChargeRepo);
+  // The reminders gain a link to the statement page only when the label's pay
+  // options settle the receivable's currency (RFC 0026 §7) — configuration,
+  // never a provider call; an invalid list is an empty registry, so no link.
+  const billingService = new BillingService(
+    billingRepo,
+    userExists,
+    eventChargeRepo,
+    statementPayLink(() => payments.gateways.payOptions, env.WEB_BASE_URL || 'http://localhost:3000'),
+  );
   // Events repo (RFC 0014). The audience rule lives inside it and nowhere else.
   const eventRepo = new D1EventRepository(env.DB);
 
   // The statement 404s an unknown student, which is all billing needs from
   // identity — a probe rather than the repository, as `StreakEngine` does. The
   // extras ledger and the event titles are read-only inputs (RFC 0015 §7).
-  const accountingService = new AccountingService(billingRepo, userExists, eventChargeRepo, eventRepo);
+  // The gateway's own two tables (checkouts and webhook events) — never money.
+  const gatewayRepo: IGatewayRepository = new D1GatewayRepository(env.DB);
+
+  // The statement also reads the label's pay options and each open
+  // receivable's live checkout (RFC 0026 §7) — configuration and the database,
+  // never a provider.
+  const accountingService = new AccountingService(billingRepo, userExists, eventChargeRepo, eventRepo, {
+    payOptions: () => payments.gateways.payOptions,
+    findOpenCheckout: (kind, id) => gatewayRepo.findOpenCheckout(kind, id),
+  });
 
   // Extras rail service. It reads the event and its audience grants through
   // their ports, and the active currency through the billing port; it writes
   // only to its own ledger.
   const eventChargeService = new EventChargeService(eventChargeRepo, eventRepo, userGroups, billingRepo);
+
+  // Checkout creation (RFC 0026 §3 step 7): keyed by the student's id, 10 an
+  // hour. It counts sessions opened at a provider — handing back an open
+  // checkout is free — so a create-and-abandon loop is what it stops.
+  const checkoutsLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 60 * 60_000,
+    maxAttempts: 10,
+    lockoutMs: 60 * 60_000,
+    prefix: 'rl:checkouts:',
+  });
+
+  const gatewayService = new GatewayService({
+    gateways: payments.gateways,
+    gatewayRepo,
+    billing: billingService,
+    charges: eventChargeService,
+    checkout: {
+      config: payments.config,
+      registry: payments.gateways,
+      // `findById` hides the system actor, so nothing is ever charged "to" it.
+      payer: async (userId) => {
+        const user = await users.findById(userId);
+        return user ? { id: user.id, name: user.name, email: user.email } : null;
+      },
+      webBaseUrl: env.WEB_BASE_URL || 'http://localhost:3000',
+      limiter: checkoutsLimiter,
+    },
+  });
 
   // Infra: job runs
   const jobRuns = new D1JobRunRepository(env.DB);
@@ -430,6 +526,16 @@ export function buildContainer(env: Env): AppContainer {
     maxAttempts: 60,
     lockoutMs: 60_000,
     prefix: 'rl:events:',
+  });
+
+  // The payment webhook (RFC 0026 §4) is anonymous and must reject: its budget
+  // bounds the CPU spent on signature checks, it does not authenticate.
+  // Providers burst on retry storms, hence twice the events board's rate.
+  const webhooksLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 60_000,
+    maxAttempts: 120,
+    lockoutMs: 60_000,
+    prefix: 'rl:webhooks:',
   });
 
   // Student submissions (RFC 0020 §10): keyed by user id, presign only. It
@@ -503,10 +609,11 @@ export function buildContainer(env: Env): AppContainer {
     },
     billing: { billingRepo, billingService, accountingService, eventChargeRepo, eventChargeService },
     events: { eventRepo, storage, users, userGroups },
+    payments: { config: payments.config, gateways: payments.gateways, gatewayRepo, gatewayService },
     infra: {
       auth,
       mailer,
-      rateLimiters: { login: loginLimiter, register: registerLimiter, activate: activateLimiter, forgotPassword: forgotPasswordLimiter, events: eventsLimiter },
+      rateLimiters: { login: loginLimiter, register: registerLimiter, activate: activateLimiter, forgotPassword: forgotPasswordLimiter, events: eventsLimiter, webhooks: webhooksLimiter, checkouts: checkoutsLimiter },
       cors: {
         allowedOrigins: env.ALLOWED_ORIGINS,
         // Enforce strict validation when ALLOWED_ORIGINS is configured; fall

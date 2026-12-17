@@ -7,6 +7,7 @@ import { Spinner } from '@web/components/spinner';
 import { Nav } from '@web/components/layout/nav';
 import { SidebarProvider } from '@web/context/sidebar-context';
 import { StandingBanner } from '@web/components/billing/standing-banner';
+import { rememberDestination } from '@web/lib/post-login-destination';
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -14,6 +15,9 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
 
   useEffect(() => {
     if (!isLoading && user === null) {
+      // Remember where the visitor was heading (a checkout return, a deep link)
+      // so the login page can send them there instead of the dashboard.
+      rememberDestination(window.location.pathname + window.location.search);
       router.replace('/login');
     }
   }, [isLoading, user, router]);

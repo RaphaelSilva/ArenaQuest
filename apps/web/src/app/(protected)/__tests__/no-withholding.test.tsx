@@ -6,7 +6,10 @@ import { dictEn } from '@web/i18n/dict-en';
 import { createMeBillingApi } from '@web/lib/me-billing-api';
 import type { Standing } from '@web/lib/admin-billing-api';
 import {
+  ONE_PROVIDER,
+  extrasCharge,
   makeStatementTransport,
+  pendingCheckout,
   statementWith,
 } from '@web/components/billing/__tests__/statement-fixture';
 
@@ -45,6 +48,8 @@ vi.mock('@web/context/auth-context', async () => {
 });
 
 import ProtectedLayout from '../layout';
+import StudentBillingPage from '../settings/billing/page';
+import { PaymentDueCard } from '@web/components/dashboard/PaymentDueCard';
 
 const banner = dictEn.layout.standingBanner;
 
@@ -137,5 +142,164 @@ describe('A delinquent standing withholds nothing', () => {
     await renderAt('delinquent');
     expect(routerMocks.replace).not.toHaveBeenCalled();
     expect(routerMocks.push).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * RFC 0026 adds a way to pay — and only that. With an online method offered,
+ * a delinquent student with an unpaid invoice, an overdue event charge and a
+ * checkout still in progress keeps every affordance a student in good standing
+ * has; the statement itself gains its pay actions for both alike, enabled.
+ */
+describe('Online payment withholds nothing', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const pay = dictEn.settings.billing.pay;
+
+  async function renderStatementAt(standing: Standing): Promise<RenderResult> {
+    const http = makeStatementTransport(() => {
+      const statement = statementWith(standing, {
+        payOptions: ONE_PROVIDER,
+        extras: {
+          standing,
+          oldestOverdueDate: standing === 'delinquent' ? '2026-08-01' : null,
+          outstandingMinor: 25000,
+          charges: [extrasCharge({ pendingCheckout: pendingCheckout() })],
+        },
+      });
+      return statement;
+    });
+    client = { meBilling: createMeBillingApi(http) };
+    const view = render(
+      <DictProvider value={dictEn}>
+        <ProtectedLayout>
+          <Screen />
+          <StudentBillingPage />
+        </ProtectedLayout>
+      </DictProvider>,
+    );
+    await screen.findByRole('button', { name: pay.action });
+    fireEvent.click(screen.getByRole('button', { name: dictEn.layout.nav.openMenu }));
+    return view;
+  }
+
+  it('keeps every affordance for a delinquent student and adds only the notice', async () => {
+    const good = await renderStatementAt('good');
+    const goodAffordances = affordances(good);
+    expect(goodAffordances).toContain(`button||${pay.action}`);
+    expect(goodAffordances).toContain(`button||${pay.openAgain}`);
+    good.unmount();
+
+    const delinquent = await renderStatementAt('delinquent');
+    const delinquentAffordances = affordances(delinquent);
+
+    for (const affordance of goodAffordances) {
+      expect(delinquentAffordances).toContain(affordance);
+    }
+    const added = delinquentAffordances.filter((a) => !goodAffordances.includes(a));
+    expect(added).toEqual(
+      [`a|/settings/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
+    );
+  });
+
+  it('leaves content links enabled and disables nothing beside an unpaid receivable', async () => {
+    const view = await renderStatementAt('delinquent');
+    expect(screen.getByRole('link', { name: 'catalog-item' })).toHaveAttribute(
+      'href',
+      '/catalog/kata',
+    );
+    expect(screen.getByRole('button', { name: 'screen-action' })).toBeEnabled();
+    expect(screen.getByLabelText('screen-field')).toBeEnabled();
+    expect(screen.getByRole('button', { name: pay.action })).toBeEnabled();
+    expect(screen.getByRole('button', { name: pay.openAgain })).toBeEnabled();
+    expect(affordances(view).some((a) => a.endsWith(':disabled'))).toBe(false);
+    expect(view.container.querySelectorAll('[aria-disabled="true"]')).toHaveLength(0);
+    expect(view.container.querySelector('fieldset[disabled]')).toBeNull();
+    expect(routerMocks.replace).not.toHaveBeenCalled();
+    expect(routerMocks.push).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The dashboard's *payment due* card (RFC 0026 §7, R11) is one more block. A
+ * delinquent student with the card on screen — an unpaid invoice, a second one
+ * with a checkout in progress — keeps every affordance a student in good
+ * standing has, and the card costs the shell no second statement request.
+ */
+describe('The payment due card withholds nothing', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const pay = dictEn.settings.billing.pay;
+  const card = dictEn.dashboard.paymentDue;
+
+  async function renderDashboardAt(
+    standing: Standing,
+  ): Promise<{ view: RenderResult; http: ReturnType<typeof makeStatementTransport> }> {
+    const http = makeStatementTransport(() => {
+      const base = statementWith(standing, { payOptions: ONE_PROVIDER });
+      return {
+        ...base,
+        invoices: [
+          base.invoices[0],
+          { ...base.invoices[0], id: 'inv2', dueDate: '2026-08-10', pendingCheckout: pendingCheckout() },
+        ],
+      };
+    });
+    client = { meBilling: createMeBillingApi(http) };
+    const view = render(
+      <DictProvider value={dictEn}>
+        <ProtectedLayout>
+          <Screen />
+          <PaymentDueCard />
+        </ProtectedLayout>
+      </DictProvider>,
+    );
+    await screen.findByRole('region', { name: card.title });
+    fireEvent.click(screen.getByRole('button', { name: dictEn.layout.nav.openMenu }));
+    return { view, http };
+  }
+
+  it('keeps every affordance for a delinquent student and adds only the notice', async () => {
+    const good = await renderDashboardAt('good');
+    const goodAffordances = affordances(good.view);
+    expect(goodAffordances).toContain(`button||${pay.action}`);
+    expect(goodAffordances).toContain(`button||${pay.openAgain}`);
+    expect(goodAffordances).toContain(`a|/settings/billing|${card.statementLink}`);
+    good.view.unmount();
+
+    const delinquent = await renderDashboardAt('delinquent');
+    const delinquentAffordances = affordances(delinquent.view);
+
+    for (const affordance of goodAffordances) {
+      expect(delinquentAffordances).toContain(affordance);
+    }
+    const added = delinquentAffordances.filter((a) => !goodAffordances.includes(a));
+    expect(added).toEqual(
+      [`a|/settings/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
+    );
+  });
+
+  it('leaves the dashboard content links enabled with the card present', async () => {
+    const { view } = await renderDashboardAt('delinquent');
+    expect(screen.getByRole('link', { name: 'catalog-item' })).toHaveAttribute(
+      'href',
+      '/catalog/kata',
+    );
+    expect(screen.getByRole('button', { name: 'screen-action' })).toBeEnabled();
+    expect(screen.getByLabelText('screen-field')).toBeEnabled();
+    expect(screen.getByRole('button', { name: pay.action })).toBeEnabled();
+    expect(screen.getByRole('button', { name: pay.openAgain })).toBeEnabled();
+    expect(affordances(view).some((a) => a.endsWith(':disabled'))).toBe(false);
+    expect(view.container.querySelectorAll('[aria-disabled="true"]')).toHaveLength(0);
+    expect(view.container.querySelector('fieldset[disabled]')).toBeNull();
+    expect(routerMocks.replace).not.toHaveBeenCalled();
+    expect(routerMocks.push).not.toHaveBeenCalled();
+  });
+
+  it('reads the statement once for the notice and the card together', async () => {
+    const { http } = await renderDashboardAt('delinquent');
+    expect(screen.getByRole('status', { name: banner.label })).toBeInTheDocument();
+    expect(http).toHaveBeenCalledTimes(1);
+    expect(http).toHaveBeenCalledWith('GET', '/me/billing');
   });
 });
