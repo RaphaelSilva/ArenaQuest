@@ -58,11 +58,11 @@ env:
   # resolves the relative imports against the checkout root.
   SUMMARY_SCRIPT: |
     import { appendFileSync } from 'node:fs';
-    import { backupBucketName } from './scripts/label.mjs';
+    import { backupObjectRoot } from './scripts/label.mjs';
     import { loadAllProfiles } from './scripts/demo/seed-demo.mjs';
     import { MANIFEST_KEY, parseManifest, wranglerObjectStore } from './scripts/backup/manifest.mjs';
     const label = process.env.LABEL;
-    const bucket = backupBucketName(loadAllProfiles()[label], 'production');
+    const bucket = backupObjectRoot(loadAllProfiles()[label], 'production');
     const text = wranglerObjectStore(bucket).getText(MANIFEST_KEY);
     const manifest = text === null ? null : parseManifest(text);
     const lines = [`### ${label} — ${bucket}`];
