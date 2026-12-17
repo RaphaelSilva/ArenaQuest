@@ -369,7 +369,8 @@ only (`label`: one or `all`), writing the URLs to the job summary. See
 
 **Payments (RFC 0026).** No Make target wraps a payment operation — enabling a provider,
 rotating a secret, refunding and the production go-live are tier-3 steps a human runs from
-`docs/operations/payments.md`. Every environment is `PAYMENTS_PROVIDERS = none` except **budo
+`docs/operations/payments.md` (provider-specific steps — which application, where each credential
+is in the panel, sandbox testing — in `docs/operations/payments-mercadopago.md`). Every environment is `PAYMENTS_PROVIDERS = none` except **budo
 staging** (`mercadopago:pix+card`, sandbox credentials). The order is **secrets first, list
 second**: `bash scripts/create-secrets.sh PAYMENTS_MERCADOPAGO_SECRET_KEY --env <label>[-staging]`
 and `…_WEBHOOK_SECRET` (hidden prompt), then `make infra-check-<staging|production> LABEL=x` —

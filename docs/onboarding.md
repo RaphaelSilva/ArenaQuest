@@ -888,5 +888,6 @@ rather than fixed, so they do not block you unexpectedly.
 - [`CLAUDE.md`](../CLAUDE.md) — architecture, conventions, CORS policy
 - [`docs/google-oauth-setup.md`](./google-oauth-setup.md) — Google sign-in setup
 - [`docs/operations/payments.md`](./operations/payments.md) — payments runbook (providers, secrets, refunds, reconcile, go-live)
+- [`docs/operations/payments-mercadopago.md`](./operations/payments-mercadopago.md) — Mercado Pago: which application, where each credential is, sandbox testing, reading its answers
 - [`docs/operations/backup-restore.md`](./operations/backup-restore.md) — backup and restore runbook
 - `make help` — the authoritative command list

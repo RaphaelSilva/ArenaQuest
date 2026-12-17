@@ -1,6 +1,6 @@
 # Task 16 — Backend: Operations runbook, staging rollout and closeout (Phase 5)
 
-**Status:** 📝 Open
+**Status:** 🚧 In progress — runbooks written, budo staging walk recorded on 2026-12-17 (`docs/operations/payments.md` → *Walk record*). Open: walk steps 7, 10, 11, 13 and 14, deferred by the owner to the production check; the S1–S4/S8/S9 evidence, the closeout note and the RFC status.
 **Milestone:** [30 — Payment Gateway](./milestone.md)
 **RFC:** [RFC 0026](../../RFCs/0026-payment-gateway-hosted-checkout-collection-for-invoices-and-.md)
 **Team:** Backend API
@@ -80,9 +80,9 @@ exact steps for it.
 
 ## Acceptance Criteria
 
-- [ ] `docs/operations/payments.md` exists and an operator can enable, retire and roll back a
+- [x] `docs/operations/payments.md` exists and an operator can enable, retire and roll back a
       provider from it alone.
-- [ ] `make infra-check-staging LABEL=budo` reports both Mercado Pago secrets present, and budo
+- [x] `make infra-check-staging LABEL=budo` reports both Mercado Pago secrets present, and budo
       staging runs the bound list on sandbox keys with the webhook registered.
 - [ ] The recorded walk shows a Pix payment and a card payment landing with no human step, one
       refund, and one payment recovered by the reconcile run.

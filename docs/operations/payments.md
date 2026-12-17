@@ -6,6 +6,10 @@ the hourly reconcile run and the *Payment exceptions* tab. One provider adapter 
 **Mercado Pago** (Checkout Pro). The names `stripe`, `asaas` and `pagarme` are known to the
 configuration but have no adapter: listing one is an invalid configuration.
 
+**Provider-specific steps** — which account and application to use, where each credential is in
+the provider's panel, how to test and what its answers mean — are in a page per provider:
+[`payments-mercadopago.md`](./payments-mercadopago.md).
+
 **Who runs this:** a human operator with `wrangler login` done against the Cloudflare account,
 and access to the provider's panel. Setting a secret, changing a provider list, deploying and
 refunding are **tier 3**: the AI assistant may open this page and fill in placeholders, it never
@@ -563,15 +567,22 @@ never observed.
 - Preferences are **not** idempotent at the provider: a retried creation opens a second hosted
   page. Harmless — both carry the same reference.
 
+**Observed on budo staging (2026-12-17, the [walk record](#walk-record--budo-staging-2026-12-17))**
+
+- **Signed webhook deliveries**: a `payment` notification sent to the per-checkout
+  `notification_url` verified with the application's signing secret and landed the payment in
+  about two seconds. `merchant_order` notifications arrive around it and settle `ignored`.
+- A refund made in the app is followed by further `payment` notifications for the same
+  payment; they settle `duplicate`.
+- A balance payment and a credit-card payment (a saved test card, buyer logged in) end to end.
+
 **Derived from the provider's published contract — never observed**
 
-- **Every webhook delivery**: the signature scheme, the query `data.id`, the notification ids,
-  the topics that arrive. No signed delivery has been received by any environment.
-- **Pix**: the test seller lists no Pix method (it has no Pix key). An approved or pending Pix
-  payment has never been read.
-- **Chargebacks** in any state, cancelled and expired payments, a full refund in a single call
-  on a card payment.
-- A preference carrying `notification_url`, and the signing of a delivery sent to it.
+- **Pix**: the hosted page never offers Pix in test mode. An approved or pending Pix payment
+  has never been read; it is first seen on the production go-live check.
+- **Chargebacks** in any state, cancelled and expired payments, a refund of a card payment.
+- The raw signed deliveries were not captured, so the `derived-webhook-*` fixtures stand.
+- Whether a panel-registered URL is notified *in addition to* the per-checkout one.
 - Anything with a `TEST-` prefixed key.
 
 **Known limits of the test account**
@@ -588,10 +599,9 @@ never observed.
 - `live_mode` is `true` on every payment of the test account — it proves nothing about the
   key mode.
 
-**Never run end to end on a deployed environment:** the student flow, the admin flow, the
-exceptions tab and the reminder line were exercised against the test stub adapter and against
-recorded fixtures, with the browser checks done on intercepted responses. The
-[staging walk](#staging-walk-budo) is the first real run.
+**Run end to end on a deployed environment:** budo staging, on 2026-12-17 — the student flow,
+the admin ledger, the refund, the reconcile run, the invalid-configuration answers and the
+reminder line. What that run did not cover is listed in the walk record.
 
 ---
 
@@ -709,6 +719,34 @@ pnpm --filter api exec wrangler d1 execute budo-db-staging --env budo-staging --
 pnpm --filter api exec wrangler d1 execute budo-db-staging --env budo-staging --remote \
   --command "SELECT type, outcome, attempts, COUNT(*) AS n FROM gateway_events GROUP BY type, outcome, attempts"
 ```
+
+### Walk record — budo staging, 2026-12-17
+
+Run against the candidate (API on `api-staging.taibudo.com`, web on
+`budo-web-staging.pages.dev`), the test seller's application, payments made by the owner as
+the test buyer.
+
+| # | Outcome |
+|---|---|
+| 1 | **Passed.** Manual reconcile `ok`, *Declared key mode: test*. |
+| 2 | **Passed.** At 390 px the dashboard card and *Pagar* on the open invoice (R$ 150,00). |
+| 3 | **Passed after a fix on the provider side.** The first attempts answered `502`: the Worker held the token of an application on the owner's real account (`403 PA_UNAUTHORIZED_RESULT_FROM_POLICIES`). With the test seller's application the page opens. **Pix is not offered** in test mode. |
+| 4 | **Passed, not by Pix.** Paid with the buyer's balance; the invoice read *Pago online*. The owner's browser came back **logged out** (staging's web and API are different sites, so the session cookie is third-party); after login the app now returns to the confirmation. Not expected in production, where both hosts are on one site — to confirm there. |
+| 5 | **Passed.** `payment` delivery `applied` on the first attempt, two seconds after the payment. Read from `gateway_events`, not from a log capture. |
+| 6 | **Passed.** Ledger rows `method = gateway`, reference `mercadopago:<id>`, recorded by the system actor. |
+| 7 | **Not run** — event charge on the extras rail. A second **contract** invoice was paid by credit card (saved test card) and landed as `card` · `credit_card/master`. |
+| 8 | **Passed.** Balance payment landed as `other` · `account_money`. |
+| 9 | **Passed.** Refund of the balance payment: a reversal row carrying the refund id, the invoice back to *open*. The card payment's refund was refused (*O Mercado Pago recusou o reembolso*), the known limit of the test account; nothing was written. |
+| 10 | **Not run** — two refunds back to back. |
+| 11 | **Not run** — a withheld webhook landed by the hourly run. Deferred to the production check. |
+| 12 | **Passed in part.** Unsigned deliveries answer `401` and leave no row in `gateway_events`; a captured delivery was not replayed with a changed signature. |
+| 13 | **Not determined.** |
+| 14 | **Not done** — no raw delivery was captured. |
+| 15 | **Passed.** With an invalid `PAYMENTS_KEY_MODE` deployed: checkout and manual reconcile `500 PAYMENTS_CONFIG_INVALID`, three `failed` runs recorded with `invalid_key_mode`, the statement still `200` with no pay option, the webhook `500` (so the provider redelivers). Restored: `ok`, `test`. For the first seconds after each deploy some requests still reach the previous version. |
+| 16 | **Passed.** The `due_date` reminder carries *You can pay online from your statement:* and the staging web origin. |
+
+Between 2026-12-03 and 2026-12-17 the hourly run completed without a failure other than the
+three of step 15.
 
 Whatever the walk shows that contradicts this page is fixed **here** (the document) or in its
 own fix PR against the task that owns the code — and the walk is repeated.
