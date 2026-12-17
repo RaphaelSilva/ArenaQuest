@@ -1,6 +1,6 @@
 # Task 16 — Backend: Operations runbook, staging rollout and closeout (Phase 5)
 
-**Status:** 🚧 In progress — runbooks written, budo staging walk recorded on 2026-12-17 (`docs/operations/payments.md` → *Walk record*). Open: walk steps 7, 10, 11, 13 and 14, deferred by the owner to the production check; the S1–S4/S8/S9 evidence, the closeout note and the RFC status.
+**Status:** 🚧 In progress — runbooks written (`payments.md`, `payments-mercadopago.md`), budo staging walk recorded on 2026-12-17, S1–S4 and S6–S9 ticked with their evidence. Open: **S5** (Pix is not offered in the provider's test mode) and walk steps 7, 10, 11, 13 and 14, deferred by the owner to the production check; the closeout note and the RFC status follow that check.
 **Milestone:** [30 — Payment Gateway](./milestone.md)
 **RFC:** [RFC 0026](../../RFCs/0026-payment-gateway-hosted-checkout-collection-for-invoices-and-.md)
 **Team:** Backend API
