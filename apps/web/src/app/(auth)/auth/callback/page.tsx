@@ -3,6 +3,7 @@
 import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { takeDestination } from '@web/lib/post-login-destination';
 import { useAuth } from '@web/hooks/use-auth';
 import { Spinner } from '@web/components/spinner';
 import { Logo } from '@web/components/design-system';
@@ -40,7 +41,7 @@ function StoringSession({ accessToken }: { accessToken: string }) {
 
   useEffect(() => {
     loginWithAccessToken(accessToken);
-    router.replace('/dashboard');
+    router.replace(takeDestination());
   }, [accessToken, loginWithAccessToken, router]);
 
   return (
