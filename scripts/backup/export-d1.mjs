@@ -51,6 +51,7 @@ import { backupBucketName, backupObjectRoot, backupPrefix } from '../label.mjs';
 import { loadAllProfiles, parseD1Json } from '../demo/seed-demo.mjs';
 import {
   appendD1Entry,
+  firstLine,
   emptyManifest,
   getObjectCommand,
   monthlyCopyNeeded,
@@ -262,7 +263,7 @@ export function formatPlan(steps) {
 function check(result, what) {
   if (result.error) throw new Error(`${what}: ${result.error.message}`);
   if (result.status !== 0) {
-    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim().split('\n')[0] ?? '';
+    const output = firstLine(`${result.stdout ?? ''}\n${result.stderr ?? ''}`);
     throw new Error(`${what} exited with status ${result.status}${output ? `: ${output}` : ''}`);
   }
   return result;
