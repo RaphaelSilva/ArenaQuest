@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## Milestone 30 — Payment gateway
+
+> Students can pay an invoice or an event charge online through a hosted checkout, and the money lands on the ledger by itself. **Off by default:** every label ships with online payments disabled; only Budo's staging environment runs it, on Mercado Pago's sandbox. Turning it on in production is a deliberate operator step.
+
+### New Features
+
+- **💳 Pay online**
+  - An open invoice or event charge shows *Pay* on the student's statement; it opens the provider's own page in a new tab, for the full open balance. No card data touches the platform.
+  - While an attempt is open the statement shows *Payment in progress* with *Open again*; after the payment it turns *Paid online* by itself.
+  - The dashboard gains a *payment due* card for open contract invoices, with the same *Pay* action.
+  - Paying is always an invitation: nothing is hidden, disabled or blocked for a student who has not paid.
+
+- **🧾 Online payments in the admin ledger**
+  - A payment made online appears as *Online* with the provider's payment id and how it was paid (card brand, Pix, boleto, Mercado Pago balance), recorded by the system rather than by a person.
+  - Admins can create a payment link on a student's behalf and copy it.
+  - *Refund* on an online payment asks the provider to return the money and records the reversal once the provider accepts. A refund made in the provider's own panel is recorded automatically.
+  - Receivables with an online payment in progress are flagged on the roster, the statement and the extras tab; recording a cash payment on one warns first and is never blocked.
+
+- **🚩 Payment exceptions**
+  - A new *Payment exceptions* tab lists what could not be settled automatically — payments that match no checkout, payments that do not fit their checkout, notifications that failed, and disputes — each with *Match by hand*, *Refund* or *Dismiss* (with a note).
+  - An empty list is the normal state; a badge on the tab shows when it is not.
+  - *Run reconcile now* asks the provider about every payment still waiting and shows what it found.
+
+- **✉️ A pay link in the billing reminders**
+  - While online payment is available for an invoice or charge, the due-date and overdue reminders include one line: "You can pay online from your statement", linking to the statement page. Like the rest of the reminder, the line is in English.
+
+### Platform Enhancements & Fixes
+
+- An hourly safety net confirms payments whose notification was lost, so a paid invoice does not wait for the next day.
+- A dispute opened at the provider on a contract invoice payment puts the student's standing on hold until an admin clears it.
+- Payments are configured per label and environment; a misconfiguration fails loudly instead of quietly switching payments off.
+- Operators: enabling, retiring and rolling back a provider, refunds, disputes and the production go-live checklist are in `docs/operations/payments.md`.
+
+---
+
 ## Milestone 27 — Mission requirements
 
 > Missions became step-by-step goals built from real evidence — demonstrations, visits, videos, self-checks and event participation — with enrollment, per-step rewards and a daily safety net.

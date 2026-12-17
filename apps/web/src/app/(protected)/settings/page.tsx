@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import { AccountApiError } from '@web/lib/account-api';
@@ -113,6 +114,23 @@ export default function SettingsPage() {
       <p style={{ fontSize: 13, color: 'var(--aq-text3)', marginBottom: 36 }}>
         {dict.settings.subtitle}
       </p>
+
+      {/* The statement was reachable only from the payment-due card and the
+          standing banner, both of which disappear once nothing is owed. */}
+      <div style={{ background: 'var(--aq-bg2)', border: '1px solid var(--aq-border)', borderRadius: 14, padding: '28px 28px', marginBottom: 20 }}>
+        <h2 style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: 17, fontWeight: 700, marginBottom: 6 }}>
+          {dict.settings.billingLink.title}
+        </h2>
+        <p style={{ fontSize: 12, color: 'var(--aq-text3)', marginBottom: 20 }}>
+          {dict.settings.billingLink.subtitle}
+        </p>
+        <Link
+          href="/settings/billing"
+          style={{ display: 'inline-block', padding: '11px 24px', borderRadius: 10, border: '1px solid var(--aq-border)', fontFamily: 'var(--font-space-grotesk), Space Grotesk, sans-serif', fontSize: 14, fontWeight: 700, color: 'var(--aq-text)', textDecoration: 'none' }}
+        >
+          {dict.settings.billingLink.open}
+        </Link>
+      </div>
 
       <div style={{ background: 'var(--aq-bg2)', border: '1px solid var(--aq-border)', borderRadius: 14, padding: '28px 28px' }}>
         <h2 style={{ fontFamily: 'var(--font-space-grotesk)', fontSize: 17, fontWeight: 700, marginBottom: 6 }}>

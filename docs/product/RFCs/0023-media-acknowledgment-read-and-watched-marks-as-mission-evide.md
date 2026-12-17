@@ -4,7 +4,7 @@
 **Status:** Draft
 **Author:** raphaelsilva
 **Affected:**
-- `apps/api/migrations/0033_create_media_acknowledgments.sql` (new — `media_acknowledgments`; the number follows `0032_create_job_runs.sql` on `main` and is confirmed when the migration is written. No statement touches `media`, `topic_nodes`, `topic_progress` or `xp_events`)
+- `apps/api/migrations/0034_create_media_acknowledgments.sql` (new — `media_acknowledgments`; the number follows `0032_create_job_runs.sql` on `main` and is confirmed when the migration is written. No statement touches `media`, `topic_nodes`, `topic_progress` or `xp_events`)
 - `packages/shared/types/entities.ts` (`Entities.Content.MediaAcknowledgment`, `MediaAcknowledgmentKind`)
 - `packages/shared/domain/media/acknowledgment.ts` (new — the media *family* of a MIME type, `video` · `pdf` · `image`, read by API and web alike)
 - `packages/shared/ports/i-media-acknowledgment-repository.ts` (new), `packages/shared/ports/index.ts`
@@ -129,7 +129,7 @@ changes.
 ### 1. The record: `media_acknowledgments`
 
 ```sql
--- 0033_create_media_acknowledgments.sql
+-- 0034_create_media_acknowledgments.sql
 CREATE TABLE IF NOT EXISTS media_acknowledgments (
   user_id         TEXT NOT NULL REFERENCES users(id)       ON DELETE CASCADE,
   media_id        TEXT NOT NULL REFERENCES media(id)       ON DELETE CASCADE,

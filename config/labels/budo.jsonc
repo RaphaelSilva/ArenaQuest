@@ -18,7 +18,8 @@
   },
   "environments": {
     "staging": {
-      "apiHost":      "api-budo-staging.spaziord.com.br",
+      "apiHost":      "api-staging.taibudo.com",
+      "customDomain": true,
       "webOrigin":    "budo-web-staging.pages.dev",
       "worker":       "api-budo-staging",
       "pagesProject": "budo-web-staging",

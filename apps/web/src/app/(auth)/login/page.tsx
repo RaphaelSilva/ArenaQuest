@@ -3,6 +3,7 @@
 import { Suspense, useState, useEffect, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { takeDestination } from '@web/lib/post-login-destination';
 import { useAuth } from '@web/hooks/use-auth';
 import { authApi, AuthApiError, type ValidationFieldError } from '@web/lib/auth-api';
 import { Spinner } from '@web/components/spinner';
@@ -150,7 +151,7 @@ function LoginForm({ onSwitch }: { onSwitch: () => void }) {
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(PENDING_ACTIVATION_STORAGE_KEY);
       }
-      router.replace('/dashboard');
+      router.replace(takeDestination());
     } catch {
       // We can't tell wrong-password from inactive-account over the wire
       // (anti-enumeration: both collapse to 401 InvalidCredentials). The

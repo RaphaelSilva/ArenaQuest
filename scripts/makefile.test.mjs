@@ -68,15 +68,17 @@ test('db-reset-local is local-only and idempotently replaces all workerd state',
     await assert.rejects(access(path.join(root, 'apps/api/.wrangler/state/legacy-workerd-state')));
     await access(path.join(root, 'apps/api/.wrangler/state/v3/d1'));
 
+    // The fake pnpm logs one line per call. The exact number tracks the seed
+    // (it grows with every seed file), so assert the shape instead of a count:
+    // both runs issue the same sequence, it starts with the migration, and
+    // every call is a local D1 or local R2 write — never remote, never a deploy.
     const commands = (await readFile(logPath, 'utf8')).trim().split('\n');
-    // Two full resets. The count is not pinned: the local seed grows with every
-    // feature (SQL files, placeholder R2 objects) and a pinned number broke CI the
-    // first time it did. What must hold is that both runs issue the same commands
-    // and that every one of them targets the local replica.
-    assert.ok(commands.length >= 4 && commands.length % 2 === 0, `unexpected command count: ${commands.length}`);
-    const half = commands.length / 2;
-    assert.deepEqual(commands.slice(half), commands.slice(0, half));
-    assert.ok(commands[0].includes('wrangler d1 migrations apply') && commands[0].includes(' --local'));
+    assert.equal(commands.length % 2, 0, 'both runs must issue the same number of commands');
+    const firstRun = commands.slice(0, commands.length / 2);
+    const secondRun = commands.slice(commands.length / 2);
+    assert.deepEqual(secondRun, firstRun);
+    assert.ok(firstRun.length >= 2, 'a reset migrates and seeds');
+    assert.ok(firstRun[0].includes('wrangler d1 migrations apply'));
     assert.ok(
       commands.every(
         (command) =>

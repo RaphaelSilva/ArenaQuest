@@ -24,10 +24,17 @@
 	 * `triggers: inheritable(...)`), so this single top-level block covers every
 	 * `env.*` below and none of them repeats it. An environment that should NOT
 	 * bill would have to opt out with its own `"triggers": { "crons": [] }`.
+	 *
+	 * The hourly payment reconcile (RFC 0026 §6) at minute 17: its own
+	 * invocation, dispatched on `controller.cron` in `src/index.ts`, where both
+	 * expressions are named constants a test compares with this block. It fires
+	 * on every label; with `PAYMENTS_PROVIDERS = none` it returns before its
+	 * first query and records nothing.
 	 */
 	"triggers": {
 		"crons": [
-			"0 6 * * *"
+			"0 6 * * *",
+			"17 * * * *"
 		]
 	},
 	"compatibility_flags": [
@@ -46,7 +53,13 @@
 		"MAIL_DRIVER": "resend",
 		"MAIL_FROM": "ArenaQuest <noreply@arenaquest.app>",
 		"WEB_BASE_URL": "https://arenaquest-web.pages.dev",
-		"GOOGLE_REDIRECT_URI": "https://api.arenaquest.app/auth/google/callback"
+		"GOOGLE_REDIRECT_URI": "https://api.arenaquest.app/auth/google/callback",
+		// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+		// `provider:method+method` entries; a list that breaks a rule is
+		// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+		// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+		"PAYMENTS_PROVIDERS": "none",
+		"PAYMENTS_KEY_MODE": "test"
 	},
 	/**
 	 * D1 Databases
@@ -97,6 +110,14 @@
 		// >>> label:budo (generated) >>>
 		"budo-staging": {
 			"name": "api-budo-staging",
+			// The API's own host on the tenant's zone, attached by
+			// `make set-new-label LABEL=budo WITH_DOMAIN=1 ONLY=domain`.
+			"routes": [
+				{
+					"pattern": "api-staging.taibudo.com",
+					"custom_domain": true
+				}
+			],
 			"d1_databases": [
 				{
 					"binding": "DB",
@@ -127,13 +148,24 @@
 				"MAIL_FROM": "Budo Staging <noreply@budo.app>",
 				"WEB_BASE_URL": "https://budo-web-staging.pages.dev",
 				// "GOOGLE_CLIENT_ID": it was setted manually in Cloudflare dashboard, because we don't want to expose it in the repo.
-				"GOOGLE_REDIRECT_URI": "https://api-budo-staging.spaziord.com.br/auth/google/callback",
+				"GOOGLE_REDIRECT_URI": "https://api-staging.taibudo.com/auth/google/callback",
 				// Student submissions (RFC 0020 section 3). Absent = default; present but
 				// invalid = 500 SUBMISSION_CONFIG_INVALID. Tune per label and environment.
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// Budo staging is the one environment with a bound provider: Mercado Pago
+				// on SANDBOX (test user) credentials. Both secrets must be on the Worker
+				// BEFORE this list is deployed — PAYMENTS_MERCADOPAGO_SECRET_KEY and
+				// PAYMENTS_MERCADOPAGO_WEBHOOK_SECRET (docs/operations/payments.md).
+				// PAYMENTS_KEY_MODE (`test` | `live`) is a declaration of which kind of
+				// credentials the operator installed here. Nothing verifies it against a key.
+				"PAYMENTS_PROVIDERS": "mercadopago:pix+card",
+				"PAYMENTS_KEY_MODE": "test"
 			},
 			"observability": {
 				"enabled": true,
@@ -170,7 +202,7 @@
 					"MAIL_DRIVER": "console",
 					"MAIL_FROM": "Budo Staging <noreply@budo.app>",
 					"WEB_BASE_URL": "https://budo-web-staging.pages.dev",
-					"GOOGLE_REDIRECT_URI": "https://api-budo-staging.spaziord.com.br/auth/google/callback",
+					"GOOGLE_REDIRECT_URI": "https://api-staging.taibudo.com/auth/google/callback",
 					"APP_PREVIEW": "1"
 				},
 				"observability": {
@@ -225,7 +257,13 @@
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+				"PAYMENTS_PROVIDERS": "none",
+				"PAYMENTS_KEY_MODE": "live"
 			},
 			"observability": {
 				"enabled": true,
@@ -274,7 +312,13 @@
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+				"PAYMENTS_PROVIDERS": "none",
+				"PAYMENTS_KEY_MODE": "test"
 			},
 			"observability": {
 				"enabled": true,
@@ -364,7 +408,13 @@
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+				"PAYMENTS_PROVIDERS": "none",
+				"PAYMENTS_KEY_MODE": "live"
 			},
 			"observability": {
 				"enabled": true,
@@ -415,7 +465,13 @@
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+				"PAYMENTS_PROVIDERS": "none",
+				"PAYMENTS_KEY_MODE": "test"
 			},
 			"observability": {
 				"enabled": true,
@@ -503,7 +559,13 @@
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+				"PAYMENTS_PROVIDERS": "none",
+				"PAYMENTS_KEY_MODE": "live"
 			},
 			"observability": {
 				"enabled": true,
@@ -555,7 +617,13 @@
 				"SUBMISSIONS_PER_TOPIC_MAX": "10",
 				"SUBMISSIONS_STORAGE_PER_STUDENT_BYTES": "1073741824",
 				"SUBMISSIONS_VIDEO_MAX_BYTES": "262144000",
-				"SUBMISSIONS_SHARING_ENABLED": "true"
+				"SUBMISSIONS_SHARING_ENABLED": "true",
+				// Payment gateway (RFC 0026 section 8.1). `none`, or a comma-separated list of
+				// `provider:method+method` entries; a list that breaks a rule is
+				// 500 PAYMENTS_CONFIG_INVALID on the payment routes, never a silent `none`.
+				// PAYMENTS_KEY_MODE (`test` | `live`) must match every bound provider's secret key.
+				"PAYMENTS_PROVIDERS": "none",
+				"PAYMENTS_KEY_MODE": "test"
 			},
 			"observability": {
 				"enabled": true,
