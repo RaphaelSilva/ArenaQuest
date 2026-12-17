@@ -36,7 +36,7 @@ export function parseArgs(argv) {
  * Turn the provisioner's `--check --json` report and the API probe into the three
  * lines. `report` is null when the check itself produced nothing (no credentials).
  */
-export function evaluate({ label, report, api }) {
+export function evaluate({ label, report, api, root = label }) {
   const lines = [];
   const resource = (id) => report?.resources.find((r) => r.id === id) ?? null;
   const need = (id, what) => {
@@ -50,6 +50,8 @@ export function evaluate({ label, report, api }) {
   const bucket = lines.find((l) => l.id === 'backup');
   if (bucket.status === 'fail' && resource('backup')?.present === false) {
     bucket.fix = `make set-new-label LABEL=${label} PRODUCTION=1 ONLY=backup`;
+  } else if (bucket.status === 'pass') {
+    bucket.detail = `backup bucket ${resource('backup').name} present (this label writes under ${root})`;
   }
   lines.push(api.ok
     ? { id: 'api', status: 'pass', detail: `${api.url} → ${api.status}`, fix: null }
@@ -78,7 +80,8 @@ export async function main(argv) {
   let report = null;
   try { report = JSON.parse(check.stdout); } catch { /* evaluate() reports it */ }
 
-  const result = evaluate({ label: opts.label, report, api: await probe(`https://${profile.environments.production.apiHost}/health`) });
+  const { backupObjectRoot } = await import(pathToFileURL(resolve(ROOT, 'scripts/label.mjs')).href);
+  const result = evaluate({ label: opts.label, report, root: backupObjectRoot(profile, 'production') ?? '(no backup block)', api: await probe(`https://${profile.environments.production.apiHost}/health`) });
   if (opts.json) console.log(JSON.stringify(result, null, 2));
   else {
     const icon = { pass: '✅', warn: '⚠️ ', fail: '❌' };

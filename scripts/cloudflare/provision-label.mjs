@@ -73,7 +73,7 @@ import {
   externalConfirmations,
   readWranglerEnvBlock,
   PAYMENT_WEBHOOK_CONFIRMATION_PREFIX,
-  backupBucketName,
+  backupBucketName, backupPrefix,
   validateProfile,
   formatChecklist,
   mapExitCode,
@@ -355,20 +355,32 @@ export function backupLifecycleRules(profile, env) {
   const { dailyDays, monthlyMonths } = profile.environments[env].backup.retention;
   const monthlyDays = Math.round((monthlyMonths * 365) / 12);
   const expireAfter = (days) => ({ condition: { type: 'Age', maxAge: days * DAY_SECONDS } });
+  // In a shared bucket the label's folder scopes both the keys and the rule ids,
+  // so one label's rules never match — or replace — another label's.
+  const folder = backupPrefix(profile, env);
+  const root = folder ? `${folder}/` : '';
+  const idOf = (name) => (folder ? `${folder}-${name}` : name);
   return [
     {
-      id: 'd1-daily',
+      id: idOf('d1-daily'),
       enabled: true,
-      conditions: { prefix: `d1/${env}/daily/` },
+      conditions: { prefix: `${root}d1/${env}/daily/` },
       deleteObjectsTransition: expireAfter(dailyDays),
     },
     {
-      id: 'd1-monthly',
+      id: idOf('d1-monthly'),
       enabled: true,
-      conditions: { prefix: `d1/${env}/monthly/` },
+      conditions: { prefix: `${root}d1/${env}/monthly/` },
       deleteObjectsTransition: expireAfter(monthlyDays),
     },
   ];
+}
+
+/** `wrangler r2 bucket lifecycle add` for one derived rule — touches that rule only. */
+export function lifecycleAddCommand(bucket, rule) {
+  const days = rule.deleteObjectsTransition.condition.maxAge / DAY_SECONDS;
+  return wranglerArgv('api', 'r2', 'bucket', 'lifecycle', 'add', bucket, rule.id, rule.conditions.prefix,
+    '--expire-days', String(days), '-y');
 }
 
 /** The document `wrangler r2 bucket lifecycle set --file` reads. */
@@ -514,8 +526,12 @@ export function buildProvisionPlan(profile, env, options = {}) {
           wranglerArgv('api', 'r2', 'bucket', 'list'),
           wranglerArgv('api', 'r2', 'bucket', 'create', backupBucket),
           wranglerArgv('api', 'r2', 'bucket', 'lifecycle', 'list', backupBucket),
-          wranglerArgv('api', 'r2', 'bucket', 'lifecycle', 'set', backupBucket,
-            '--file', backupLifecycleFilePath(label, env), '-y'),
+          // A shared bucket gets one `add` per rule (other labels' rules are left
+          // alone); a bucket the label owns gets the whole document with `set`.
+          ...(backupPrefix(profile, env)
+            ? backupLifecycleRules(profile, env).map((rule) => lifecycleAddCommand(backupBucket, rule))
+            : [wranglerArgv('api', 'r2', 'bucket', 'lifecycle', 'set', backupBucket,
+              '--file', backupLifecycleFilePath(label, env), '-y')]),
         ],
         note: [
           'production only — staging is disposable (RFC 0021 §4) and gets no backup bucket',
@@ -924,6 +940,28 @@ export function ensureBackupLifecycle(profile, env, { run = runCommand } = {}) {
   if (!bucket || rules.length === 0) throw new Error(`no backup bucket is declared for ${profile.label}/${env}`);
 
   const current = run(wranglerArgv('api', 'r2', 'bucket', 'lifecycle', 'list', bucket), { allowFailure: true });
+
+  // Shared bucket: only this label's rules are ours to write. Each one is added
+  // on its own (removed first when it exists with other values), so the rules of
+  // the other labels — and the bucket's default rule — are never replaced.
+  if (backupPrefix(profile, env)) {
+    if (current.status !== 0) throw new Error(`could not list the lifecycle rules of ${bucket} — not touching a shared bucket blind`);
+    const existing = parseLifecycleList(current.output);
+    const same = (a, b) => a.conditions?.prefix === b.conditions?.prefix && a.enabled !== false
+      && a.deleteObjectsTransition?.condition?.maxAge === b.deleteObjectsTransition?.condition?.maxAge;
+    let written = 0;
+    for (const rule of rules) {
+      const found = existing.find((r) => r.id === rule.id);
+      if (found && same(found, rule)) continue;
+      if (found) run(wranglerArgv('api', 'r2', 'bucket', 'lifecycle', 'remove', bucket, '--name', rule.id));
+      run(lifecycleAddCommand(bucket, rule));
+      written += 1;
+    }
+    if (written === 0) log.ok(`Backup lifecycle rules of ${profile.label} in ${bucket} already correct`);
+    else log.ok(`Backup lifecycle rules of ${profile.label} applied to ${bucket} (${rules.map(describeLifecycleRule).join('; ')})`);
+    return;
+  }
+
   if (current.status === 0 && lifecycleMatches(current.output, rules)) {
     log.ok(`Backup lifecycle rules for ${bucket} already correct`);
     return;

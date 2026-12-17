@@ -47,7 +47,7 @@ import { parseArgs as nodeParseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
 import log from '../lib/log.mjs';
-import { backupBucketName } from '../label.mjs';
+import { backupBucketName, backupObjectRoot, backupPrefix } from '../label.mjs';
 import { loadAllProfiles, parseD1Json } from '../demo/seed-demo.mjs';
 import {
   appendD1Entry,
@@ -101,9 +101,13 @@ export function parseArgs(argv) {
 }
 
 /**
- * Where the export goes: `{ label, env, database, bucket, wranglerEnv }`.
- * Throws — before anything is spawned — on any environment but production and
- * on a profile that cannot be backed up safely.
+ * Where the export goes: `{ label, env, database, bucket, bucketName, prefix,
+ * wranglerEnv }`. `bucket` is the label's OBJECT ROOT — `<bucket>` or, in a
+ * shared bucket, `<bucket>/<label folder>` — which is what every
+ * `wrangler r2 object` command and message of the backup scripts addresses;
+ * `bucketName` is the R2 bucket itself. Throws — before anything is spawned — on
+ * any environment but production and on a profile that cannot be backed up safely
+ * (two labels writing to the same root included).
  */
 export function resolveBackupTarget({ label, env, profiles }) {
   if (env === 'staging') throw new Error('refusing -e staging: only production is backed up (staging is disposable, RFC 0021 §4)');
@@ -115,20 +119,25 @@ export function resolveBackupTarget({ label, env, profiles }) {
   const production = profile.environments?.production;
   const database = production?.d1?.name;
   if (!database) throw new Error(`config/labels/${label}.jsonc has no environments.production.d1.name`);
-  const bucket = backupBucketName(profile, env);
-  if (!bucket) throw new Error(`config/labels/${label}.jsonc has no environments.production.backup.bucket (RFC 0025: run make infra-check-production LABEL=${label})`);
+  const bucketName = backupBucketName(profile, env);
+  if (!bucketName) throw new Error(`config/labels/${label}.jsonc has no environments.production.backup.bucket (RFC 0025: run make infra-check-production LABEL=${label})`);
+  const prefix = backupPrefix(profile, env);
+  const bucket = backupObjectRoot(profile, env);
 
   for (const [otherLabel, other] of Object.entries(profiles)) {
     for (const [otherEnv, block] of Object.entries(other?.environments ?? {})) {
       if (otherEnv !== 'production' && block?.d1?.name === database) {
         throw new Error(`refusing: production D1 "${database}" of "${label}" is the ${otherEnv} database name of "${otherLabel}"`);
       }
-      if (block?.r2?.bucket === bucket) {
-        throw new Error(`refusing: backup bucket "${bucket}" of "${label}" is the ${otherEnv} media bucket of "${otherLabel}"`);
+      if (block?.r2?.bucket === bucketName) {
+        throw new Error(`refusing: backup bucket "${bucketName}" of "${label}" is the ${otherEnv} media bucket of "${otherLabel}"`);
       }
     }
+    if (otherLabel !== label && backupObjectRoot(other, 'production') === bucket) {
+      throw new Error(`refusing: "${label}" and "${otherLabel}" would write their backups to the same place (${bucket}) — give each its own backup.prefix`);
+    }
   }
-  return { label, env, database, bucket, wranglerEnv: label };
+  return { label, env, database, bucket, bucketName, prefix, wranglerEnv: label };
 }
 
 export function exportCommand(target, outputPath) {

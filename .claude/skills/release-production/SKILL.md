@@ -40,7 +40,7 @@ Before any write, tell the owner:
 ## 3. Release — the owner's commands
 
 ```bash
-# 1. Database backup: a verified dump in <label>-backups. Every release has one.
+# 1. Database backup: a verified dump in backup-databases/<label>/. Every release has one.
 node scripts/backup/health.mjs --label <label>          # database + bucket exist, API answers
 make backup-d1-prod LABEL=<label> CONFIRM=1
 
@@ -105,7 +105,7 @@ Release <label> production — <short sha> (<date, UTC>)
 Escopo: <all|api|web>
 Commits: <n> desde <previous sha> — <one line each, or the PR numbers>
 Migrations aplicadas: <list | nenhuma>
-Backup D1 (antes): <dump key em <label>-backups | pulado com SKIP_BACKUP=1 — motivo>
+Backup D1 (antes): <dump key em backup-databases/<label>/ | pulado com SKIP_BACKUP=1 — motivo>
 Bookmark D1 (antes): <bookmark>
   desfazer: pnpm --filter api exec wrangler d1 time-travel restore <db> --bookmark=<bookmark> --env <label>
 Smoke test: API <code> · web <code> · CORS <ok|falhou> · eventos <code> · <feature route> <code>

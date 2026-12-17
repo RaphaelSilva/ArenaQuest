@@ -122,7 +122,10 @@
   // cf-resources.backup.requiredFor and checks its keys for any env that
   // declares it.  type — "string" (non-empty) | "positive-integer".
   "backup": {
-    "bucket":                  { "required": true, "type": "string", "convention": "<label>-backups" },
+    "bucket":                  { "required": true, "type": "string", "convention": "backup-databases (shared, one folder per label) or <label>-backups" },
+    // The label's folder inside a shared bucket: every backup key is written under
+    // <prefix>/. Omit it only when the label owns the whole bucket.
+    "prefix":                  { "required": false, "type": "folder", "convention": "<label>" },
     // Lifecycle rule on the bucket: d1/<env>/daily/ objects expire after this many days.
     "retention.dailyDays":     { "required": true, "type": "positive-integer" },
     // Lifecycle rule on the bucket: d1/<env>/monthly/ objects expire after this many months.

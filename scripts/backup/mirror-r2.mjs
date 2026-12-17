@@ -67,7 +67,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs as nodeParseArgs } from 'node:util';
 
 import log from '../lib/log.mjs';
-import { backupBucketName } from '../label.mjs';
+import { backupBucketName, backupPrefix } from '../label.mjs';
 import { loadAllProfiles } from '../demo/seed-demo.mjs';
 import { MANIFEST_KEY, emptyManifest, parseManifest, serializeManifest, setR2LastRun, wranglerObjectStore } from './manifest.mjs';
 import { createS3 } from './s3.mjs';
@@ -148,6 +148,9 @@ export function resolveMirrorTarget({ label, env, profiles, scratch = false }) {
   if (!endpoint) throw new Error(`config/labels/${label}.jsonc has no environments.${env}.r2.s3Endpoint`);
   const dest = backupBucketName(profile, 'production');
   if (!dest) throw new Error(`config/labels/${label}.jsonc has no environments.production.backup.bucket (RFC 0025: run make infra-check-production LABEL=${label})`);
+  if (backupPrefix(profile, 'production')) {
+    throw new Error(`refusing: "${label}" keeps its backups in a folder of the shared bucket "${dest}", which holds database dumps only — the media mirror needs a bucket of its own`);
+  }
   const tombstoneDays = profile.environments?.production?.backup?.retention?.tombstoneDays;
   if (!Number.isInteger(tombstoneDays) || tombstoneDays <= 0) {
     throw new Error(`config/labels/${label}.jsonc: environments.production.backup.retention.tombstoneDays must be a positive integer`);

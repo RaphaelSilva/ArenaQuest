@@ -606,3 +606,9 @@ test('main: a real run with --yes drives runMirror and honours the budget flags'
   assert.deepEqual(store.manifest().r2.lastRun.copied, { objects: 1, bytes: 100 });
   assertSourceUntouched(fake);
 });
+
+test('resolveMirrorTarget refuses a label whose backups live in a folder of a shared bucket', () => {
+  const p = structuredClone(PROFILES.budo);
+  p.environments.production.backup = { ...p.environments.production.backup, bucket: 'backup-databases', prefix: 'budo' };
+  assert.throws(() => resolveMirrorTarget({ label: 'budo', env: 'production', profiles: { budo: p } }), /database dumps only/);
+});

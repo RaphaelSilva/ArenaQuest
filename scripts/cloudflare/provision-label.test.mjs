@@ -25,6 +25,7 @@ import {
   secretAction,
   previewSecretFixCommand,
   backupLifecycleRules,
+  lifecycleAddCommand,
   renderLifecycleFile,
   parseLifecycleList,
   lifecycleMatches,
@@ -839,4 +840,47 @@ test('a provisioning plan writes no payment secret: JWT_SECRET is the only secre
     assert.match(note, /never written: .*PAYMENTS_STRIPE_SECRET_KEY, PAYMENTS_STRIPE_WEBHOOK_SECRET, PAYMENTS_MERCADOPAGO_SECRET_KEY, PAYMENTS_MERCADOPAGO_WEBHOOK_SECRET/);
     if (env === 'staging') assert.match(note, /on the Preview base config only: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, GOOGLE_CLIENT_SECRET, RESEND_API_KEY\)/);
   }
+});
+
+// ── shared backup bucket: one folder per label ──────────────────────────────
+const sharedProfile = () => {
+  const p = structuredClone(planProfile);
+  p.environments.production.backup = { ...p.environments.production.backup, bucket: 'backup-databases', prefix: p.label };
+  return p;
+};
+
+test('backupLifecycleRules scopes ids and prefixes to the label folder in a shared bucket', () => {
+  const p = sharedProfile();
+  const rules = backupLifecycleRules(p, 'production');
+  assert.deepEqual(rules.map((r) => r.id), [`${p.label}-d1-daily`, `${p.label}-d1-monthly`]);
+  assert.deepEqual(rules.map((r) => r.conditions.prefix), [`${p.label}/d1/production/daily/`, `${p.label}/d1/production/monthly/`]);
+  const add = lifecycleAddCommand('backup-databases', rules[0]);
+  assert.deepEqual(add.slice(-10, -1), [
+    'r2', 'bucket', 'lifecycle', 'add', 'backup-databases', `${p.label}-d1-daily`, `${p.label}/d1/production/daily/`,
+    '--expire-days', String(p.environments.production.backup.retention.dailyDays),
+  ].slice(0, 9));
+  assert.equal(add.at(-1), '-y');
+});
+
+test('ensureBackupLifecycle on a shared bucket adds only this label\'s rules and never calls `set`', () => {
+  const p = sharedProfile();
+  const calls = [];
+  const other = 'name:     other-d1-daily\nenabled:  Yes\nprefix:   other/d1/production/daily/\naction:   Expire objects after 35 days\n';
+  const run = (argv) => { calls.push(argv); return { status: 0, output: argv.includes('list') ? other : '', stdout: '' }; };
+  ensureBackupLifecycle(p, 'production', { run });
+  const verbs = calls.map((argv) => argv[argv.indexOf('lifecycle') + 1]);
+  assert.deepEqual(verbs, ['list', 'add', 'add']);
+  assert.ok(!verbs.includes('set') && !verbs.includes('remove'));
+
+  // A second run that finds both rules in place writes nothing.
+  const days = p.environments.production.backup.retention;
+  const inPlace = backupLifecycleRules(p, 'production')
+    .map((r) => `name:     ${r.id}\nenabled:  Yes\nprefix:   ${r.conditions.prefix}\naction:   Expire objects after ${r.deleteObjectsTransition.condition.maxAge / 86400} days\n`)
+    .join('\n');
+  const again = [];
+  ensureBackupLifecycle(p, 'production', { run: (argv) => { again.push(argv); return { status: 0, output: inPlace, stdout: '' }; } });
+  assert.equal(again.length, 1, `only the list ran (${days.dailyDays} d rules already there)`);
+
+  // A list that fails must not be answered by writing blind.
+  assert.throws(() => ensureBackupLifecycle(p, 'production', { run: () => ({ status: 1, output: 'auth', stdout: '' }) }), /not touching a shared bucket blind/);
 });

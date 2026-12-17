@@ -109,7 +109,7 @@ in the account; `ONLY=cors|secrets|worker|domain` runs one group for a targeted
 repair, against a single environment. `make r2-cors-*` now forward to it —
 R2 CORS is derived from the profile's `webOrigin`, not from a committed file.
 `create-db-*` / `create-kv-*` are superseded by `set-new-label`. Every production
-profile declares a `backup` block (`<label>-backups` + retention; RFC 0025) that the
+profile declares a `backup` block (the shared bucket `backup-databases` + the label's folder as `prefix` + retention; RFC 0025) that the
 provisioner creates in production only, with its lifecycle rules, and
 `--check` / `make infra-check-<env> LABEL=x` (`JSON=1`) reports the label's
 resources and secret *names* read-only, each gap with its fix command.
@@ -128,7 +128,10 @@ read-only health check (`scripts/backup/health.mjs`: database and backup bucket 
 answers) and then the D1 export, daily at 07:30 UTC (offset from the 06:00 billing cron),
 and the restore drill on Sunday 09:30 UTC; `workflow_dispatch` runs one label or `all`,
 with `drill: true` for the drill. Its secrets (`CF_API_TOKEN`, `CF_ACCOUNT_ID`) live in the
-GitHub environment `backups`. Every step calls the scripts with their flags —
+GitHub environment `backups`. Every label writes to **one shared bucket, `backup-databases`,
+under its own folder** (`backup.bucket` + `backup.prefix` → `backup-databases/<label>/d1/production/…`;
+keys and the manifest stay relative to that folder, lifecycle rules are per folder and added
+one by one, and two labels resolving to the same folder are refused). Every step calls the scripts with their flags —
 `make backup-d1-prod LABEL=x` (`scripts/backup/export-d1.mjs`: gzipped dump + SHA-256 +
 row counts, verified before `d1/production/manifest.json` is updated) and
 `node scripts/backup/drill.mjs --label x -e production --yes`

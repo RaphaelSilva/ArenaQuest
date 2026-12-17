@@ -190,6 +190,28 @@ export function backupBucketName(profile, env) {
   return profile?.environments?.[env]?.backup?.bucket ?? null;
 }
 
+/**
+ * The folder a label's backups live under inside its backup bucket
+ * (`environments.<env>.backup.prefix`), or '' when the label owns the whole
+ * bucket. A shared bucket (`backup-databases`) holds one folder per label.
+ */
+export function backupPrefix(profile, env) {
+  if (env !== 'production') return '';
+  return profile?.environments?.[env]?.backup?.prefix ?? '';
+}
+
+/**
+ * Where a label's backup objects are addressed for `wrangler r2 object`:
+ * `<bucket>` or `<bucket>/<prefix>`. Every backup key (`d1/production/…`) is
+ * relative to this root, so the scripts and the manifest never carry the folder.
+ */
+export function backupObjectRoot(profile, env) {
+  const bucket = backupBucketName(profile, env);
+  if (!bucket) return null;
+  const prefix = backupPrefix(profile, env);
+  return prefix ? `${bucket}/${prefix}` : bucket;
+}
+
 /** Resolve a dotted path ("retention.dailyDays") inside an object. */
 function valueAtPath(object, path) {
   return path.split('.').reduce((o, key) => (o == null ? undefined : o[key]), object);
@@ -232,6 +254,9 @@ export function validateProfile(profile, schema) {
       }
       if (spec.type === 'string' && (typeof value !== 'string' || value.trim() === '')) {
         throw new Error(`profile ${label}: ${key} must be a non-empty string, got ${JSON.stringify(value)} — ${see}`);
+      }
+      if (spec.type === 'folder' && !(typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value))) {
+        throw new Error(`profile ${label}: ${key} must be a single folder name ([a-z0-9-], no slash), got ${JSON.stringify(value)} — ${see}`);
       }
     }
   }
