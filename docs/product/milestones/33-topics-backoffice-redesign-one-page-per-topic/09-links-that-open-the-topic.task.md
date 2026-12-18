@@ -1,6 +1,6 @@
 # Task 09 — Frontend: Links that open the topic (Phase 5)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -44,14 +44,14 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] In the storage browser, a media object's owner link has the address `/admin/topics/{topicId}/media` and opens that topic's *Mídia* tab.
-- [ ] A media object whose topic no longer exists shows today's text and no topic link.
-- [ ] `review_link` returns the url `{webOrigin}/admin/topics/{topicId}` with the topic's id, title and status, and no hint; a trailing slash on the web origin does not double.
-- [ ] The tool keeps its read-only annotation, and the suite's tool-list and audit assertions are unchanged.
-- [ ] `docs/onboarding.md` describes the new result.
-- [ ] `node --test 'scripts/mcp/**/*.test.mjs'` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] In the storage browser, a media object's owner link has the address `/admin/topics/{topicId}/media` and opens that topic's *Mídia* tab.
+- [x] A media object whose topic no longer exists shows today's text and no topic link.
+- [x] `review_link` returns the url `{webOrigin}/admin/topics/{topicId}` with the topic's id, title and status, and no hint; a trailing slash on the web origin does not double.
+- [x] The tool keeps its read-only annotation, and the suite's tool-list and audit assertions are unchanged.
+- [x] `docs/onboarding.md` describes the new result.
+- [x] `node --test 'scripts/mcp/**/*.test.mjs'` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
