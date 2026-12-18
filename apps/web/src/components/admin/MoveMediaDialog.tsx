@@ -5,43 +5,19 @@ import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import { Button } from '@web/components/design-system';
 import { AdminMediaApiError, type Media } from '@web/lib/admin-media-api';
-import type { TopicNode } from '@web/lib/admin-topics-api';
+import { moveTargets, type TreeTopic } from './topics/topic-tree';
 
 /** One target in the picker, in tree order, with its depth for the indent. */
 export type MediaMoveTarget = { id: string; title: string; depth: number };
 
-type TreeTopic = Pick<TopicNode, 'id' | 'parentId' | 'title' | 'order' | 'archived' | 'status'>;
-
 /**
  * The backoffice topics in tree order (siblings by `order`), each with its
- * depth, minus `currentTopicId` and archived topics. Mirrors `moveTargets` from
- * the submissions `MoveDialog`, typed for the admin `TopicNode`. A topic whose
- * parent is missing (or archived) becomes a root, so nothing is dropped.
+ * depth, minus `currentTopicId` and archived topics. The walk is the shared
+ * `moveTargets` of `topics/topic-tree.ts`: a topic whose parent is missing (or
+ * archived) becomes a root, so nothing is dropped.
  */
 export function mediaMoveTargets(topics: readonly TreeTopic[], currentTopicId: string): MediaMoveTarget[] {
-  const live = topics.filter((topic) => !topic.archived && topic.status !== 'archived');
-  const ids = new Set(live.map((topic) => topic.id));
-  const children = new Map<string | null, TreeTopic[]>();
-  for (const topic of live) {
-    const parent = topic.parentId && ids.has(topic.parentId) ? topic.parentId : null;
-    const list = children.get(parent) ?? [];
-    list.push(topic);
-    children.set(parent, list);
-  }
-  for (const list of children.values()) list.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
-
-  const out: MediaMoveTarget[] = [];
-  const visited = new Set<string>();
-  const walk = (parent: string | null, depth: number) => {
-    for (const topic of children.get(parent) ?? []) {
-      if (visited.has(topic.id)) continue;
-      visited.add(topic.id);
-      if (topic.id !== currentTopicId) out.push({ id: topic.id, title: topic.title, depth });
-      walk(topic.id, depth + 1);
-    }
-  };
-  walk(null, 0);
-  return out;
+  return moveTargets(topics, { exclude: [currentTopicId] });
 }
 
 type MoveMediaDialogProps = {
