@@ -416,8 +416,8 @@ export function buildAuthoringTools({
     name: 'review_link',
     title: 'Backoffice review link',
     description:
-      'Where the operator reviews (and, as an admin, publishes) a topic. The backoffice has no per-topic deep link: ' +
-      'open the page and select the topic by title.',
+      "Where the operator reviews (and, as an admin, publishes) a topic: the topic's own backoffice page, " +
+      'with its id, title and status.',
     inputSchema: {
       topicId: z.string().describe('Topic id'),
     },
@@ -425,11 +425,10 @@ export function buildAuthoringTools({
     async run({ topicId }) {
       const topic = await readTopic(client, topicId);
       return {
-        url: `${config.webOrigin.replace(/\/$/, '')}/admin/topics`,
+        url: `${config.webOrigin.replace(/\/$/, '')}/admin/topics/${encodeURIComponent(topic.id)}`,
         topicId: topic.id,
         title: topic.title,
         status: topic.status,
-        hint: 'open the page and select the topic by title',
       };
     },
   };

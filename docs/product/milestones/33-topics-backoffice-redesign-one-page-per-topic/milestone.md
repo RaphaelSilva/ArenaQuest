@@ -219,7 +219,7 @@ Out of scope (explicit, from RFC 0029 Non-Goals):
 | 06 | [Topic picker: switcher and prerequisites by title](./06-topic-picker-switcher-and-prerequisites.task.md) | 3 | Frontend | ✅ Done |
 | 07 | [Media actions at phone width](./07-media-actions-at-phone-width.task.md) | 3 | Frontend | ✅ Done |
 | 08 | [Start screen; the tree and detail split is removed](./08-start-screen-replaces-the-tree.task.md) | 4 | Frontend | ✅ Done |
-| 09 | [Links that open the topic](./09-links-that-open-the-topic.task.md) | 5 | Frontend | ☐ Open |
+| 09 | [Links that open the topic](./09-links-that-open-the-topic.task.md) | 5 | Frontend | ✅ Done |
 | 10 | [Parity pass](./10-parity-pass.task.md) | 5 | Frontend | ☐ Open |
 
 Dependency graph:
