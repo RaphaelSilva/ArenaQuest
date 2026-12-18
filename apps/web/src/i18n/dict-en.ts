@@ -655,6 +655,18 @@ export const dictEn = {
         save: 'Save',
         leaveConfirm: 'There are unsaved changes. Leave this page and discard them?',
       },
+      settings: {
+        statusLocked: 'An archived topic does not change status.',
+        prereqHelp: 'IDs of the topics a student must complete before this one, separated by commas.',
+        idHeading: 'Topic ID',
+        idHelp: 'The identifier of this topic in links, imports and tools.',
+        copyId: 'Copy ID',
+        idCopied: 'ID copied',
+        idCopyFailed: 'The ID could not be copied.',
+        archiveHeading: 'Archive',
+        archiveHelp: 'Archives this topic and all its descendants. An archived topic cannot be restored.',
+        archivedNotice: 'This topic is archived.',
+      },
       notFound: {
         title: 'Topic not found',
         message: 'No topic matches this address. It may have been removed.',
