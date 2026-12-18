@@ -27,6 +27,7 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogPro
             onClick={onCancel}
             variant="secondary"
             size="md"
+            className="min-h-11"
           >
             {d.cancelButton}
           </Button>
@@ -34,6 +35,7 @@ export function ConfirmDialog({ message, onConfirm, onCancel }: ConfirmDialogPro
             onClick={onConfirm}
             variant="danger"
             size="md"
+            className="min-h-11"
           >
             {d.confirmButton}
           </Button>

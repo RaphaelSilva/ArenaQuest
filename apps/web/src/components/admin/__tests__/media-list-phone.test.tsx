@@ -160,7 +160,7 @@ describe('admin MediaList at phone width', () => {
   });
 
   describe('Renomear', () => {
-    it('edits the title in place and sends one PATCH with the trimmed title', async () => {
+    it('parity #18 (phone sheet) — edits the title in place and sends one PATCH with the trimmed title', async () => {
       renderList();
       choose('a clip', list.rename);
 
@@ -177,7 +177,7 @@ describe('admin MediaList at phone width', () => {
       expect(shownTitles()).toEqual(['Kihon basics', 'b clip', 'p_clip.mp4', 'c clip']);
     });
 
-    it('sends null when saved empty and falls back to the file-name title', async () => {
+    it('parity #18 (phone sheet) — sends null when saved empty and falls back to the file-name title', async () => {
       renderList([media('a', { title: 'Opening' })]);
       choose('Opening', list.rename);
 
@@ -236,7 +236,7 @@ describe('admin MediaList at phone width', () => {
       expect(within(sheet).getByRole('menuitem', { name: list.sheetMoveDown })).toBeDisabled();
     });
 
-    it('each sends one reorder request with every ready id in the new order', async () => {
+    it('parity #19 (phone sheet) — each sends one reorder request with every ready id in the new order', async () => {
       renderList();
 
       choose('a clip', list.sheetMoveDown);
@@ -298,7 +298,7 @@ describe('admin MediaList at phone width', () => {
       expect(actionsButton('b clip')).toBeInTheDocument();
     });
 
-    it('several moves in a row leave the list in the order shown', async () => {
+    it('parity #19 (phone Reordenar mode) — several moves in a row leave the list in the order shown', async () => {
       renderList();
       fireEvent.click(reorderToggle());
 
@@ -336,7 +336,7 @@ describe('admin MediaList at phone width', () => {
     });
   });
 
-  it('Mover para outro tópico… opens the existing move dialog', () => {
+  it('parity #21 (phone sheet) — Mover para outro tópico… opens the existing move dialog', () => {
     renderList();
     choose('b clip', list.moveToTopic);
 
@@ -344,7 +344,7 @@ describe('admin MediaList at phone width', () => {
     expect(screen.getByText(dictPt.admin.topics.media.move.itemLabel('b_clip.mp4'))).toBeInTheDocument();
   });
 
-  it('Abrir arquivo opens the file in a new tab', () => {
+  it('parity #20 (phone sheet) — Abrir arquivo opens the file in a new tab', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     renderList();
     choose('b clip', list.openFile);
@@ -353,7 +353,7 @@ describe('admin MediaList at phone width', () => {
     expect(open).toHaveBeenCalledWith('https://media.test/b', '_blank', 'noopener,noreferrer');
   });
 
-  it('Excluir asks for confirmation before deleting', async () => {
+  it('parity #22 (phone sheet) — Excluir asks for confirmation before deleting', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     mockAdminMedia.delete.mockResolvedValue(undefined);
     const props = renderList();

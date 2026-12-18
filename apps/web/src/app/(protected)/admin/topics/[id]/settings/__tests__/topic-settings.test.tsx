@@ -138,7 +138,7 @@ describe('Ajustes tab — the route and its sections', () => {
 });
 
 describe('Ajustes tab — publish controls follow the role', () => {
-  it('a content creator on a draft is not offered "Publicado" and sees why', async () => {
+  it('parity #12 · parity #24 — a content creator on a draft is not offered "Publicado" and sees why', async () => {
     mocks.session.isAdmin = false;
     const select = await openTab();
 
@@ -147,7 +147,7 @@ describe('Ajustes tab — publish controls follow the role', () => {
     expect(screen.getByText(d.detail.publishAdminOnly)).toBeInTheDocument();
   });
 
-  it('a content creator on a published topic sees its real status and saves another field without `status`', async () => {
+  it('parity #24 — a content creator on a published topic sees its real status and saves another field without `status`', async () => {
     mocks.session.isAdmin = false;
     mocks.client.adminTopics.list.mockResolvedValue(listWith(PUBLISHED));
     const user = userEvent.setup();
@@ -179,7 +179,7 @@ describe('Ajustes tab — publish controls follow the role', () => {
     expect(mocks.client.adminTopics.update.mock.calls[0][1].status).toBe('draft');
   });
 
-  it('an admin is offered "Publicado" and saving it sends that status', async () => {
+  it('parity #12 — an admin is offered "Publicado" and saving it sends that status', async () => {
     const user = userEvent.setup();
     const select = await openTab();
 
@@ -232,7 +232,7 @@ describe('Ajustes tab — publish controls follow the role', () => {
 });
 
 describe('Ajustes tab — what it saves', () => {
-  it('sends one PATCH with exactly visibility, estimatedMinutes and prerequisiteIds when the status is untouched', async () => {
+  it('parity #13 · parity #14 — sends one PATCH with exactly visibility, estimatedMinutes and prerequisiteIds when the status is untouched', async () => {
     const user = userEvent.setup();
     await openTab();
 
@@ -273,7 +273,7 @@ describe('Ajustes tab — what it saves', () => {
 });
 
 describe('Ajustes tab — topic id', () => {
-  it('shows the id and copies it to the clipboard, confirming it', async () => {
+  it('parity #16 — shows the id and copies it to the clipboard, confirming it', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     await openTab();
@@ -301,7 +301,7 @@ describe('Ajustes tab — topic id', () => {
 describe('Ajustes tab — Arquivar', () => {
   const archiveButton = () => screen.getByRole('button', { name: d.archiveButton });
 
-  it('asks with the descendants warning and does nothing when cancelled', async () => {
+  it('parity #9 — asks with the descendants warning and does nothing when cancelled', async () => {
     const user = userEvent.setup();
     await openTab();
 
@@ -315,7 +315,7 @@ describe('Ajustes tab — Arquivar', () => {
     expect(mocks.client.adminTopics.archive).not.toHaveBeenCalled();
   });
 
-  it('archives once on confirm, refreshes and stays on the topic, now shown as archived', async () => {
+  it('parity #9 — archives once on confirm, refreshes and stays on the topic, now shown as archived', async () => {
     const user = userEvent.setup();
     const select = await openTab();
     await user.selectOptions(visibility(), 'public');

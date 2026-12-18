@@ -79,7 +79,7 @@ describe('Subtópicos tab', () => {
     expect(mocks.client.adminMedia.list).not.toHaveBeenCalled();
   });
 
-  it('lists the children in order with position, title, subtopic count and status', async () => {
+  it('parity #1 — lists the children in order with position, title, subtopic count and status', async () => {
     const tab = await openTab();
 
     expect(within(tab).getByRole('heading', { name: d.subtopics.heading(3) })).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe('Subtópicos tab', () => {
     expect(within(second).getByText(d.detail.statusDraft)).toBeInTheDocument();
   });
 
-  it('puts archived children, dimmed and still openable, in a group after the live ones', async () => {
+  it('parity #23 — puts archived children, dimmed and still openable, in a group after the live ones', async () => {
     const tab = await openTab();
 
     expect(rows().map((row) => within(row).getAllByRole('link')[0].getAttribute('href'))).toEqual([
@@ -136,7 +136,7 @@ describe('Subtópicos tab', () => {
     expect(within(tab).getByRole('button', { name: d.actions.newSubtopic })).toBeInTheDocument();
   });
 
-  it('creates a child of this topic with Novo subtópico, which appears last among the live ones', async () => {
+  it('parity #3 — creates a child of this topic with Novo subtópico, which appears last among the live ones', async () => {
     const user = userEvent.setup();
     const tab = await openTab();
 
@@ -156,7 +156,7 @@ describe('Subtópicos tab', () => {
     expect(screen.getByText(d.toast.topicCreated)).toBeInTheDocument();
   });
 
-  it('renames from the row menu with a PATCH whose body has only the title', async () => {
+  it('parity #4 — renames from the row menu with a PATCH whose body has only the title', async () => {
     const user = userEvent.setup();
     await openTab();
 
@@ -215,7 +215,7 @@ describe('Subtópicos tab', () => {
     expect(within(dialog).getByLabelText(d.form.titleLabel)).toHaveValue('8º Kyu B');
   });
 
-  it('asks with the descendants warning before archiving, and calls nothing on cancel', async () => {
+  it('parity #9 — asks with the descendants warning before archiving, and calls nothing on cancel', async () => {
     const user = userEvent.setup();
     await openTab();
 
@@ -229,7 +229,7 @@ describe('Subtópicos tab', () => {
     expect(mocks.client.adminTopics.archive).not.toHaveBeenCalled();
   });
 
-  it('archives once on confirm; the row moves to the archived group', async () => {
+  it('parity #9 — archives once on confirm; the row moves to the archived group', async () => {
     const user = userEvent.setup();
     const tab = await openTab();
 

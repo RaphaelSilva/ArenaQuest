@@ -84,7 +84,7 @@ describe('topic actions menu', () => {
     expect(within(menu).getAllByRole('menuitem')).toHaveLength(3);
   });
 
-  it('renames with a PATCH of the title alone; the shell and an untouched Conteúdo title follow', async () => {
+  it('parity #4 — renames with a PATCH of the title alone; the shell and an untouched Conteúdo title follow', async () => {
     const user = userEvent.setup();
     await renderTopicRoute('kyu8', <AdminTopicContentPage />);
     const titleField = await screen.findByLabelText(d.detail.titleLabel);
@@ -124,7 +124,7 @@ describe('topic actions menu', () => {
     expect(screen.getByRole('button', { name: d.content.save })).toBeEnabled();
   });
 
-  it('creates a subtopic of this topic, which appears last on Subtópicos', async () => {
+  it('parity #3 — creates a subtopic of this topic, which appears last on Subtópicos', async () => {
     const user = userEvent.setup();
     mocks.pathname = '/admin/topics/root/subtopics';
     await renderTopicRoute('root', <AdminTopicSubtopicsPage />);
@@ -142,7 +142,7 @@ describe('topic actions menu', () => {
     expect(within(rows[rows.length - 1]).getByRole('link', { name: /^7º Kyu/ })).toBeInTheDocument();
   });
 
-  it('asks with the descendants warning and calls nothing on cancel', async () => {
+  it('parity #9 — asks with the descendants warning and calls nothing on cancel', async () => {
     const user = userEvent.setup();
     await renderTopicRoute('kyu8', <AdminTopicContentPage />);
 
@@ -154,7 +154,7 @@ describe('topic actions menu', () => {
     expect(mocks.client.adminTopics.archive).not.toHaveBeenCalled();
   });
 
-  it('archives once on confirm and stays on the topic; Ajustes locks its status', async () => {
+  it('parity #9 — archives once on confirm and stays on the topic; Ajustes locks its status', async () => {
     const user = userEvent.setup();
     mocks.pathname = '/admin/topics/kyu8/settings';
     await renderTopicRoute('kyu8', <AdminTopicSettingsPage />);
@@ -174,7 +174,7 @@ describe('topic actions menu', () => {
     expect(screen.getByRole('button', { name: d.content.save })).toBeDisabled();
   });
 
-  it('copies the topic id to the clipboard and says so', async () => {
+  it('parity #16 — copies the topic id to the clipboard and says so', async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });

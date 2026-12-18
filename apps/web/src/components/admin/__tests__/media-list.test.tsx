@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dictPt } from '@web/i18n';
 import { DictProvider } from '@web/context/dict-context';
@@ -90,7 +90,7 @@ describe('admin MediaList', () => {
   });
 
   describe('title', () => {
-    it('sends one PATCH with the trimmed title on blur', async () => {
+    it('parity #18 (desktop row) — sends one PATCH with the trimmed title on blur', async () => {
       renderList();
       fireEvent.change(titleField('a'), { target: { value: '  Kihon basics  ' } });
       fireEvent.blur(titleField('a'));
@@ -124,7 +124,7 @@ describe('admin MediaList', () => {
       expect(screen.queryByRole('button', { name: list.titleClear('a_clip.mp4') })).toBeNull();
     });
 
-    it('clears a stored title with the clear button', async () => {
+    it('parity #18 (desktop row) — clears a stored title with the clear button', async () => {
       renderList([media('a', { title: 'Opening' })]);
       fireEvent.click(screen.getByRole('button', { name: list.titleClear('a_clip.mp4') }));
 
@@ -173,7 +173,7 @@ describe('admin MediaList', () => {
       expect((downButton('c') as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it('move down sends one request with every ready id in the new order', async () => {
+    it('parity #19 (desktop row) — move down sends one request with every ready id in the new order', async () => {
       renderList();
       fireEvent.click(downButton('a'));
 
@@ -200,7 +200,7 @@ describe('admin MediaList', () => {
       await waitFor(() => expect(document.activeElement).toBe(downButton('c')));
     });
 
-    it('drag and drop sends the whole ready order once', async () => {
+    it('parity #19 (desktop row) — drag and drop sends the whole ready order once', async () => {
       renderList();
       const handles = screen.getAllByTitle(list.dragToReorder);
       expect(handles).toHaveLength(3);
@@ -235,6 +235,38 @@ describe('admin MediaList', () => {
       await waitFor(() => expect(screen.getByRole('alert').textContent).toBe(list.reorderFailed));
       expect(mockAdminMedia.list).not.toHaveBeenCalled();
       expect(readyOrder()).toEqual(['a', 'b', 'c']);
+    });
+  });
+
+  describe('open and delete', () => {
+    it('parity #20 (desktop row) — Baixar / Visualizar opens the file in a new tab', () => {
+      renderList([media('a', { url: 'https://media.test/a' }), media('b')]);
+
+      const link = screen.getByTitle(list.downloadView) as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('https://media.test/a');
+      expect(link.target).toBe('_blank');
+      expect(link.rel).toBe('noopener noreferrer');
+      // A row with no address offers no link.
+      expect(screen.getAllByTitle(list.downloadView)).toHaveLength(1);
+    });
+
+    it('parity #22 (desktop row) — Excluir asks for confirmation before deleting', async () => {
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+      mockAdminMedia.delete.mockResolvedValue(undefined);
+      const props = renderList();
+      const row = titleField('b').closest('li') as HTMLLIElement;
+      const deleteButton = within(row).getByTitle(list.delete);
+
+      fireEvent.click(deleteButton);
+      expect(confirm).toHaveBeenCalledWith(list.deleteConfirm);
+      expect(mockAdminMedia.delete).not.toHaveBeenCalled();
+
+      confirm.mockReturnValue(true);
+      fireEvent.click(deleteButton);
+      await waitFor(() => expect(props.onMediaDeleted).toHaveBeenCalledTimes(1));
+      expect(mockAdminMedia.delete).toHaveBeenCalledTimes(1);
+      expect(mockAdminMedia.delete).toHaveBeenCalledWith('t1', 'b');
+      confirm.mockRestore();
     });
   });
 });

@@ -15,7 +15,7 @@ import { TopicArchiveSection } from './TopicArchiveSection';
 import { TopicIdSection } from './TopicIdSection';
 import { TopicPrerequisitesField } from './TopicPrerequisitesField';
 
-const FIELD_CLASS = 'rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50';
+const FIELD_CLASS = 'min-h-11 rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50';
 const HELP_CLASS = 'mt-1 text-xs text-zinc-500 dark:text-zinc-400';
 const FORM_ID = 'topic-settings-form';
 
@@ -217,7 +217,7 @@ function SettingsFields({ topic }: { topic: TopicNode }) {
         >
           {dirty ? d.content.unsaved : ''}
         </span>
-        <Button type="submit" form={FORM_ID} variant="primary" size="md" disabled={saving || !dirty} isLoading={saving}>
+        <Button type="submit" form={FORM_ID} variant="primary" size="md" className="min-h-11" disabled={saving || !dirty} isLoading={saving}>
           {d.content.save}
         </Button>
       </div>

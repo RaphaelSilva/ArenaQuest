@@ -1,6 +1,6 @@
 # Milestone 33 — Topics backoffice redesign: one page per topic
 
-**Status:** 📝 Draft
+**Status:** ✅ Done
 **Scope:** `apps/web` (the admin topics screen becomes a start screen plus one tabbed page per topic; the admin media list gains phone-width actions; the storage browser links to a topic) and one tool of `scripts/mcp` (`review_link` returns the topic's address). No API, schema or permission change. Derived from [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md).
 
 > **Hard scope guardrail — read before opening any task.** This milestone may touch
@@ -145,47 +145,47 @@ Out of scope (explicit, from RFC 0029 Non-Goals):
 
 ## 3. Acceptance Criteria
 
-- [ ] Each of the 24 rows of RFC 0029 *Capability parity* is covered by at least one web test
+- [x] Each of the 24 rows of RFC 0029 *Capability parity* is covered by at least one web test
       whose name carries the row number, and all of them pass.
-- [ ] `/admin/topics/{id}`, `/admin/topics/{id}/media`, `/admin/topics/{id}/subtopics` and
+- [x] `/admin/topics/{id}`, `/admin/topics/{id}/media`, `/admin/topics/{id}/subtopics` and
       `/admin/topics/{id}/settings` each open on the right topic and tab after a reload;
       `/admin/topics/{id}` shows *Conteúdo* for a topic with children and no content.
-- [ ] Opening a topic issues one `GET /admin/topics`; switching between the four tabs issues no
+- [x] Opening a topic issues one `GET /admin/topics`; switching between the four tabs issues no
       further topic request.
-- [ ] Saving *Conteúdo* sends a `PATCH` whose body has only `title`, `content` and `tags`; saving
+- [x] Saving *Conteúdo* sends a `PATCH` whose body has only `title`, `content` and `tags`; saving
       *Ajustes* sends only `visibility`, `estimatedMinutes`, `prerequisiteIds`, and `status` only
       when it changed.
-- [ ] As a `content_creator`: *Published* is absent on a draft, present on a published topic, and
+- [x] As a `content_creator`: *Published* is absent on a draft, present on a published topic, and
       renaming a published topic succeeds. As an `admin`: publishing from *Ajustes* sends
       `status: 'published'`.
-- [ ] Moving the second of four siblings to *Depois de* the third sends `newSortOrder: 2`; *No
+- [x] Moving the second of four siblings to *Depois de* the third sends `newSortOrder: 2`; *No
       início* sends `0`; *No fim* sends no `newSortOrder`; moving to the root sends
       `newParentId: null`.
-- [ ] In the move dialog the topic and each of its descendants cannot be chosen, and a `409`
+- [x] In the move dialog the topic and each of its descendants cannot be chosen, and a `409`
       shows the cycle message with the dialog still open.
-- [ ] A prerequisite id that matches no loaded topic is shown as a chip and is still in the
+- [x] A prerequisite id that matches no loaded topic is shown as a chip and is still in the
       `PATCH` body after a save that did not remove it.
-- [ ] With unsaved edits in *Conteúdo*, following the *Ajustes* tab link asks before leaving, and
+- [x] With unsaved edits in *Conteúdo*, following the *Ajustes* tab link asks before leaving, and
       declining keeps the typed text.
-- [ ] At 390 px wide: creating a subtopic, moving a topic to another parent, renaming a media
+- [x] At 390 px wide: creating a subtopic, moving a topic to another parent, renaming a media
       item, reordering it and moving it to another topic are each completed with no horizontal
       page scroll and with every control used at least 44 px in both dimensions.
-- [ ] At 1280 px wide the media row still shows every control it shows today, and no screen
+- [x] At 1280 px wide the media row still shows every control it shows today, and no screen
       scrolls sideways.
-- [ ] An archived root is listed after the live roots, dimmed; the toggle hides it and the choice
+- [x] An archived root is listed after the live roots, dimmed; the toggle hides it and the choice
       survives a reload.
-- [ ] A media object's owner link in the storage browser leads to `/admin/topics/{id}/media`.
-- [ ] `review_link` returns `{webOrigin}/admin/topics/{id}`, and
+- [x] A media object's owner link in the storage browser leads to `/admin/topics/{id}/media`.
+- [x] `review_link` returns `{webOrigin}/admin/topics/{id}`, and
       `node --test 'scripts/mcp/**/*.test.mjs'` passes.
-- [ ] The tree + detail split, its drag-and-drop code and the *⇅* mode no longer exist in the
+- [x] The tree + detail split, its drag-and-drop code and the *⇅* mode no longer exist in the
       code base.
-- [ ] No file under `apps/web/src/app/(protected)/admin/topics/` or
+- [x] No file under `apps/web/src/app/(protected)/admin/topics/` or
       `apps/web/src/components/admin/topics/` exceeds about 300 lines, tests excluded.
-- [ ] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
-- [ ] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and
+- [x] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
+- [x] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and
       `apps/web/src/lib/api-types.gen.ts` are unchanged.
-- [ ] `make lint`, `make test-api` and `make test-web` pass.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] `make lint`, `make test-api` and `make test-web` pass.
+- [x] No diff outside the scope declared in the guardrail.
 
 ---
 
@@ -220,7 +220,7 @@ Out of scope (explicit, from RFC 0029 Non-Goals):
 | 07 | [Media actions at phone width](./07-media-actions-at-phone-width.task.md) | 3 | Frontend | ✅ Done |
 | 08 | [Start screen; the tree and detail split is removed](./08-start-screen-replaces-the-tree.task.md) | 4 | Frontend | ✅ Done |
 | 09 | [Links that open the topic](./09-links-that-open-the-topic.task.md) | 5 | Frontend | ✅ Done |
-| 10 | [Parity pass](./10-parity-pass.task.md) | 5 | Frontend | ☐ Open |
+| 10 | [Parity pass](./10-parity-pass.task.md) | 5 | Frontend | ✅ Done |
 
 Dependency graph:
 
@@ -271,10 +271,10 @@ and `make test-web` passing.
 
 ## 7. Definition of Done (milestone level)
 
-- [ ] All tasks marked Done with every acceptance box checked.
-- [ ] All milestone-level acceptance criteria in §3 pass.
-- [ ] `make lint`, `make test-api`, and `make test-web` pass green.
-- [ ] Closeout note written at `./closeout-analysis.md`.
-- [ ] RFC 0029 status set to `Implemented` in its header and
+- [x] All tasks marked Done with every acceptance box checked.
+- [x] All milestone-level acceptance criteria in §3 pass.
+- [x] `make lint`, `make test-api`, and `make test-web` pass green.
+- [x] Closeout note written at `./closeout-analysis.md`.
+- [x] RFC 0029 status set to `Implemented` in its header and
       `docs/product/RFCs/README.md`; deferred items remain backlog.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] No diff outside the scope declared in the guardrail.

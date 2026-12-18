@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 
 describe('Mídia tab', () => {
-  it('opens on its tab, with the uploader and the list for this topic', async () => {
+  it('parity #17 — opens on its tab, with the uploader and the list for this topic', async () => {
     await renderTopicRoute('kyu9', <AdminTopicMediaPage />);
 
     const list = await screen.findByTestId('media-list');
@@ -111,7 +111,7 @@ describe('Mídia tab', () => {
     expect(mocks.client.adminMedia.list).not.toHaveBeenCalled();
   });
 
-  it('reloads the list after an upload and after a delete', async () => {
+  it('parity #17 · parity #22 — reloads the list after an upload and after a delete', async () => {
     const user = userEvent.setup();
     await renderTopicRoute('kyu9', <AdminTopicMediaPage />);
     await screen.findByTestId('media-list');
@@ -124,7 +124,7 @@ describe('Mídia tab', () => {
     expect(mocks.client.adminMedia.list).toHaveBeenLastCalledWith('kyu9');
   });
 
-  it('confirms a move to another topic and reloads', async () => {
+  it('parity #21 — confirms a move to another topic and reloads', async () => {
     const user = userEvent.setup();
     await renderTopicRoute('kyu9', <AdminTopicMediaPage />);
     await screen.findByTestId('media-list');

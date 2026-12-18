@@ -83,7 +83,7 @@ export function RenameTopicDialog({ topic, onClose, showToast }: RenameTopicDial
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onFocus={(e) => e.target.select()}
-              className="w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
+              className="min-h-11 w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
               autoFocus
             />
           </div>
@@ -91,10 +91,10 @@ export function RenameTopicDialog({ topic, onClose, showToast }: RenameTopicDial
           {error && <p role="alert" className="text-sm" style={{ color: 'var(--aq-error)' }}>{error}</p>}
 
           <div className="flex justify-end gap-3 pt-2">
-            <Button type="button" onClick={onClose} variant="secondary" size="md" disabled={saving}>
+            <Button type="button" onClick={onClose} variant="secondary" size="md" className="min-h-11" disabled={saving}>
               {d.form.cancelButton}
             </Button>
-            <Button type="submit" variant="primary" size="md" disabled={saving} isLoading={saving}>
+            <Button type="submit" variant="primary" size="md" className="min-h-11" disabled={saving} isLoading={saving}>
               {d.actions.renameSave}
             </Button>
           </div>
