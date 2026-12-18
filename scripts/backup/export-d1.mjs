@@ -164,10 +164,11 @@ export function buildCountSql(tables) {
 }
 
 /**
- * D1 refuses a compound SELECT with too many terms ("too many terms in compound
- * SELECT", seen at 59 tables), so the count runs in batches of this many tables.
+ * D1 refuses a compound SELECT of more than 5 terms ("too many terms in compound
+ * SELECT" — measured on production: 5 pass, 6 fail), so the count runs in
+ * batches of this many tables.
  */
-export const COUNT_BATCH = 25;
+export const COUNT_BATCH = 5;
 
 /**
  * Row counts of every table: `query(sql)` runs one batch's statement and returns
@@ -231,7 +232,7 @@ export function buildExportPlan(target, now, { tmpDir = '<tmp>' } = {}) {
       id: 'count',
       title: 'count rows per table',
       argv: listTablesCommand(target),
-      note: "then SELECT '<t>' AS t, COUNT(*) AS n FROM \"<t>\" UNION ALL …, 25 tables per statement (read-only)",
+      note: "then SELECT '<t>' AS t, COUNT(*) AS n FROM \"<t>\" UNION ALL …, 5 tables per statement — D1's compound-SELECT limit (read-only)",
     },
     { id: 'gzip', title: 'gzip the dump', note: `zlib level 9 → ${gzPath}` },
     { id: 'hash', title: 'hash the gzipped dump', note: 'SHA-256 + bytes' },

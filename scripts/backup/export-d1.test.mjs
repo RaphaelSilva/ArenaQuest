@@ -316,8 +316,8 @@ test('countAllRows batches the count so a large schema never hits the compound-S
     statements.push(sql);
     return [...sql.matchAll(/SELECT '(t\d+)' AS t/g)].map((m) => ({ t: m[1], n: 1 }));
   });
-  assert.equal(statements.length, 3);
-  assert.ok(statements.every((sql) => sql.split(' UNION ALL ').length <= 25));
+  assert.equal(statements.length, 12);
+  assert.ok(statements.every((sql) => sql.split(' UNION ALL ').length <= 5), 'never more than D1 accepts');
   assert.equal(Object.keys(counts).length, 59);
   assert.deepEqual(countAllRows([], () => { throw new Error('no query for no tables'); }), {});
 });
