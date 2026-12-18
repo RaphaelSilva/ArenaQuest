@@ -84,7 +84,7 @@ describe('Conteúdo tab', () => {
     expect(saveButton()).toBeDisabled();
   });
 
-  it('saves with one PATCH whose body has exactly title, content and tags', async () => {
+  it('parity #5 · #10 · #11 — saves with one PATCH whose body has exactly title, content and tags', async () => {
     const user = userEvent.setup();
     const { title, content } = await openTab();
 

@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 describe('Mover para… — destinations', () => {
-  it('lists the root and the live topics, labels the current parent and disables the topic and its descendants', async () => {
+  it('parity #8 — lists the root and the live topics, labels the current parent and disables the topic and its descendants', async () => {
     const user = userEvent.setup();
     await openTab('p', <AdminTopicSubtopicsPage />);
     const dialog = await openMoveDialog(user, 'B');
@@ -143,7 +143,7 @@ describe('Mover para… — the request', () => {
     expect(mocks.client.adminTopics.move.mock.calls[1]).toStrictEqual(['a', { newParentId: 'p' }]);
   });
 
-  it('moves under another parent — last by default, or after a sibling there — and the row leaves this list', async () => {
+  it('parity #7 — moves under another parent — last by default, or after a sibling there — and the row leaves this list', async () => {
     const user = userEvent.setup();
     await openTab('p', <AdminTopicSubtopicsPage />);
     const dialog = await openMoveDialog(user, 'B');
@@ -172,7 +172,7 @@ describe('Mover para… — the request', () => {
     expect(liveTitles()).toEqual(['Livros', 'B']);
   });
 
-  it('sends a null parent for Raiz, from the shell\'s menu of the topic itself', async () => {
+  it('parity #7 — sends a null parent for Raiz, from the shell\'s menu of the topic itself', async () => {
     const user = userEvent.setup();
     await openTab('b', <AdminTopicSubtopicsPage />);
 
@@ -186,7 +186,7 @@ describe('Mover para… — the request', () => {
     expect(mocks.client.adminTopics.move.mock.calls[0]).toStrictEqual(['b', { newParentId: null }]);
   });
 
-  it('shows the cycle message on a 409 and keeps the dialog open with the choices', async () => {
+  it('parity #8 — shows the cycle message on a 409 and keeps the dialog open with the choices', async () => {
     const user = userEvent.setup();
     mocks.client.adminTopics.move.mockRejectedValue(new Error('WOULD_CYCLE'));
     await openTab('p', <AdminTopicSubtopicsPage />);

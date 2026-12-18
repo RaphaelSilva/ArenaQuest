@@ -53,7 +53,7 @@ beforeEach(() => {
 });
 
 describe('admin topic shell', () => {
-  it('shows the path with a link per segment, the title and the status', async () => {
+  it('parity #1 — shows the path with a link per segment, the title and the status', async () => {
     await renderTopicRoute('kyu9', <AdminTopicContentPage />);
 
     const path = await screen.findByRole('navigation', { name: d.shell.pathLabel });
@@ -96,7 +96,7 @@ describe('admin topic shell', () => {
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it('lists the siblings in order, marks the current one and links up to the parent', async () => {
+  it('parity #1 — lists the siblings in order, marks the current one and links up to the parent', async () => {
     await renderTopicRoute('kyu9', <AdminTopicContentPage />);
 
     const list = await screen.findByRole('navigation', { name: d.shell.siblingsIn('Programa') });

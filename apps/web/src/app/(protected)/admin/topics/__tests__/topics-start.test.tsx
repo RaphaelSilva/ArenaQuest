@@ -64,7 +64,7 @@ afterEach(() => {
 });
 
 describe('Start screen — layout', () => {
-  it('shows search, the root topics and Novo tópico raiz, and no tree or editor pane', async () => {
+  it('parity #1 — shows search, the root topics and Novo tópico raiz, and no tree or editor pane', async () => {
     await openStart();
 
     expect(screen.getByRole('heading', { level: 1, name: d.title })).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('Start screen — search', () => {
     expect(screen.queryByTestId('topic-picker-empty')).not.toBeInTheDocument();
   });
 
-  it('finds a topic by a partial title, shows its path and links to it', async () => {
+  it('parity #1 — finds a topic by a partial title, shows its path and links to it', async () => {
     const user = userEvent.setup();
     await openStart();
 
@@ -210,7 +210,7 @@ describe('Start screen — Continuar editando', () => {
 });
 
 describe('Start screen — Novo tópico raiz', () => {
-  it('creates a root and opens it at its own address', async () => {
+  it('parity #2 — creates a root and opens it at its own address', async () => {
     const user = userEvent.setup();
     mocks.client.adminTopics.create.mockResolvedValue(topic('new-id', null, 'Seminários'));
     await openStart();

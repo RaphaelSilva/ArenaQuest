@@ -110,7 +110,7 @@ describe('Tópicos raiz — rows', () => {
     ]);
   });
 
-  it('opens Renomear and Mover para… from a root row', async () => {
+  it('parity #4 — opens Renomear and Mover para… from a root row', async () => {
     const user = userEvent.setup();
     const first = await openStart();
 
@@ -123,7 +123,7 @@ describe('Tópicos raiz — rows', () => {
     expect(screen.getByRole('dialog', { name: d.move.heading })).toBeInTheDocument();
   });
 
-  it('archives a root after the confirmation', async () => {
+  it('parity #9 — archives a root after the confirmation', async () => {
     const user = userEvent.setup();
     mocks.client.adminTopics.archive.mockResolvedValue(undefined);
     await openStart();
@@ -138,7 +138,7 @@ describe('Tópicos raiz — rows', () => {
 });
 
 describe('Tópicos raiz — reorder', () => {
-  it('moves a root down from the menu with one request to the root level', async () => {
+  it('parity #6 — moves a root down from the menu with one request to the root level', async () => {
     const user = userEvent.setup();
     await openStart();
 
@@ -172,7 +172,7 @@ describe('Tópicos raiz — reorder', () => {
     expect(within(menu).getByRole('menuitem', { name: d.actions.moveDown })).toBeDisabled();
   });
 
-  it('reorders by drag with one request to the root level', async () => {
+  it('parity #6 — reorders by drag with one request to the root level', async () => {
     await openStart();
 
     const target = rootRowOf('Programa');
@@ -190,7 +190,7 @@ describe('Tópicos raiz — reorder', () => {
 });
 
 describe('Tópicos raiz — archived', () => {
-  it('shows an archived root by default, dimmed, in a group after the live ones', async () => {
+  it('parity #23 — shows an archived root by default, dimmed, in a group after the live ones', async () => {
     await openStart();
 
     expect(toggle()).toBeChecked();
@@ -203,7 +203,7 @@ describe('Tópicos raiz — archived', () => {
     expect(within(row).queryByTestId('subtopic-drag-handle')).not.toBeInTheDocument();
   });
 
-  it('hides the archived group with the toggle, and the choice survives a reload', async () => {
+  it('parity #23 — hides the archived group with the toggle, and the choice survives a reload', async () => {
     const user = userEvent.setup();
     const first = await openStart();
 
@@ -236,7 +236,7 @@ describe('Tópicos raiz — archived', () => {
     expect(screen.getByText('Acervo antigo')).toBeInTheDocument();
   });
 
-  it('applies the same stored choice on Subtópicos', async () => {
+  it('parity #23 — applies the same stored choice on Subtópicos', async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(SHOW_ARCHIVED_KEY, 'false');
 

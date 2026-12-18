@@ -45,7 +45,7 @@ function chipNames(): string[] {
 }
 
 describe('TagCombobox', () => {
-  it('typing "chu" shows Chūdan from the lookup, and selecting it adds a chip', async () => {
+  it('parity #11 — typing "chu" shows Chūdan from the lookup, and selecting it adds a chip', async () => {
     const user = userEvent.setup();
     const searchTags = vi.fn().mockResolvedValue([CHUDAN]);
     render(<Harness searchTags={searchTags} />);
@@ -84,7 +84,7 @@ describe('TagCombobox', () => {
     expect(chipNames()).toEqual(['Chūdan']);
   });
 
-  it('Enter on "Kihon novo" with no suggestion adds a chip marked as new', async () => {
+  it('parity #11 — Enter on "Kihon novo" with no suggestion adds a chip marked as new', async () => {
     const user = userEvent.setup();
     const searchTags = vi.fn().mockResolvedValue([]);
     render(<Harness searchTags={searchTags} />);

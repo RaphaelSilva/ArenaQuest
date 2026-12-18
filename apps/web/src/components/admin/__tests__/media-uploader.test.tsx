@@ -12,7 +12,7 @@
  * ceiling, or bytes from a transformed blob all fail the signature.
  */
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { dictPt } from '@web/i18n';
@@ -173,6 +173,90 @@ describe('MediaUploader', () => {
 // Video duration — a best-effort hint that never gates the upload
 // ---------------------------------------------------------------------------
 
+describe('MediaUploader — several files at once', () => {
+  it('parity #17 — uploads every picked file, shows each one\'s progress and cancels one without touching the other', async () => {
+    const user = userEvent.setup();
+    const requests: ManualXhr[] = [];
+    /** An upload that stays in flight until the test completes or aborts it. */
+    class ManualXhr extends FakeXhr {
+      body: File | null = null;
+      aborted = false;
+      constructor() {
+        super();
+        requests.push(this);
+      }
+      abort() {
+        this.aborted = true;
+        super.abort();
+      }
+      send(body: unknown) {
+        this.body = body as File;
+      }
+    }
+    globalThis.XMLHttpRequest = ManualXhr as unknown as typeof XMLHttpRequest;
+
+    const presign = vi.fn(async ({ fileName }: { fileName: string }) => ({
+      uploadUrl: `https://r2.example/${fileName}`,
+      handle: fileName,
+    }));
+    const finalize = vi.fn().mockResolvedValue(undefined);
+    const onUploadComplete = vi.fn();
+    const target: MediaUploadTarget = {
+      presign,
+      finalize,
+      maxBytes: 100 * 1024 * 1024,
+      multiple: true,
+      labels: { dropzoneTitle: 'Enviar', dropzoneHint: 'dica', fileTooBig: 'grande demais' },
+    };
+    render(
+      <DictProvider value={dictPt}>
+        <MediaUploader target={target} onUploadComplete={onUploadComplete} />
+      </DictProvider>,
+    );
+
+    const input = screen.getByLabelText('Enviar') as HTMLInputElement;
+    expect(input.multiple).toBe(true);
+    await user.upload(input, [
+      makeFile(2048, 'kata.mp4', 'video/mp4'),
+      makeFile(1024, 'apostila.pdf', 'application/pdf'),
+    ]);
+
+    // Both files are in flight at once, each on its own row.
+    await waitFor(() => expect(requests.filter((r) => r.body).length).toBe(2));
+    expect(presign).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('kata.mp4')).toBeInTheDocument();
+    expect(screen.getByText('apostila.pdf')).toBeInTheDocument();
+    const cancelLabel = dictPt.admin.uploader.cancelLabel;
+    expect(screen.getAllByRole('button', { name: cancelLabel })).toHaveLength(2);
+
+    const video = requests.find((r) => r.body?.name === 'kata.mp4') as ManualXhr;
+    const pdf = requests.find((r) => r.body?.name === 'apostila.pdf') as ManualXhr;
+
+    // Progress is reported per file.
+    act(() => {
+      video.upload.onprogress?.({ lengthComputable: true, loaded: 40, total: 100 } as ProgressEvent);
+    });
+    expect(await screen.findByText('40%')).toBeInTheDocument();
+    expect(screen.getByText('0%')).toBeInTheDocument();
+
+    // Cancelling the PDF aborts its request and removes its row only.
+    const pdfRow = screen.getByText('apostila.pdf').closest('div.relative') as HTMLElement;
+    await user.click(within(pdfRow).getByRole('button', { name: cancelLabel }));
+    await waitFor(() => expect(screen.queryByText('apostila.pdf')).not.toBeInTheDocument());
+    expect(pdf.aborted).toBe(true);
+    expect(video.aborted).toBe(false);
+    expect(screen.getByText('kata.mp4')).toBeInTheDocument();
+
+    // The other upload still completes.
+    act(() => {
+      video.onload?.();
+    });
+    await waitFor(() => expect(finalize).toHaveBeenCalledTimes(1));
+    expect(finalize).toHaveBeenCalledWith('kata.mp4');
+    await waitFor(() => expect(onUploadComplete).toHaveBeenCalledTimes(1));
+  });
+});
+
 describe('MediaUploader — video duration', () => {
   function renderUploader() {
     const presign = vi.fn().mockResolvedValue({ uploadUrl: 'https://r2.example/put', handle: 'h1' });
@@ -273,7 +357,7 @@ function renderTarget(use: () => MediaUploadTarget): MediaUploadTarget {
 }
 
 describe('useTopicMediaTarget — the topics lifecycle, unchanged', () => {
-  it('still presigns and finalizes against the topic endpoints with the declared size', async () => {
+  it('parity #17 — still presigns and finalizes against the topic endpoints with the declared size', async () => {
     mockAdminMedia.getPresignedUrl.mockResolvedValue({
       uploadUrl: 'https://r2.example/topic',
       media: { id: 'media-7' },

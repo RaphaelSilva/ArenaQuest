@@ -97,7 +97,7 @@ describe('MoveMediaDialog', () => {
     expect(screen.queryByRole('radio', { name: 'Old' })).toBeNull();
   });
 
-  it('keeps confirm disabled until a target is chosen, then sends the chosen target', async () => {
+  it('parity #21 — keeps confirm disabled until a target is chosen, then sends the chosen target', async () => {
     mockAdminMedia.move.mockResolvedValue(media('m1', 'ready'));
     const props = renderDialog();
     const confirm = screen.getByRole('button', { name: t.confirm });
@@ -200,7 +200,7 @@ describe('MediaList move action', () => {
     expect(within(pending).queryByRole('button', { name: list.moveTo })).toBeNull();
   });
 
-  it('opens the dialog for the item and reports the destination after a move', async () => {
+  it('parity #21 — opens the dialog for the item and reports the destination after a move', async () => {
     mockAdminMedia.move.mockResolvedValue(media('ready1', 'ready'));
     const onMediaMoved = renderList();
     fireEvent.click(screen.getByRole('button', { name: list.moveTo }));

@@ -92,7 +92,7 @@ describe('Subtópicos — Mover para cima / Mover para baixo', () => {
     expect(within(menu).getByRole('menuitem', { name: d.actions.moveDown })).toBeEnabled();
   });
 
-  it('moves down past the next sibling with one request and refreshes the list', async () => {
+  it('parity #6 — moves down past the next sibling with one request and refreshes the list', async () => {
     const user = userEvent.setup();
     await openTab('p', <AdminTopicSubtopicsPage />);
 
@@ -106,7 +106,7 @@ describe('Subtópicos — Mover para cima / Mover para baixo', () => {
     expect(screen.getByText(d.toast.orderSaved)).toBeInTheDocument();
   });
 
-  it('moves up before the previous sibling', async () => {
+  it('parity #6 — moves up before the previous sibling', async () => {
     const user = userEvent.setup();
     await openTab('p', <AdminTopicSubtopicsPage />);
 
@@ -169,7 +169,7 @@ describe('Subtópicos — drag', () => {
     expect(within(rowOf('Antigo')).queryByTestId('subtopic-drag-handle')).toBeNull();
   });
 
-  it('sends one move with the helper\'s position when a row is dropped below another', async () => {
+  it('parity #6 — sends one move with the helper\'s position when a row is dropped below another', async () => {
     await openTab('p', <AdminTopicSubtopicsPage />);
 
     mocks.client.adminTopics.list.mockResolvedValue(withOrder(['b', 'c', 'd', 'a']));

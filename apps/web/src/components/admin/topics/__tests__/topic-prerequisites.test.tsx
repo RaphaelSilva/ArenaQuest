@@ -98,7 +98,7 @@ describe('Ajustes tab — prerequisites by title', () => {
     expect(chips()).toEqual([]);
   });
 
-  it('adds a prerequisite found by an unaccented title and saves its id', async () => {
+  it('parity #15 — adds a prerequisite found by an unaccented title and saves its id', async () => {
     const user = userEvent.setup();
     await openTab(['kyu9']);
 
@@ -131,7 +131,7 @@ describe('Ajustes tab — prerequisites by title', () => {
     expect(mocks.client.adminTopics.update).not.toHaveBeenCalled();
   });
 
-  it('removes a chip and saves the list without it', async () => {
+  it('parity #15 — removes a chip and saves the list without it', async () => {
     const user = userEvent.setup();
     await openTab(['kyu9', 'kata']);
 
