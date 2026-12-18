@@ -1,8 +1,10 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { Badge } from '@web/components/design-system';
 import { useDict } from '@web/context/dict-context';
+import { adminTopicHref } from './AdminTopicTabs';
 import { STATUS_BADGE_MAP } from './topic-status-badge';
 import type { TreeNode } from './topic-tree';
 import type { TopicMove } from './use-topic-move';
@@ -130,6 +132,18 @@ export function TopicTreeRow({
       <Badge status={STATUS_BADGE_MAP[node.status] || 'draft'} size="sm">
         {node.status}
       </Badge>
+
+      {/* The topic's own page (RFC 0029): lives beside the tree until the tree is removed */}
+      <Link
+        href={adminTopicHref(node.id)}
+        aria-label={d.openTopicPageLabel(node.title)}
+        onClick={(e) => e.stopPropagation()}
+        draggable={false}
+        className="flex-shrink-0 text-xs text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+        data-testid={`open-topic-${node.id}`}
+      >
+        {d.openTopicPage}
+      </Link>
 
       {/* Add child */}
       <button
