@@ -431,7 +431,7 @@
 				{
 					"binding": "DB",
 					"database_name": "arenaquest-db-staging",
-					"database_id": "6a2f5784-c57e-46ae-a858-27ca876f1dfe",
+					"database_id": "5b345f3d-ffe0-4a98-aee5-11a01535710c",
 					"migrations_dir": "migrations"
 				}
 			],
@@ -484,7 +484,7 @@
 					{
 						"binding": "DB",
 						"database_name": "arenaquest-db-staging",
-						"database_id": "6a2f5784-c57e-46ae-a858-27ca876f1dfe"
+						"database_id": "5b345f3d-ffe0-4a98-aee5-11a01535710c"
 					}
 				],
 				"kv_namespaces": [
@@ -581,7 +581,7 @@
 				{
 					"binding": "DB",
 					"database_name": "arenaquest-db-staging",
-					"database_id": "6a2f5784-c57e-46ae-a858-27ca876f1dfe",
+					"database_id": "5b345f3d-ffe0-4a98-aee5-11a01535710c",
 					"migrations_dir": "migrations"
 				}
 			],
