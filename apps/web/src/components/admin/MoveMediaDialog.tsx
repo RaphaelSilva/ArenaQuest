@@ -144,7 +144,7 @@ export function MoveMediaDialog({ topicId, media, topics, onMoved, onClose }: Mo
               {targets.map((target) => (
                 <li key={target.id} className="border-b border-zinc-100 last:border-b-0 dark:border-zinc-800">
                   <label
-                    className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/50"
+                    className="flex min-h-11 cursor-pointer items-center gap-2 px-3 py-2 text-sm text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/50"
                     style={{ paddingLeft: `calc(0.75rem + ${target.depth} * 1rem)` }}
                   >
                     <input
@@ -181,10 +181,10 @@ export function MoveMediaDialog({ topicId, media, topics, onMoved, onClose }: Mo
         </div>
 
         <div className="mt-4 flex justify-end gap-3">
-          <Button ref={cancelRef} type="button" variant="secondary" size="md" onClick={onClose} disabled={moving}>
+          <Button ref={cancelRef} type="button" variant="secondary" size="md" className="min-h-11" onClick={onClose} disabled={moving}>
             {t.cancel}
           </Button>
-          <Button type="button" variant="primary" size="md" onClick={submit} disabled={!selected || moving} isLoading={moving}>
+          <Button type="button" variant="primary" size="md" className="min-h-11" onClick={submit} disabled={!selected || moving} isLoading={moving}>
             {moving ? t.moving : t.confirm}
           </Button>
         </div>

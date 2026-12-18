@@ -107,7 +107,7 @@ function ContentFields({ topic }: { topic: TopicNode }) {
       type="button"
       aria-pressed={mode === value}
       onClick={() => setMode(value)}
-      className="flex min-h-9 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150"
+      className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150"
       style={{
         background: mode === value ? 'var(--aq-accent-glow)' : 'transparent',
         color: mode === value ? 'var(--aq-accent)' : 'var(--aq-text2)',
@@ -126,7 +126,7 @@ function ContentFields({ topic }: { topic: TopicNode }) {
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className={FIELD_CLASS}
+          className={`min-h-11 ${FIELD_CLASS}`}
         />
       </div>
 
@@ -189,7 +189,7 @@ function ContentFields({ topic }: { topic: TopicNode }) {
         >
           {dirty ? d.content.unsaved : ''}
         </span>
-        <Button type="submit" variant="primary" size="md" disabled={saving || !dirty} isLoading={saving}>
+        <Button type="submit" variant="primary" size="md" className="min-h-11" disabled={saving || !dirty} isLoading={saving}>
           {d.content.save}
         </Button>
       </div>

@@ -37,7 +37,7 @@ export function TopicIdSection({ topicId }: { topicId: string }) {
         >
           {topicId}
         </code>
-        <Button type="button" variant="secondary" size="md" onClick={handleCopy}>
+        <Button type="button" variant="secondary" size="md" className="min-h-11" onClick={handleCopy}>
           {d.copyId}
         </Button>
         <span

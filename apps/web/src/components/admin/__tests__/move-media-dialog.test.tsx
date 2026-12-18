@@ -97,6 +97,16 @@ describe('MoveMediaDialog', () => {
     expect(screen.queryByRole('radio', { name: 'Old' })).toBeNull();
   });
 
+  it('gives every control a 44 px touch target', () => {
+    renderDialog();
+    const dialog = screen.getByRole('dialog', { name: t.heading });
+    expect(screen.getByRole('button', { name: t.cancel })).toHaveClass('min-h-11');
+    expect(screen.getByRole('button', { name: t.confirm })).toHaveClass('min-h-11');
+    for (const option of within(dialog).getAllByRole('radio')) {
+      expect(option.closest('label')).toHaveClass('min-h-11');
+    }
+  });
+
   it('parity #21 — keeps confirm disabled until a target is chosen, then sends the chosen target', async () => {
     mockAdminMedia.move.mockResolvedValue(media('m1', 'ready'));
     const props = renderDialog();

@@ -55,7 +55,7 @@ export function CreateTopicModal({ parentId, onSubmit, onClose }: CreateTopicMod
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
+              className="min-h-11 w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50"
               autoFocus
             />
           </div>
@@ -68,6 +68,7 @@ export function CreateTopicModal({ parentId, onSubmit, onClose }: CreateTopicMod
               onClick={onClose}
               variant="secondary"
               size="md"
+              className="min-h-11"
             >
               {d.cancelButton}
             </Button>
@@ -76,6 +77,7 @@ export function CreateTopicModal({ parentId, onSubmit, onClose }: CreateTopicMod
               disabled={submitting}
               variant="primary"
               size="md"
+              className="min-h-11"
               isLoading={submitting}
             >
               {d.createButton}

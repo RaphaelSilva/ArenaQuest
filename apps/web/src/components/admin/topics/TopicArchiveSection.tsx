@@ -39,6 +39,7 @@ export function TopicArchiveSection({ topic, onArchived, showToast }: TopicArchi
           type="button"
           variant="danger"
           size="md"
+          className="min-h-11"
           disabled={archive.archiving}
           isLoading={archive.archiving}
           onClick={() => archive.request(topic)}
