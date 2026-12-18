@@ -147,9 +147,14 @@ jobs:
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        # pipefail: without it `tee` hides the check's exit code and a label that
+        # cannot be backed up walks on to the export.
         run: |
-          node scripts/backup/health.mjs --label ${{ matrix.label }} | tee health.txt
+          set -o pipefail
+          status=0
+          node scripts/backup/health.mjs --label ${{ matrix.label }} | tee health.txt || status=$?
           { echo '```'; cat health.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       - name: D1 export
         env:

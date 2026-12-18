@@ -42,6 +42,9 @@ jobs:
     uses: ./.github/workflows/backup.yml
     with:
       label: ${{ inputs.label }}
+    # Without this the called job sees no secret at all — not even those of the
+    # `backups` environment it declares.
+    secrets: inherit
 
   # ────────────────────────────────────────────────────────────────────────────
   # 2. Deploy — only from `main`, and only after the backup succeeded (or was
