@@ -86,9 +86,13 @@ confirmation itself, migrates the profile's D1 database, deploys the Worker, and
 builds + deploys the Pages project with the brand vars baked from the profile —
 so the Makefile targets no longer hardcode a database name or brand env.
 Cloudflare credentials are resolved by context: `wrangler login` locally, or
-`CF_API_TOKEN` + `CF_ACCOUNT_ID` in CI. CI runs the same CLI over a
-`strategy.matrix.label` of `[arenaquest, spaziord, budo]`. See
-`docs/onboarding.md` for the full invocation and the manual release path.
+`CF_API_TOKEN` + `CF_ACCOUNT_ID` in CI. The workflows run the same CLI, one role
+each: `deploy-staging.yml` deploys the reference label `arenaquest` to staging after
+a **green CI on `main`** (`workflow_run`; another label on dispatch),
+`preview-candidate.yml` is manual from a candidate branch, and
+`deploy-production.yml` is **manual only**, one label per run behind its environment
+approval — nothing deploys production on a push. `ci.yml` is the only verification.
+See `docs/onboarding.md` for the full invocation and the manual release path.
 
 **Provisioning a new tenant:**
 ```bash
@@ -105,7 +109,7 @@ in the account; `ONLY=cors|secrets|worker|domain` runs one group for a targeted
 repair, against a single environment. `make r2-cors-*` now forward to it —
 R2 CORS is derived from the profile's `webOrigin`, not from a committed file.
 `create-db-*` / `create-kv-*` are superseded by `set-new-label`. Every production
-profile declares a `backup` block (`<label>-backups` + retention; RFC 0025) that the
+profile declares a `backup` block (the shared bucket `backup-databases` + the label's folder as `prefix` + retention; RFC 0025) that the
 provisioner creates in production only, with its lifecycle rules, and
 `--check` / `make infra-check-<env> LABEL=x` (`JSON=1`) reports the label's
 resources and secret *names* read-only, each gap with its fix command.
@@ -118,16 +122,26 @@ secrets (`R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `GOOGLE_CLIENT_SECRET`,
 provisioning never writes them, and no secret value ever reaches argv, disk or a log
 line. See RFC 0012 and `docs/onboarding.md`.
 
-**Backups (RFC 0025 §4).** `.github/workflows/backup.yml` runs, per production label,
-the D1 export then the R2 mirror daily at 07:30 UTC (offset from the 06:00 billing cron)
+**Backups (RFC 0025 §4).** Scheduled backups are **database-only** (owner decision,
+2026-12): `.github/workflows/backup.yml` runs, per production label and in its own job, a
+read-only health check (`scripts/backup/health.mjs`: database and backup bucket exist, API
+answers) and then the D1 export, daily at 07:30 UTC (offset from the 06:00 billing cron),
 and the restore drill on Sunday 09:30 UTC; `workflow_dispatch` runs one label or `all`,
-with `drill: true` for the drill. Every step calls the scripts with their flags —
+with `drill: true` for the drill. Its secrets (`CF_API_TOKEN`, `CF_ACCOUNT_ID`) live in the
+GitHub environment `backups`. Every label writes to **one shared bucket, `backup-databases`,
+under its own folder** (`backup.bucket` + `backup.prefix` → `backup-databases/<label>/d1/production/…`;
+keys and the manifest stay relative to that folder, lifecycle rules are per folder and added
+one by one, and two labels resolving to the same folder are refused). Every step calls the scripts with their flags —
 `make backup-d1-prod LABEL=x` (`scripts/backup/export-d1.mjs`: gzipped dump + SHA-256 +
-row counts, verified before `d1/production/manifest.json` is updated), `make backup-r2-prod
-LABEL=x` (`scripts/backup/mirror-r2.mjs`: incremental copy under `r2/production/`, deleted
-objects tombstoned 90 days) and `node scripts/backup/drill.mjs --label x -e production --yes`
+row counts, verified before `d1/production/manifest.json` is updated) and
+`node scripts/backup/drill.mjs --label x -e production --yes`
 (latest dump → SHA-256 check → throwaway local D1 → row counts vs the manifest → `drill:
-{ at, ok, mismatches }`). A failed export, mirror or drill fails the job; staging is never
+{ at, ok, mismatches }`). The media mirror (`make backup-r2-prod LABEL=x`,
+`scripts/backup/mirror-r2.mjs`: incremental copy under `r2/production/`, deleted objects
+tombstoned 90 days) is **manual only** and no longer scheduled. **A release that touches
+the API takes a dump first**: `make deploy-prod` / `make deploy-api-prod` and the *Deploy
+Production* workflow run the export before the deploy CLI and deploy nothing when it
+fails (`SKIP_BACKUP=1` overrides). A failed health check, export or drill fails that label's job; staging is never
 backed up and nothing writes to a remote database. **Restore is manual** — Time Travel,
 dump restore and R2 copy-back are tier-3 commands a human runs from
 `docs/operations/backup-restore.md`; no target or script wraps them. The off-account copy
@@ -424,7 +438,7 @@ Next.js 15 + React 19 frontend deployed to Cloudflare Pages via `@cloudflare/nex
 ## Key Conventions
 
 - **Commit style** — Conventional Commits (`feature:`, `hotfix:`, etc.). See CONTRIBUTING.md.
-- **Branch strategy** — `main` is the trunk and the only long-lived branch (a merge deploys staging, then production behind an approval); every branch is cut from `main` and returns through a reviewed PR. There is no `develop`.
+- **Branch strategy** — `main` is the trunk and the only long-lived branch (a merge deploys staging; production is released by hand); every branch is cut from `main` and returns through a reviewed PR. There is no `develop`.
 - **One git worktree per feature** — the root checkout stays on `main`, clean, and is only used to open worktrees. A feature is opened with `make worktree-open` (`scripts/git/worktree.mjs`) under `.worktrees/` (gitignored), named after its candidate (`feature/m<N>/candidate` → `.worktrees/m<N>-candidate`), and every branch hop, commit and merge for it happens inside that worktree. Run `make setup` in a new worktree (deps, env files and local D1 are per worktree). Planning is a separate, earlier worktree and PR: the RFC → milestone/backlog/epic → task files chain is written in `.worktrees/rfc-<NNNN>-<slug>` (branch `docs/rfc-<NNNN>-<slug>`) and merged into `main` before the feature worktree is opened. A worktree stays on disk through review and is removed only after its PR is merged into `main`, by `make worktree-sweep` — run automatically by the Claude Code `SessionStart` hook in `.claude/settings.json` (needs `gh auth login`). The sweep only touches worktrees carrying the marker `worktree-open` writes, and skips a dirty one or one with commits the PR lacks. Never touch a worktree you did not open — others may belong to another process. See CONTRIBUTING.md, `write-rfc` and the `developer` skill.
 - **Package manager** — pnpm with frozen lockfile.
 - **TypeScript** — strict mode. Shared types live in `packages/shared`.

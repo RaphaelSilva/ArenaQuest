@@ -42,7 +42,7 @@
       "r2":   { "bucket": "spaziord-media", "s3Endpoint": "https://1d2505ce8bda0a19b128ae074c38ee1a.r2.cloudflarestorage.com" },
       "cookieSameSite": "Strict",
       "mail": { "driver": "resend", "from": "SpazioRD <noreply@spaziord.app>" },
-      "backup": { "bucket": "spaziord-backups",
+      "backup": { "bucket": "backup-databases", "prefix": "spaziord",
                   "retention": { "dailyDays": 35, "monthlyMonths": 12, "tombstoneDays": 90 } }
     }
   }

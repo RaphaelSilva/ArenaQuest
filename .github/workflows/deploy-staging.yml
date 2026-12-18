@@ -1,0 +1,109 @@
+name: Deploy Staging
+
+# Staging follows `main`. This workflow is the only automatic deploy in the
+# repository: it runs after a green CI on `main` and publishes the reference
+# label (`arenaquest`) to staging — API and web together, through the same deploy
+# CLI an operator runs. Nothing here verifies the code again: CI already did, on
+# the exact commit that is deployed.
+#
+# Production is never deployed from a push. See deploy-production.yml (manual).
+# Candidate previews are manual too. See preview-candidate.yml.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      label:
+        description: 'Label whose staging is deployed'
+        required: true
+        type: choice
+        default: arenaquest
+        options: [arenaquest, budo, spaziord]
+      scope:
+        description: 'What to deploy'
+        required: true
+        type: choice
+        default: all
+        options: [all, api, web]
+
+permissions:
+  contents: read
+
+# One staging deploy per label at a time, never cancelled half-way: a deploy
+# migrates the staging D1 before it replaces the Worker.
+concurrency:
+  group: deploy-staging-${{ inputs.label || 'arenaquest' }}
+  cancel-in-progress: false
+
+env:
+  LABEL: ${{ inputs.label || 'arenaquest' }}
+  SCOPE: ${{ inputs.scope || 'all' }}
+  # The commit CI verified; on a manual run, the ref the run was started from.
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  deploy:
+    name: Deploy to Staging
+    # A push to main reaches this workflow only through a CI run; deploy only when
+    # that run was the push itself (not a PR targeting main) and it passed.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          fetch-depth: 2
+
+      # A docs-only merge changes nothing that is deployed; skip it rather than
+      # migrate and redeploy for nothing. A manual run always deploys.
+      - name: Detect deployable changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if git diff --quiet HEAD^1 HEAD -- apps packages config/labels scripts/cloudflare scripts/deploy scripts/label.mjs pnpm-lock.yaml .github/workflows/deploy-staging.yml; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "No deployable change in ${DEPLOY_SHA} — staging left as it is." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install pnpm
+        if: steps.changes.outputs.deploy == 'true'
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        if: steps.changes.outputs.deploy == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        if: steps.changes.outputs.deploy == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared
+        if: steps.changes.outputs.deploy == 'true'
+        run: pnpm turbo build --filter @arenaquest/shared
+
+      # The deploy CLI resolves the label profile, runs the no-dev-seed guard,
+      # migrates the staging D1, deploys the Worker and builds + deploys Pages.
+      - name: Deploy (Staging)
+        if: steps.changes.outputs.deploy == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        run: |
+          node scripts/cloudflare/deploy.mjs --label "$LABEL" -e staging --yes --scope "$SCOPE"
+          echo "Deployed \`$LABEL\` staging (scope \`$SCOPE\`) at \`${DEPLOY_SHA}\`." >> "$GITHUB_STEP_SUMMARY"

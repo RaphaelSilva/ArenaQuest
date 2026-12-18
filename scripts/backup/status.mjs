@@ -254,7 +254,9 @@ export function evaluate({ target, manifest, timeTravel, ledger, now, thresholds
   // r2.mirror
   const mirrorAgeHours = run ? hoursBetween(run.at, now) : null;
   if (!manifest) lines.push(line('r2.mirror', 'red', NO_MANIFEST, fix.mirrorR2));
-  else if (!run) lines.push(line('r2.mirror', 'red', 'the R2 mirror has never run', fix.mirrorR2));
+  // Scheduled backups are database-only: a mirror that was never started is a
+  // choice, not a fault. Once one has run, its age and failures are judged again.
+  else if (!run) lines.push(line('r2.mirror', 'green', 'no media mirror (scheduled backups are database-only; the mirror runs by hand)', fix.mirrorR2));
   else if (mirrorAgeHours > thresholds.mirrorMaxAgeHours) {
     lines.push(line('r2.mirror', 'red', `last mirror run is ${hours(mirrorAgeHours)} old (${run.at}; threshold ${thresholds.mirrorMaxAgeHours} h)`, fix.mirrorR2));
   } else if (run.failed > 0) {

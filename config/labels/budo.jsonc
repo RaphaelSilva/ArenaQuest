@@ -39,7 +39,7 @@
       "r2":   { "bucket": "budo-media", "s3Endpoint": "https://1d2505ce8bda0a19b128ae074c38ee1a.r2.cloudflarestorage.com" },
       "cookieSameSite": "Strict",
       "mail": { "driver": "resend", "from": "Budo <noreply@budo.app>" },
-      "backup": { "bucket": "budo-backups",
+      "backup": { "bucket": "backup-databases", "prefix": "budo",
                   "retention": { "dailyDays": 35, "monthlyMonths": 12, "tombstoneDays": 90 } }
     }
   } }

@@ -15,6 +15,9 @@ source of truth; this page only summarises how they hand work to one another.
 | [`frontend-developer`](./frontend-developer/SKILL.md) | Implement `apps/web` work (usually as a subagent) |
 | [`verify-doc-status`](./verify-doc-status/SKILL.md) | Reconcile doc statuses with the implementation (`driver.mjs`); never edits code |
 | [`preview-candidate`](./preview-candidate/SKILL.md) | Deploy, smoke-test and report a candidate preview on staging (`deploy.mjs --preview`); teardown after the merge |
+| [`ci-health`](./ci-health/SKILL.md) | Read-only report of the GitHub Actions: per workflow, state on `main`, red streak, failing step, known cause and fix (`ci-health.mjs`) |
+| [`deploy-preflight`](./deploy-preflight/SKILL.md) | Read-only GO / NO-GO before a staging deploy, a preview or a production release: git, CI on the commit, resources, secret names, migrations, Pages branch, preview URLs (`preflight.mjs`) |
+| [`release-production`](./release-production/SKILL.md) | The manual production release for one label: preflight → bookmark → deploy CLI (run by the owner) → smoke test → release record |
 | [`qa`](./qa/SKILL.md) | Validate a change in a real browser against the local servers, desktop and phone widths, accounts from `.envs.test` only; reports defects in a fixed format, never fixes (`qa-env.mjs`, `qa-shot.mjs`) |
 | [`ops-runbook`](./ops-runbook/SKILL.md) | Answer ad-hoc operational questions with read-only SQL after the `aq-mcp` tools: D1 per label, schema map, verified canned `SELECT`s, computed predicates, data-exposure rules; never writes |
 
@@ -153,3 +156,17 @@ flowchart TD
   its migrations. Teardown runs only after an explicit `AskUserQuestion` "Yes".
 - **`verify-doc-status` is report-only on code.** It points at what is missing;
   it never changes implementation to make a criterion pass.
+
+## Delivery checks: from a green CI to a release
+
+```mermaid
+flowchart LR
+    PR["PR → main"] --> CI{"CI"}
+    CI -- red --> H["ci-health<br/>cause + fix"] --> PR
+    CI -- green --> MERGE["merge into main"] --> CI2{"CI on main"}
+    CI2 -- green --> STG["Deploy Staging<br/>(arenaquest, automatic)"]
+    CAND["candidate branch"] --> PF1["deploy-preflight<br/>--target preview"] -- GO --> PREV["preview-candidate"]
+    STG --> PF2["deploy-preflight<br/>--target production"] -- GO --> REL["release-production<br/>(owner runs the write)"]
+    PF1 -- "NO-GO" --> FIX["fix: commit / owner on Cloudflare / secret"]
+    PF2 -- "NO-GO" --> FIX
+```

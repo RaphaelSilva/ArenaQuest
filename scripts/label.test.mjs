@@ -35,6 +35,8 @@ import {
   diffPaths,
   validateProfile,
   backupBucketName,
+  backupPrefix,
+  backupObjectRoot,
   listNamesProvider,
   resolveEnvVars,
   externalConfirmations,
@@ -504,8 +506,24 @@ test('the three committed profiles validate against the schema', () => {
   for (const label of ['arenaquest', 'budo', 'spaziord']) {
     const p = parseJsonc(readFileSync(join(ROOT, 'config', 'labels', `${label}.jsonc`), 'utf8'));
     assert.equal(validateProfile(p, schema()), p, label);
-    assert.equal(backupBucketName(p, 'production'), `${label}-backups`);
+    // One shared bucket, one folder per label.
+    assert.equal(backupBucketName(p, 'production'), 'backup-databases');
+    assert.equal(backupPrefix(p, 'production'), label);
+    assert.equal(backupObjectRoot(p, 'production'), `backup-databases/${label}`);
     assert.equal(backupBucketName(p, 'staging'), null);
+    assert.equal(backupObjectRoot(p, 'staging'), null);
+  }
+});
+
+test('backup.prefix is optional, a single folder name, and shapes the object root', () => {
+  assert.equal(backupObjectRoot(withBackup(), 'production'), 'acme-backups');
+  const p = withBackup();
+  p.environments.production.backup.prefix = 'acme';
+  assert.equal(validateProfile(p, schema()), p);
+  assert.equal(backupObjectRoot(p, 'production'), 'acme-backups/acme');
+  for (const bad of ['a/b', '/acme', 'Acme', 'acme/']) {
+    p.environments.production.backup.prefix = bad;
+    assert.throws(() => validateProfile(p, schema()), /single folder name/, bad);
   }
 });
 

@@ -187,6 +187,11 @@ test('commands: get/put argv shape (remote, file, content type, -y on put)', () 
 test('firstLine and isMissingObjectOutput', () => {
   assert.equal(firstLine('\n\n  ✘ [ERROR] boom  \nsecond line\n'), '✘ [ERROR] boom');
   assert.equal(firstLine(''), '');
+  assert.equal(
+    firstLine(' ⛅️ wrangler 4.144.0\n───────\nExporting…\n\u001b[31m✘ [ERROR] A request to the Cloudflare API failed.\u001b[0m\n  Authentication error [code: 10000]\n'),
+    '✘ [ERROR] A request to the Cloudflare API failed. — Authentication error [code: 10000]',
+  );
+  assert.equal(firstLine(' ⛅️ wrangler 4.144.0\n───────\nsomething went wrong\n'), 'something went wrong');
   assert.equal(isMissingObjectOutput('✘ [ERROR] The specified key does not exist. [code: 10007]'), true);
   assert.equal(isMissingObjectOutput('✘ [ERROR] Authentication error [code: 10000]'), false);
   assert.equal(isMissingObjectOutput(''), false);

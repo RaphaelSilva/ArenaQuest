@@ -190,6 +190,28 @@ export function backupBucketName(profile, env) {
   return profile?.environments?.[env]?.backup?.bucket ?? null;
 }
 
+/**
+ * The folder a label's backups live under inside its backup bucket
+ * (`environments.<env>.backup.prefix`), or '' when the label owns the whole
+ * bucket. A shared bucket (`backup-databases`) holds one folder per label.
+ */
+export function backupPrefix(profile, env) {
+  if (env !== 'production') return '';
+  return profile?.environments?.[env]?.backup?.prefix ?? '';
+}
+
+/**
+ * Where a label's backup objects are addressed for `wrangler r2 object`:
+ * `<bucket>` or `<bucket>/<prefix>`. Every backup key (`d1/production/…`) is
+ * relative to this root, so the scripts and the manifest never carry the folder.
+ */
+export function backupObjectRoot(profile, env) {
+  const bucket = backupBucketName(profile, env);
+  if (!bucket) return null;
+  const prefix = backupPrefix(profile, env);
+  return prefix ? `${bucket}/${prefix}` : bucket;
+}
+
 /** Resolve a dotted path ("retention.dailyDays") inside an object. */
 function valueAtPath(object, path) {
   return path.split('.').reduce((o, key) => (o == null ? undefined : o[key]), object);
@@ -232,6 +254,9 @@ export function validateProfile(profile, schema) {
       }
       if (spec.type === 'string' && (typeof value !== 'string' || value.trim() === '')) {
         throw new Error(`profile ${label}: ${key} must be a non-empty string, got ${JSON.stringify(value)} — ${see}`);
+      }
+      if (spec.type === 'folder' && !(typeof value === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(value))) {
+        throw new Error(`profile ${label}: ${key} must be a single folder name ([a-z0-9-], no slash), got ${JSON.stringify(value)} — ${see}`);
       }
     }
   }
@@ -957,7 +982,7 @@ export function provisioningCommands(profile, schema, env, wranglerVars = null) 
   lines.push(`wrangler d1 create ${e.d1.name}`);
   lines.push(`wrangler kv namespace create ${kvNamespace}`);
   lines.push(`wrangler r2 bucket create ${e.r2.bucket}`);
-  const pagesBranch = env === 'production' ? 'main' : 'develop';
+  const pagesBranch = 'main';
   lines.push(`# Pages project: create "${e.pagesProject}" (dashboard) or: wrangler pages project create ${e.pagesProject} --production-branch ${pagesBranch}`);
   lines.push(`# Google OAuth: create a Web client and register the redirect URI:`);
   lines.push(`#   https://${e.apiHost}/auth/google/callback`);
@@ -978,7 +1003,7 @@ export function workflowStanza(profile, env) {
   const e = profile.environments[env];
   const b = profile.brand || {};
   return [
-    `# --- ${profile.label} (${env}) — deploy-web.yml build env ---`,
+    `# --- ${profile.label} (${env}) — web build env (baked by the deploy CLI) ---`,
     `NEXT_PUBLIC_API_URL: https://${e.apiHost}`,
     `NEXT_PUBLIC_BRAND_SIGLA: ${b.NEXT_PUBLIC_BRAND_SIGLA ?? ''}`,
     `NEXT_PUBLIC_BRAND_NAME_PREFIX: ${b.NEXT_PUBLIC_BRAND_NAME_PREFIX ?? ''}`,
@@ -987,7 +1012,7 @@ export function workflowStanza(profile, env) {
     `NEXT_PUBLIC_BRAND_ACCENT: ${b.NEXT_PUBLIC_BRAND_ACCENT ?? ''}`,
     `NEXT_PUBLIC_BRAND_WHATSAPP: ${b.NEXT_PUBLIC_BRAND_WHATSAPP ?? ''}`,
     `# Pages project: --project-name=${e.pagesProject}`,
-    `# deploy-api.yml: wrangler deploy --env ${env === 'production' ? profile.label : profile.label + '-staging'}`,
+    `# Worker: wrangler deploy --env ${env === 'production' ? profile.label : profile.label + '-staging'}`,
   ].join('\n');
 }
 

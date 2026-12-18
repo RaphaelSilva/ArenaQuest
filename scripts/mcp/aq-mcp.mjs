@@ -178,7 +178,9 @@ export function loadConfig({
     production: {
       database: production?.d1?.name ?? `${label}-db`,
       mediaBucket: production?.r2?.bucket ?? `${label}-media`,
-      backupBucket: production?.backup?.bucket ?? `${label}-backups`,
+      backupBucket: production?.backup?.bucket
+        ? [production.backup.bucket, production.backup.prefix].filter(Boolean).join('/')
+        : `${label}-backups`,
     },
   };
 

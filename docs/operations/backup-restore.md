@@ -11,8 +11,10 @@ this page and fill in the placeholders, but it never executes a restore — see
 [Never automate](#never-automate).
 
 Placeholders: `<label>` is one of `arenaquest | spaziord | budo`. Every production
-database is `<label>-db`, every media bucket `<label>-media`, every backup bucket
-`<label>-backups`, and the wrangler environment of production is the label itself
+database is `<label>-db`, every media bucket `<label>-media`, and the backups of every
+label live in **one shared bucket, `backup-databases`, under a folder per label**
+(`backup-databases/<label>/…` — `backup.bucket` + `backup.prefix` in the profile). Every
+key this page names (`d1/production/…`) is relative to that folder, and the wrangler environment of production is the label itself
 (`--env <label>`), exactly as `make deploy-api-prod` and the backup scripts resolve
 them from `config/labels/<label>.jsonc`.
 
@@ -24,7 +26,7 @@ Written by `.github/workflows/backup.yml` (daily 07:30 UTC, drill Sunday 09:30 U
 by the same scripts run by hand (`make backup-d1-prod LABEL=<label>`,
 `make backup-r2-prod LABEL=<label>`, `node scripts/backup/drill.mjs`):
 
-| Object in `<label>-backups` | Written by | Content |
+| Object in `backup-databases/<label>/` | Written by | Content |
 |---|---|---|
 | `d1/production/daily/YYYY/MM/DD/<stamp>.sql.gz` | `scripts/backup/export-d1.mjs` | gzipped `wrangler d1 export` of `<label>-db`; expires after `backup.retention.dailyDays` (35) |
 | `d1/production/monthly/YYYY/MM/<stamp>.sql.gz` | `export-d1.mjs`, first run of a month | same bytes as that day's daily; expires after `backup.retention.monthlyMonths` (12) |
@@ -53,17 +55,38 @@ credentials; nothing in this layout is served to users.
 
 ## CI secrets
 
-Four **repository secrets** (GitHub → Settings → Secrets and variables → Actions). Names
-only — no value is ever committed, printed or echoed by the workflow or the scripts:
+**One bucket, one folder per label.** `backup-databases` holds database dumps only. The
+lifecycle rules are per folder (`<label>-d1-daily`, `<label>-d1-monthly`), added one by
+one by `make set-new-label LABEL=<label> PRODUCTION=1 ONLY=backup`, so provisioning one
+label never replaces another label's rules. The media mirror refuses a label that uses
+the shared bucket: a mirror needs a bucket of its own (`backup.bucket` without a
+`backup.prefix`), and the `r2/production/` sections below — which still say
+`<label>-backups` — apply only to such a label.
+
+**The scheduled backup is the database only** (owner decision, December 2026). Each
+label's job runs a health check (`scripts/backup/health.mjs`: the database and the
+backup bucket exist, the API answers) and then the D1 export. Media is **not** mirrored
+on a schedule; the mirror script and everything this page says about `r2/production/`
+apply only to a mirror run by hand (`make backup-r2-prod LABEL=<label>`).
+
+A database dump is also taken **before every production release that touches the API**:
+`make deploy-prod` / `make deploy-api-prod` and the *Deploy Production* workflow run the
+export first and deploy nothing when it fails (`SKIP_BACKUP=1` overrides it by hand).
+
+Two secrets in the **GitHub environment `backups`** (Settings → Environments → backups —
+this repository has no repository-level secret). Names only — no value is ever committed,
+printed or echoed by the workflow or the scripts:
 
 | Secret | Used by | Notes |
 |---|---|---|
-| `CF_API_TOKEN` | every step (wrangler) | the same token the deploy workflows use; needs D1 read, R2 read/write on `<label>-backups` |
+| `CF_API_TOKEN` | every step (wrangler) | needs D1 read and R2 read/write on `backup-databases` |
 | `CF_ACCOUNT_ID` | every step (wrangler) | the same as the deploy workflows |
-| `R2_ACCESS_KEY_ID` | the **R2 mirror** step only | an R2 API token (S3 API): read on `<label>-media`, read/write on `<label>-backups` — the same names as the Worker secrets, so the operator already holds a pair |
-| `R2_SECRET_ACCESS_KEY` | the **R2 mirror** step only | its secret |
 
-Locally, `wrangler login` replaces the first two; the mirror still needs the R2 pair in the
+The *Deploy Production* workflow takes its pre-release dump with the token of the label's
+own environment (`production` · `prod-budo` · `prod-spaziord`), which therefore needs the
+same R2 read/write on `backup-databases`.
+
+Locally, `wrangler login` replaces both. A manual mirror also needs the R2 pair in the
 environment (`R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… make backup-r2-prod LABEL=<label>`),
 never on the command line.
 
@@ -120,14 +143,14 @@ A dump restores into an **empty** database: it carries its own `CREATE TABLE`s a
    `d1.history[]` or `d1.monthly[]` entry works the same way:
 
    ```bash
-   pnpm --filter api exec wrangler r2 object get <label>-backups/d1/production/manifest.json --file manifest.json --remote
+   pnpm --filter api exec wrangler r2 object get backup-databases/<label>/d1/production/manifest.json --file manifest.json --remote
    ```
 
 2. Download it and check it against the manifest entry — **stop on a mismatch**, the
    object is not the one the export verified:
 
    ```bash
-   pnpm --filter api exec wrangler r2 object get <label>-backups/<d1.latest.key> --file dump.sql.gz --remote
+   pnpm --filter api exec wrangler r2 object get backup-databases/<label>/<d1.latest.key> --file dump.sql.gz --remote
    sha256sum dump.sql.gz        # must equal d1.latest.sha256; its size must equal d1.latest.bytes
    gunzip --keep dump.sql.gz    # → dump.sql
    ```
@@ -247,8 +270,8 @@ make backup-pull-prod LABEL=<label> OUT=/srv/aq CONCURRENCY=6
 ```
 
 `scripts/backup/pull.mjs` reads the **backup bucket only** — `wrangler r2 object get
-<label>-backups/…`, never the media bucket, never D1 — so `wrangler login` with the
-read-only token (`AQ_CF_READ_TOKEN`, R2 read on `<label>-backups`) is enough. It leaves:
+backup-databases/<label>/…`, never the media bucket, never D1 — so `wrangler login` with the
+read-only token (`AQ_CF_READ_TOKEN`, R2 read on `backup-databases`) is enough. It leaves:
 
 | Path under `.arenaquest/backups/<label>-production/` | Content |
 |---|---|
@@ -318,4 +341,4 @@ deliberately not wrapped in a Make target, a script or a workflow — a human ty
 a bookmark recorded first. The assistant (RFC 0025 §5, tier 3) may print the exact
 command with the placeholders filled in; it never runs it, and a tool that could is out of
 scope by the milestone guardrail. Backups themselves (export, mirror, drill) are the only
-automated part, and they only ever write to `<label>-backups`.
+automated part, and they only ever write to the label's folder of `backup-databases`.

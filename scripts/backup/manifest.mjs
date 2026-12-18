@@ -319,12 +319,19 @@ export function putObjectCommand(bucket, key, path, contentType) {
 
 /** The first non-empty line of a command's output — enough to name a failure, never the whole dump. */
 export function firstLine(text) {
-  return (
-    String(text ?? '')
-      .split('\n')
-      .map((line) => line.trim())
-      .find((line) => line !== '') ?? ''
-  );
+  const lines = String(text ?? '')
+    .replace(/\u001b\[[0-9;]*m/g, '') // wrangler colours its errors
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  // wrangler opens every output with a version banner and a rule; the line that
+  // names the failure is the ERROR line (plus the API's own message after it).
+  const at = lines.findIndex((line) => /\[ERROR\]/.test(line));
+  if (at !== -1) {
+    const cause = lines.slice(at + 1).find((line) => /\[code: \d+\]|error/i.test(line));
+    return cause && cause !== lines[at] ? `${lines[at]} — ${cause}` : lines[at];
+  }
+  return lines.find((line) => !/^⛅️|^─+$/.test(line)) ?? lines[0] ?? '';
 }
 
 /**

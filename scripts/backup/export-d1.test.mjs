@@ -23,6 +23,7 @@ import {
   parseArgs,
   resolveBackupTarget,
   rowCountsFrom,
+  countAllRows,
   runExport,
   tableNames,
 } from './export-d1.mjs';
@@ -116,7 +117,28 @@ test('parseArgs: label + env required, flags parsed, unknown option refused', ()
 // ── target ───────────────────────────────────────────────────────────────────
 
 test('resolveBackupTarget: production of a complete profile', () => {
-  assert.deepEqual(target(), { label: 'budo', env: 'production', database: 'budo-db', bucket: 'budo-backups', wranglerEnv: 'budo' });
+  assert.deepEqual(target(), { label: 'budo', env: 'production', database: 'budo-db', bucket: 'budo-backups', bucketName: 'budo-backups', prefix: '', wranglerEnv: 'budo' });
+});
+
+test('resolveBackupTarget: a shared bucket addresses the label folder, and two labels never share one', () => {
+  const shared = (label, prefix) => {
+    const p = structuredClone(PROFILES.budo);
+    p.label = label;
+    p.environments.production.d1.name = `${label}-db`;
+    p.environments.production.backup = { ...p.environments.production.backup, bucket: 'backup-databases', ...(prefix ? { prefix } : {}) };
+    return p;
+  };
+  const profiles = { budo: shared('budo', 'budo'), acme: shared('acme', 'acme') };
+  const t = resolveBackupTarget({ label: 'budo', env: 'production', profiles });
+  assert.deepEqual([t.bucket, t.bucketName, t.prefix], ['backup-databases/budo', 'backup-databases', 'budo']);
+  assert.throws(
+    () => resolveBackupTarget({ label: 'budo', env: 'production', profiles: { budo: shared('budo', 'same'), acme: shared('acme', 'same') } }),
+    /same place \(backup-databases\/same\)/,
+  );
+  assert.throws(
+    () => resolveBackupTarget({ label: 'budo', env: 'production', profiles: { budo: shared('budo'), acme: shared('acme') } }),
+    /same place \(backup-databases\)/,
+  );
 });
 
 test('resolveBackupTarget: refuses staging, local and unknown environments', () => {
@@ -286,3 +308,16 @@ test('main: a real run with --yes drives runExport through the injected runner',
     assert.equal(code, 0);
     assert.ok(fake.objects.has(DAILY) && fake.objects.has(MANIFEST));
   }));
+
+test('countAllRows batches the count so a large schema never hits the compound-SELECT limit', () => {
+  const tables = Array.from({ length: 59 }, (_, i) => `t${i}`);
+  const statements = [];
+  const counts = countAllRows(tables, (sql) => {
+    statements.push(sql);
+    return [...sql.matchAll(/SELECT '(t\d+)' AS t/g)].map((m) => ({ t: m[1], n: 1 }));
+  });
+  assert.equal(statements.length, 12);
+  assert.ok(statements.every((sql) => sql.split(' UNION ALL ').length <= 5), 'never more than D1 accepts');
+  assert.equal(Object.keys(counts).length, 59);
+  assert.deepEqual(countAllRows([], () => { throw new Error('no query for no tables'); }), {});
+});

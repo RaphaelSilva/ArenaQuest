@@ -47,10 +47,11 @@ import { parseArgs as nodeParseArgs } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
 import log from '../lib/log.mjs';
-import { backupBucketName } from '../label.mjs';
+import { backupBucketName, backupObjectRoot, backupPrefix } from '../label.mjs';
 import { loadAllProfiles, parseD1Json } from '../demo/seed-demo.mjs';
 import {
   appendD1Entry,
+  firstLine,
   emptyManifest,
   getObjectCommand,
   monthlyCopyNeeded,
@@ -101,9 +102,13 @@ export function parseArgs(argv) {
 }
 
 /**
- * Where the export goes: `{ label, env, database, bucket, wranglerEnv }`.
- * Throws — before anything is spawned — on any environment but production and
- * on a profile that cannot be backed up safely.
+ * Where the export goes: `{ label, env, database, bucket, bucketName, prefix,
+ * wranglerEnv }`. `bucket` is the label's OBJECT ROOT — `<bucket>` or, in a
+ * shared bucket, `<bucket>/<label folder>` — which is what every
+ * `wrangler r2 object` command and message of the backup scripts addresses;
+ * `bucketName` is the R2 bucket itself. Throws — before anything is spawned — on
+ * any environment but production and on a profile that cannot be backed up safely
+ * (two labels writing to the same root included).
  */
 export function resolveBackupTarget({ label, env, profiles }) {
   if (env === 'staging') throw new Error('refusing -e staging: only production is backed up (staging is disposable, RFC 0021 §4)');
@@ -115,20 +120,25 @@ export function resolveBackupTarget({ label, env, profiles }) {
   const production = profile.environments?.production;
   const database = production?.d1?.name;
   if (!database) throw new Error(`config/labels/${label}.jsonc has no environments.production.d1.name`);
-  const bucket = backupBucketName(profile, env);
-  if (!bucket) throw new Error(`config/labels/${label}.jsonc has no environments.production.backup.bucket (RFC 0025: run make infra-check-production LABEL=${label})`);
+  const bucketName = backupBucketName(profile, env);
+  if (!bucketName) throw new Error(`config/labels/${label}.jsonc has no environments.production.backup.bucket (RFC 0025: run make infra-check-production LABEL=${label})`);
+  const prefix = backupPrefix(profile, env);
+  const bucket = backupObjectRoot(profile, env);
 
   for (const [otherLabel, other] of Object.entries(profiles)) {
     for (const [otherEnv, block] of Object.entries(other?.environments ?? {})) {
       if (otherEnv !== 'production' && block?.d1?.name === database) {
         throw new Error(`refusing: production D1 "${database}" of "${label}" is the ${otherEnv} database name of "${otherLabel}"`);
       }
-      if (block?.r2?.bucket === bucket) {
-        throw new Error(`refusing: backup bucket "${bucket}" of "${label}" is the ${otherEnv} media bucket of "${otherLabel}"`);
+      if (block?.r2?.bucket === bucketName) {
+        throw new Error(`refusing: backup bucket "${bucketName}" of "${label}" is the ${otherEnv} media bucket of "${otherLabel}"`);
       }
     }
+    if (otherLabel !== label && backupObjectRoot(other, 'production') === bucket) {
+      throw new Error(`refusing: "${label}" and "${otherLabel}" would write their backups to the same place (${bucket}) — give each its own backup.prefix`);
+    }
   }
-  return { label, env, database, bucket, wranglerEnv: label };
+  return { label, env, database, bucket, bucketName, prefix, wranglerEnv: label };
 }
 
 export function exportCommand(target, outputPath) {
@@ -153,8 +163,30 @@ export function buildCountSql(tables) {
   return tables.map((name) => `SELECT ${quoteLiteral(name)} AS t, COUNT(*) AS n FROM ${quoteIdent(name)}`).join(' UNION ALL ');
 }
 
+/**
+ * D1 refuses a compound SELECT of more than 5 terms ("too many terms in compound
+ * SELECT" — measured on production: 5 pass, 6 fail), so the count runs in
+ * batches of this many tables.
+ */
+export const COUNT_BATCH = 5;
+
+/**
+ * Row counts of every table: `query(sql)` runs one batch's statement and returns
+ * its `[{ t, n }]` rows. The schema grows with every milestone; the batch size
+ * does not, so the count keeps working however many tables there are.
+ */
+export function countAllRows(tables, query, batch = COUNT_BATCH) {
+  const rows = [];
+  for (let i = 0; i < tables.length; i += batch) rows.push(...query(buildCountSql(tables.slice(i, i + batch))));
+  return rowCountsFrom(rows, tables);
+}
+
+function countCommandFor(target, sql) {
+  return [...WRANGLER, 'd1', 'execute', target.database, '--remote', '--env', target.wranglerEnv, '--command', sql, '--json'];
+}
+
 export function countCommand(target, tables) {
-  return [...WRANGLER, 'd1', 'execute', target.database, '--remote', '--env', target.wranglerEnv, '--command', buildCountSql(tables), '--json'];
+  return countCommandFor(target, buildCountSql(tables));
 }
 
 /** `[{ name }]` → the table names, re-filtered here (defence in depth). */
@@ -200,7 +232,7 @@ export function buildExportPlan(target, now, { tmpDir = '<tmp>' } = {}) {
       id: 'count',
       title: 'count rows per table',
       argv: listTablesCommand(target),
-      note: "then ONE statement: SELECT '<t>' AS t, COUNT(*) AS n FROM \"<t>\" UNION ALL … (read-only)",
+      note: "then SELECT '<t>' AS t, COUNT(*) AS n FROM \"<t>\" UNION ALL …, 5 tables per statement — D1's compound-SELECT limit (read-only)",
     },
     { id: 'gzip', title: 'gzip the dump', note: `zlib level 9 → ${gzPath}` },
     { id: 'hash', title: 'hash the gzipped dump', note: 'SHA-256 + bytes' },
@@ -253,7 +285,7 @@ export function formatPlan(steps) {
 function check(result, what) {
   if (result.error) throw new Error(`${what}: ${result.error.message}`);
   if (result.status !== 0) {
-    const output = `${result.stdout ?? ''}${result.stderr ?? ''}`.trim().split('\n')[0] ?? '';
+    const output = firstLine(`${result.stdout ?? ''}\n${result.stderr ?? ''}`);
     throw new Error(`${what} exited with status ${result.status}${output ? `: ${output}` : ''}`);
   }
   return result;
@@ -292,7 +324,7 @@ export async function runExport(target, { run = runCaptured, now = new Date(), t
 
     // 2. count
     const tables = tableNames(parseD1Json(check(run(listTablesCommand(target)), 'listing the tables').stdout));
-    const rowCounts = tables.length === 0 ? {} : rowCountsFrom(parseD1Json(check(run(countCommand(target, tables)), 'counting rows').stdout), tables);
+    const rowCounts = countAllRows(tables, (sql) => parseD1Json(check(run(countCommandFor(target, sql)), 'counting rows').stdout));
     const totalRows = Object.values(rowCounts).reduce((sum, n) => sum + n, 0);
     log.ok(`counted ${tables.length} tables, ${totalRows} rows`);
 
