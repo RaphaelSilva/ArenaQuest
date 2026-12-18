@@ -211,7 +211,7 @@ Out of scope (explicit, from RFC 0029 Non-Goals):
 
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | [Extract the topics page into components, tree helpers and a topic context](./01-extract-page-components-and-topic-context.task.md) | 1 | Frontend | ☐ Open |
+| 01 | [Extract the topics page into components, tree helpers and a topic context](./01-extract-page-components-and-topic-context.task.md) | 1 | Frontend | ✅ Done |
 | 02 | [Topic shell, tab routes and the Conteúdo tab](./02-topic-shell-tab-routes-and-content-tab.task.md) | 2 | Frontend | ☐ Open |
 | 03 | [Ajustes tab](./03-settings-tab.task.md) | 2 | Frontend | ☐ Open |
 | 04 | [Mídia and Subtópicos tabs and the topic actions menu](./04-media-and-subtopics-tabs-and-actions-menu.task.md) | 2 | Frontend | ☐ Open |

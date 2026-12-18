@@ -1,6 +1,6 @@
 # Task 01 — Frontend: Extract the topics page into components, tree helpers and a topic context (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -48,14 +48,14 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `topics-page.test.tsx`, `topics-page-publish.test.tsx` and `move-media-dialog.test.tsx` pass with no change to their assertions.
-- [ ] The page renders the same tree, detail form, dialogs and toasts as before; a side-by-side check at 1280 px and 390 px shows no difference.
-- [ ] `topic-tree.ts` has unit tests covering ancestors, children in order, siblings, descendants, move targets and the orphan-as-root rule.
-- [ ] Mounting the page issues exactly one `GET /admin/topics`; each successful write issues one more.
-- [ ] `page.tsx` and every new file are under about 300 lines.
-- [ ] No dictionary key is added, removed or renamed.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `topics-page.test.tsx`, `topics-page-publish.test.tsx` and `move-media-dialog.test.tsx` pass with no change to their assertions.
+- [x] The page renders the same tree, detail form, dialogs and toasts as before; a side-by-side check at 1280 px and 390 px shows no difference.
+- [x] `topic-tree.ts` has unit tests covering ancestors, children in order, siblings, descendants, move targets and the orphan-as-root rule.
+- [x] Mounting the page issues exactly one `GET /admin/topics`; each successful write issues one more.
+- [x] `page.tsx` and every new file are under about 300 lines.
+- [x] No dictionary key is added, removed or renamed.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
