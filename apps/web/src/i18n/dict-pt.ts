@@ -803,6 +803,14 @@ export const dictPt = {
           reorderSaved: 'Ordem salva.',
           reorderFailed: 'Falha ao salvar a ordem.',
           reorderStale: 'A lista de mídias mudou enquanto você reordenava. Ela foi recarregada — tente novamente.',
+          // Largura de telefone: as ações da linha ficam em uma folha.
+          actionsLabel: (name: string) => `Ações de ${name}`,
+          rename: 'Renomear',
+          sheetMoveUp: 'Mover para cima',
+          sheetMoveDown: 'Mover para baixo',
+          moveToTopic: 'Mover para outro tópico…',
+          openFile: 'Abrir arquivo',
+          reorderToggle: 'Reordenar',
         },
         move: {
           heading: 'Mover mídia para outro tópico',

@@ -1,6 +1,6 @@
 # Task 07 — Frontend: Media actions at phone width (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -48,17 +48,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Under 640 px a row shows the title and the file and one actions button; the sheet lists the six actions and closes on Escape and outside tap.
-- [ ] *Renomear* from the sheet sends one `PATCH` with the trimmed title; saving it empty sends null and the row falls back to the file-name title.
-- [ ] *Mover para cima* and *Mover para baixo* each send one reorder request carrying every media id of the topic in the new order; the first row cannot move up and the last cannot move down.
-- [ ] *Reordenar* shows up and down controls on every row and hides them when turned off; several moves in a row leave the list in the order shown.
-- [ ] *Mover para outro tópico…* opens the existing move dialog, *Abrir arquivo* opens the file, and *Excluir* asks for confirmation before deleting.
-- [ ] A refused reorder reloads the list and shows today's message, in both layouts.
-- [ ] From 640 px up the row and every existing assertion of `media-list.test.tsx` are unchanged.
-- [ ] At 390 px renaming, reordering and moving a media item to another topic are completed with no horizontal page scroll and every control used is at least 44 px.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] Under 640 px a row shows the title and the file and one actions button; the sheet lists the six actions and closes on Escape and outside tap.
+- [x] *Renomear* from the sheet sends one `PATCH` with the trimmed title; saving it empty sends null and the row falls back to the file-name title.
+- [x] *Mover para cima* and *Mover para baixo* each send one reorder request carrying every media id of the topic in the new order; the first row cannot move up and the last cannot move down.
+- [x] *Reordenar* shows up and down controls on every row and hides them when turned off; several moves in a row leave the list in the order shown.
+- [x] *Mover para outro tópico…* opens the existing move dialog, *Abrir arquivo* opens the file, and *Excluir* asks for confirmation before deleting.
+- [x] A refused reorder reloads the list and shows today's message, in both layouts.
+- [x] From 640 px up the row and every existing assertion of `media-list.test.tsx` are unchanged.
+- [x] At 390 px renaming, reordering and moving a media item to another topic are completed with no horizontal page scroll and every control used is at least 44 px.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
