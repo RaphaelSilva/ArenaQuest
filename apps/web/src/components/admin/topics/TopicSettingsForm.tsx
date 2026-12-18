@@ -74,6 +74,13 @@ function SettingsFields({ topic }: { topic: TopicNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // An archive made outside this tab (the topic actions menu) reaches the
+  // list, not these fields: lock the status the same way `handleArchived` does.
+  if (topic.status === 'archived' && saved.status !== 'archived') {
+    setStatus('archived');
+    setSaved({ ...saved, status: 'archived' });
+  }
+
   const current: SettingsValues = { status, visibility, estimatedMinutes, prerequisiteIds };
   const dirty = !sameValues(current, saved);
   useUnsavedChangesGuard(dirty, d.content.leaveConfirm);

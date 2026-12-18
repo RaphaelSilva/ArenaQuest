@@ -667,6 +667,24 @@ export const dictEn = {
         archiveHelp: 'Archives this topic and all its descendants. An archived topic cannot be restored.',
         archivedNotice: 'This topic is archived.',
       },
+      actions: {
+        menuLabel: 'Topic actions',
+        rowMenuLabel: (title: string) => `Actions for ${title}`,
+        rename: 'Rename',
+        newSubtopic: 'New subtopic',
+        archive: 'Archive',
+        copyId: 'Copy ID',
+        renameHeading: 'Rename topic',
+        renameSave: 'Save',
+        topicRenamed: 'Topic renamed',
+      },
+      subtopics: {
+        heading: (count: number) => `Subtopics (${count})`,
+        position: (position: number) => `Position ${position}`,
+        count: (count: number) => (count === 0 ? 'No subtopics' : count === 1 ? '1 subtopic' : `${count} subtopics`),
+        archivedGroup: 'Archived',
+        empty: 'This topic has no subtopics yet. Create the first one with "New subtopic".',
+      },
       notFound: {
         title: 'Topic not found',
         message: 'No topic matches this address. It may have been removed.',
@@ -710,6 +728,8 @@ export const dictEn = {
       media: {
         sectionTitle: 'Media Attachments',
         sectionSubtitle: 'Upload and manage files associated with this topic.',
+        loading: 'Loading media…',
+        retry: 'Try again',
         // The lifecycle copy lives in `admin.uploader`; what stays here is the
         // copy that describes *what topics accept*, handed to the shared
         // uploader by `useTopicMediaTarget`.

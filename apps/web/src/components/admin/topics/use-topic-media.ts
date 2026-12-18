@@ -18,16 +18,25 @@ export function useTopicMedia(topicId: string | null, hasTopic: boolean, showToa
 
   const [media, setMedia] = useState<Media[]>([]);
   const [loading, setLoading] = useState(false);
+  /** The last list request failed: the list shown is not this topic's. */
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!topicId || !hasTopic) {
       setMedia([]);
+      setFailed(false);
       return;
     }
     setLoading(true);
     client.adminMedia.list(topicId)
-      .then(setMedia)
-      .catch(() => showToast(d.toast.failedLoadMedia, 'error'))
+      .then((items) => {
+        setMedia(items);
+        setFailed(false);
+      })
+      .catch(() => {
+        setFailed(true);
+        showToast(d.toast.failedLoadMedia, 'error');
+      })
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topicId, client, d]);
@@ -37,6 +46,7 @@ export function useTopicMedia(topicId: string | null, hasTopic: boolean, showToa
     setLoading(true);
     try {
       setMedia(await client.adminMedia.list(topicId));
+      setFailed(false);
     } catch {
       showToast(d.toast.failedReloadMedia, 'error');
     } finally {
@@ -44,5 +54,5 @@ export function useTopicMedia(topicId: string | null, hasTopic: boolean, showToa
     }
   }
 
-  return { media, loading, reload };
+  return { media, loading, failed, reload };
 }

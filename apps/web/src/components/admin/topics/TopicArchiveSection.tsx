@@ -1,14 +1,12 @@
 'use client';
 
-import { useState } from 'react';
 import { Button } from '@web/components/design-system';
-import { useAdminTopics } from '@web/context/admin-topic-context';
-import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { TopicNode } from '@web/lib/admin-topics-api';
 import { ConfirmDialog } from './ConfirmDialog';
 import { SettingsSection } from './SettingsSection';
 import type { ShowToast } from './Toast';
+import { isArchivedTopic, useArchiveTopic } from './use-archive-topic';
 
 type TopicArchiveSectionProps = {
   topic: TopicNode;
@@ -24,30 +22,9 @@ type TopicArchiveSectionProps = {
  * button at all.
  */
 export function TopicArchiveSection({ topic, onArchived, showToast }: TopicArchiveSectionProps) {
-  const client = useApiClient();
-  const { refresh } = useAdminTopics();
   const dict = useDict();
   const d = dict.admin.topics;
-  const [confirming, setConfirming] = useState(false);
-  const [archiving, setArchiving] = useState(false);
-
-  const archived = topic.archived || topic.status === 'archived';
-
-  async function handleArchive() {
-    if (archiving) return;
-    setConfirming(false);
-    setArchiving(true);
-    try {
-      await client.adminTopics.archive(topic.id);
-      await refresh();
-      onArchived();
-      showToast(d.toast.topicArchived, 'success');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : d.toast.failedArchive, 'error');
-    } finally {
-      setArchiving(false);
-    }
-  }
+  const archive = useArchiveTopic(showToast, onArchived);
 
   return (
     <SettingsSection
@@ -55,26 +32,22 @@ export function TopicArchiveSection({ topic, onArchived, showToast }: TopicArchi
       heading={d.settings.archiveHeading}
       description={d.settings.archiveHelp}
     >
-      {archived ? (
+      {isArchivedTopic(topic) ? (
         <p className="text-sm font-medium" style={{ color: 'var(--aq-text2)' }}>{d.settings.archivedNotice}</p>
       ) : (
         <Button
           type="button"
           variant="danger"
           size="md"
-          disabled={archiving}
-          isLoading={archiving}
-          onClick={() => setConfirming(true)}
+          disabled={archive.archiving}
+          isLoading={archive.archiving}
+          onClick={() => archive.request(topic)}
         >
           {d.archiveButton}
         </Button>
       )}
-      {confirming && (
-        <ConfirmDialog
-          message={d.confirm.archiveMessage(topic.title)}
-          onConfirm={handleArchive}
-          onCancel={() => setConfirming(false)}
-        />
+      {archive.target && (
+        <ConfirmDialog message={archive.message} onConfirm={archive.confirm} onCancel={archive.cancel} />
       )}
     </SettingsSection>
   );

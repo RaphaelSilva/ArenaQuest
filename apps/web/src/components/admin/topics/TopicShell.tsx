@@ -6,6 +6,7 @@ import { Spinner } from '@web/components/spinner';
 import { useAdminTopics } from '@web/context/admin-topic-context';
 import { useDict } from '@web/context/dict-context';
 import { AdminTopicTabs } from './AdminTopicTabs';
+import { TopicActionsMenu } from './TopicActionsMenu';
 import { TopicNotFound } from './TopicNotFound';
 import { TopicPath } from './TopicPath';
 import { TopicSiblingList } from './TopicSiblingList';
@@ -13,7 +14,7 @@ import { STATUS_BADGE_MAP } from './topic-status-badge';
 
 /**
  * The frame every tab of `/admin/topics/{id}` shares: the path, the title
- * with its status, the tab bar, the active tab's route and — from `xl`, beside
+ * with its status and actions menu, the tab bar, the active tab's route and — from `xl`, beside
  * it — the sibling list. It reads the one list `AdminTopicProvider` loaded,
  * and renders the tab only once the topic is known: a tab never sees a
  * missing topic.
@@ -57,6 +58,7 @@ export function TopicShell({ children }: { children: ReactNode }) {
           <Badge status={STATUS_BADGE_MAP[topic.status] || 'draft'} className="flex-shrink-0">
             {statusLabel}
           </Badge>
+          <TopicActionsMenu topic={topic} />
         </div>
         <AdminTopicTabs topicId={topic.id} />
       </header>
