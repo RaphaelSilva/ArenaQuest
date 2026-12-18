@@ -4,7 +4,7 @@ import { DictProvider } from '@web/context/dict-context';
 import { dictEn } from '@web/i18n/dict-en';
 import type { ClassifiedObject } from '@web/lib/admin-storage-api';
 import { StorageListing } from '../storage-listing';
-import { EVENT_ID, flyerObject, mediaObject, orphanObject } from './fixtures';
+import { EVENT_ID, TOPIC_ID, flyerObject, mediaObject, orphanObject } from './fixtures';
 
 const d = dictEn.adminStorage;
 
@@ -67,11 +67,25 @@ describe('StorageListing', () => {
     expect(stale.parentElement!.className).not.toBe(fresh.parentElement!.className);
   });
 
-  it('links the owner: topic media to /admin/topics, a flyer to its event', () => {
+  it('shows a media whose topic is gone as text, with no topic link', () => {
+    const base = mediaObject();
+    renderListing([
+      mediaObject({ references: base.references.map((r) => (r.kind === 'media' ? { ...r, topic: null } : r)) }),
+    ]);
+
+    const media = rowOf('a1-kata_final.mp4');
+    expect(within(media).getByText(d.owner.topicGone)).toBeInTheDocument();
+    expect(within(media).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it("links the owner: topic media to its topic's media tab, a flyer to its event", () => {
     renderListing([mediaObject(), flyerObject(), orphanObject()]);
 
     const media = rowOf('a1-kata_final.mp4');
-    expect(within(media).getByRole('link', { name: '9th Kyu' })).toHaveAttribute('href', '/admin/topics');
+    expect(within(media).getByRole('link', { name: '9th Kyu' })).toHaveAttribute(
+      'href',
+      `/admin/topics/${TOPIC_ID}/media`,
+    );
     expect(within(media).getByText(/kata_final\.mp4 · uploaded by Ana/)).toBeInTheDocument();
 
     expect(within(rowOf('flyer.png')).getByRole('link', { name: 'Summer Seminar' })).toHaveAttribute(

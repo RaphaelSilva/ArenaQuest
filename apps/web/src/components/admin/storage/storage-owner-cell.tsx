@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useDict } from '@web/context/dict-context';
+import { adminTopicTabHref } from '@web/components/admin/topics/AdminTopicTabs';
 import type { StorageReference } from '@web/lib/admin-storage-api';
 
 const LINK_CLASS =
@@ -39,10 +40,14 @@ function OwnerLine({ reference }: { reference: StorageReference }) {
   if (reference.kind === 'media') {
     return (
       <span className="flex flex-col gap-0.5">
-        {/* The topic editor has no per-topic route; the tree lives at `/admin/topics`. */}
-        <Link href="/admin/topics" className={LINK_CLASS}>
-          {reference.topic?.title ?? d.owner.topicGone}
-        </Link>
+        {/* The topic's Mídia tab — where this file is managed. */}
+        {reference.topic ? (
+          <Link href={adminTopicTabHref(reference.topicId, 'media')} className={LINK_CLASS}>
+            {reference.topic.title}
+          </Link>
+        ) : (
+          <span className="text-zinc-500 dark:text-zinc-400">{d.owner.topicGone}</span>
+        )}
         <span className="break-all text-xs text-zinc-600 dark:text-zinc-400">
           {reference.originalName}
           {reference.uploader && <> · {d.owner.uploadedBy(reference.uploader.name)}</>}
