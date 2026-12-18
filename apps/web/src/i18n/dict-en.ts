@@ -804,6 +804,14 @@ export const dictEn = {
           reorderSaved: 'Order saved.',
           reorderFailed: 'Failed to save the order.',
           reorderStale: 'The media list changed while you were reordering. It was reloaded — please try again.',
+          // Phone width: the row's actions live in a sheet.
+          actionsLabel: (name: string) => `Actions for ${name}`,
+          rename: 'Rename',
+          sheetMoveUp: 'Move up',
+          sheetMoveDown: 'Move down',
+          moveToTopic: 'Move to another topic…',
+          openFile: 'Open file',
+          reorderToggle: 'Reorder',
         },
         move: {
           heading: 'Move media to another topic',
