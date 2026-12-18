@@ -82,9 +82,11 @@ printed or echoed by the workflow or the scripts:
 | `CF_API_TOKEN` | every step (wrangler) | needs D1 read and R2 read/write on `backup-databases` |
 | `CF_ACCOUNT_ID` | every step (wrangler) | the same as the deploy workflows |
 
-The *Deploy Production* workflow takes its pre-release dump with the token of the label's
-own environment (`production` · `prod-budo` · `prod-spaziord`), which therefore needs the
-same R2 read/write on `backup-databases`.
+The *Deploy Production* workflow **depends on this workflow**: its first job calls
+`backup.yml` for the label being released and the deploy job runs only when that backup
+succeeded (a web-only release skips it). The called backup uses the `backups`
+environment, so the label's own environment (`production` · `prod-budo` ·
+`prod-spaziord`) needs no backup permission.
 
 Locally, `wrangler login` replaces both. A manual mirror also needs the R2 pair in the
 environment (`R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=… make backup-r2-prod LABEL=<label>`),

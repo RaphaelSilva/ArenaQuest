@@ -38,6 +38,15 @@ on:
         description: 'Run the restore drill instead of the backup'
         type: boolean
         default: false
+  # Called by deploy-production.yml: a release runs this workflow for its label
+  # first and deploys only when the backup succeeded. The job below declares the
+  # `backups` environment itself, so the caller needs no backup credential.
+  workflow_call:
+    inputs:
+      label:
+        description: 'Label to back up'
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -98,6 +107,8 @@ jobs:
   backup:
     name: Backup (${{ matrix.label }})
     needs: labels
+    # `inputs.drill` does not exist when another workflow calls this one, so a
+    # call (its event is the caller's workflow_dispatch) always takes the backup.
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '30 7 * * *') ||
       (github.event_name == 'workflow_dispatch' && !inputs.drill)
@@ -136,9 +147,14 @@ jobs:
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+        # pipefail: without it `tee` hides the check's exit code and a label that
+        # cannot be backed up walks on to the export.
         run: |
-          node scripts/backup/health.mjs --label ${{ matrix.label }} | tee health.txt
+          set -o pipefail
+          status=0
+          node scripts/backup/health.mjs --label ${{ matrix.label }} | tee health.txt || status=$?
           { echo '```'; cat health.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
       - name: D1 export
         env:

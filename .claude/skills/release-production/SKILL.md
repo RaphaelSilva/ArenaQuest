@@ -64,7 +64,9 @@ before step 4 runs. `<db>` comes from `config/labels/<label>.jsonc`
 themselves before the CLI (a failed backup deploys nothing; `SKIP_BACKUP=1` releases
 without one and must be written in the release record). `DEPLOY_LABEL` defaults to
 `arenaquest`, so always pass it. The *Deploy Production* workflow (Actions, from `main`)
-also dumps the database first, behind the environment approval; neither prints a
+depends on the *Backups* workflow: it backs the label up first, with the `backups`
+environment's credentials, and deploys only when that succeeded, behind the environment
+approval. Neither prints a
 bookmark, so take step 2 by hand. A web-only release (`--scope web`) migrates nothing
 and needs neither.
 
