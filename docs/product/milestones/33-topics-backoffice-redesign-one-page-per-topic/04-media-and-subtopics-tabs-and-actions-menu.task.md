@@ -1,6 +1,6 @@
 # Task 04 — Frontend: Mídia and Subtópicos tabs and the topic actions menu (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -54,19 +54,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/topics/{id}/media` and `/admin/topics/{id}/subtopics` each open on their tab after a reload; the tab bar reads *Conteúdo*, *Mídia*, *Subtópicos*, *Ajustes*.
-- [ ] Opening *Mídia* issues one media list request for that topic; opening *Conteúdo* issues none.
-- [ ] Uploading, renaming, reordering, opening, moving and deleting a media item work on the tab exactly as on the old page.
-- [ ] *Subtópicos* lists children in their order with position, title, subtopic count and status; a topic with no children shows the empty state and *Novo subtópico*.
-- [ ] *Novo subtópico*, from the tab and from the actions menu, creates a child of this topic, which appears last in the list.
-- [ ] *Renomear*, from a row menu and from the actions menu, sends a `PATCH` whose body has only `title`.
-- [ ] *Arquivar*, from a row menu and from the actions menu, asks with the descendants warning and calls `DELETE` once on confirm.
-- [ ] *Copiar ID* puts the topic id on the clipboard.
-- [ ] The menu opens, moves and closes by keyboard alone, and returns focus to its button.
-- [ ] At 390 px the menu is a sheet, its items are at least 44 px tall and nothing scrolls sideways.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/topics/{id}/media` and `/admin/topics/{id}/subtopics` each open on their tab after a reload; the tab bar reads *Conteúdo*, *Mídia*, *Subtópicos*, *Ajustes*.
+- [x] Opening *Mídia* issues one media list request for that topic; opening *Conteúdo* issues none.
+- [x] Uploading, renaming, reordering, opening, moving and deleting a media item work on the tab exactly as on the old page.
+- [x] *Subtópicos* lists children in their order with position, title, subtopic count and status; a topic with no children shows the empty state and *Novo subtópico*.
+- [x] *Novo subtópico*, from the tab and from the actions menu, creates a child of this topic, which appears last in the list.
+- [x] *Renomear*, from a row menu and from the actions menu, sends a `PATCH` whose body has only `title`.
+- [x] *Arquivar*, from a row menu and from the actions menu, asks with the descendants warning and calls `DELETE` once on confirm.
+- [x] *Copiar ID* puts the topic id on the clipboard.
+- [x] The menu opens, moves and closes by keyboard alone, and returns focus to its button.
+- [x] At 390 px the menu is a sheet, its items are at least 44 px tall and nothing scrolls sideways.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
