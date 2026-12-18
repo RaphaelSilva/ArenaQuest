@@ -67,6 +67,8 @@ deleting, moving a media item to another topic.*
   *Alternatives §2*.
 - No change to the catalog topic page (RFC 0028) or its deferred header decisions.
 - No video thumbnails in the media list (deferred in RFC 0028).
+- No per-topic presentation settings. The owner plans them for later; *Ajustes* is where they will
+  go, so the tab is built as a list of sections that can take more.
 
 ## Current State (for reference)
 
@@ -193,7 +195,7 @@ at least one web test, and the milestone is not done while any row is uncovered.
 | 9 | Archive a topic (row button, confirm) | *Arquivar* in the actions menu, the row menu and *Ajustes*, same confirm |
 | 10 | Edit Markdown content | *Conteúdo* |
 | 11 | Edit tags (search, create) | *Conteúdo*, same `TagCombobox` |
-| 12 | Change status; publish is admin-only | *Ajustes*; quick *Publicar* in the header for `admin` |
+| 12 | Change status; publish is admin-only | *Ajustes* (the only place a topic is published) |
 | 13 | Change visibility | *Ajustes* |
 | 14 | Edit estimated minutes | *Ajustes* |
 | 15 | Edit prerequisites | *Ajustes*, picker by title |
@@ -274,8 +276,6 @@ One test per parity row, the i18n coverage check, and a QA run at 390 px and 128
 
 ## Open Questions
 
-- **Quick *Publicar* in the header** — keep it beside the title for admins, or leave status only in
-  *Ajustes*? Owner: product owner.
 - **Default tab** — always *Conteúdo*, or *Subtópicos* when the topic has children and no content?
   Owner: product owner.
 - **Archived topics on the start screen** — shown by default (as today) or hidden behind the
@@ -286,6 +286,9 @@ One test per parity row, the i18n coverage check, and a QA run at 390 px and 128
 - **Direction** — proposal A, one page per topic (product owner, 2026-12-18).
 - **Parity** — every existing capability is kept in purpose, not in layout (product owner,
   2026-12-18); § *Capability parity* is the list.
+- **Publishing lives in *Ajustes* only** — no quick *Publicar* button in the header (product owner,
+  2026-12-18). *Ajustes* is meant to grow: the owner plans per-topic presentation settings later
+  (not in this RFC), and they will land in this tab.
 
 ## References
 
