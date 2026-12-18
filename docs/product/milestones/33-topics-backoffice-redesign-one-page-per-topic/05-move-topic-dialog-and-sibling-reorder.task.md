@@ -1,6 +1,6 @@
 # Task 05 — Frontend: Move topic dialog and sibling reorder (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -52,19 +52,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] With four siblings, moving the second to *Depois de* the third sends `newSortOrder: 2` with the same `newParentId`, and the list shows it third after the refresh.
-- [ ] *No início* sends `newSortOrder: 0`; *No fim* sends no `newSortOrder`; choosing *Raiz* sends `newParentId: null`.
-- [ ] Moving a topic under another parent removes it from the current *Subtópicos* list and it appears in the destination's.
-- [ ] The topic and each of its descendants are disabled in the destination list; archived topics are absent from it; the current parent is labelled.
-- [ ] A `409` shows the cycle message and the dialog stays open with the choices kept.
-- [ ] *Mover para cá* is disabled until the destination or the position differs from the current one.
-- [ ] *Mover para cima* on the first live sibling and *Mover para baixo* on the last are disabled; every other row can reach any position by keyboard alone.
-- [ ] Dragging a row to a new place sends one move request with the position the helper computes.
-- [ ] A failed reorder restores the list and shows a message.
-- [ ] At 390 px the dialog fills the screen, moving a topic to another parent needs no horizontal scroll, and every control is at least 44 px.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] With four siblings, moving the second to *Depois de* the third sends `newSortOrder: 2` with the same `newParentId`, and the list shows it third after the refresh.
+- [x] *No início* sends `newSortOrder: 0`; *No fim* sends no `newSortOrder`; choosing *Raiz* sends `newParentId: null`.
+- [x] Moving a topic under another parent removes it from the current *Subtópicos* list and it appears in the destination's.
+- [x] The topic and each of its descendants are disabled in the destination list; archived topics are absent from it; the current parent is labelled.
+- [x] A `409` shows the cycle message and the dialog stays open with the choices kept.
+- [x] *Mover para cá* is disabled until the destination or the position differs from the current one.
+- [x] *Mover para cima* on the first live sibling and *Mover para baixo* on the last are disabled; every other row can reach any position by keyboard alone.
+- [x] Dragging a row to a new place sends one move request with the position the helper computes.
+- [x] A failed reorder restores the list and shows a message.
+- [x] At 390 px the dialog fills the screen, moving a topic to another parent needs no horizontal scroll, and every control is at least 44 px.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
