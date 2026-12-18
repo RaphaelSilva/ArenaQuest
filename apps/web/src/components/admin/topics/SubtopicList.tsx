@@ -19,6 +19,8 @@ export type SubtopicListProps = {
   rowActions: (topic: TopicNode) => readonly ActionMenuItem[];
   /** Makes the live rows draggable among themselves (`useSiblingReorder`); omit for a fixed list. */
   reorder?: SiblingReorder;
+  /** Drops the archived group — the per-device show-archived choice, off. */
+  hideArchived?: boolean;
 };
 
 /**
@@ -27,14 +29,14 @@ export type SubtopicListProps = {
  * With `reorder`, a live row can be dragged to another place among the live
  * ones; archived rows take no part.
  * It lists what it is given and reads nothing itself, so the same rows serve a
- * topic's children and — M33 Task 08 — the root list, where a hide-archived
- * toggle drops the second group.
+ * topic's children and the start screen's root list; `hideArchived` drops the
+ * second group in both.
  */
-export function SubtopicList({ topics, nodes, label, rowActions, reorder }: SubtopicListProps) {
+export function SubtopicList({ topics, nodes, label, rowActions, reorder, hideArchived = false }: SubtopicListProps) {
   const dict = useDict();
   const d = dict.admin.topics.subtopics;
   const live = topics.filter((t) => !isArchivedTopic(t));
-  const archived = topics.filter(isArchivedTopic);
+  const archived = hideArchived ? [] : topics.filter(isArchivedTopic);
 
   const row = (topic: TopicNode, position: number) => (
     <SubtopicRow

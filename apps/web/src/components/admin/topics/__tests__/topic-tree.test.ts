@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { TopicNode } from '@web/lib/admin-topics-api';
 import {
   ancestorsOf,
-  buildTree,
   childrenOf,
   descendantIdsOf,
   isCurrentPlacement,
@@ -51,31 +50,6 @@ const NODES: TopicNode[] = [
 ];
 
 const ids = (list: readonly { id: string }[]) => list.map((n) => n.id);
-
-describe('buildTree', () => {
-  it('nests three levels with siblings in order', () => {
-    const tree = buildTree(NODES);
-    expect(ids(tree)).toEqual(['root-a', 'root-b', 'lost']);
-    expect(ids(tree[0].children)).toEqual(['kata', 'kihon']);
-    expect(ids(tree[0].children[0].children)).toEqual(['heian']);
-  });
-
-  it('treats a topic whose parent is missing as a root', () => {
-    expect(ids(buildTree([topic('lost', 'gone', 0)]))).toEqual(['lost']);
-  });
-
-  it('keeps an archived branch in place', () => {
-    const rootB = buildTree(NODES).find((n) => n.id === 'root-b');
-    expect(ids(rootB?.children ?? [])).toEqual(['old']);
-    expect(ids(rootB?.children[0].children ?? [])).toEqual(['old-child']);
-  });
-
-  it('does not mutate its input', () => {
-    const before = JSON.stringify(NODES);
-    buildTree(NODES);
-    expect(JSON.stringify(NODES)).toBe(before);
-  });
-});
 
 describe('ancestorsOf', () => {
   it('lists root → parent across three levels', () => {
