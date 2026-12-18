@@ -128,3 +128,85 @@ export function moveTargets(
   walk(null, 0);
   return out;
 }
+
+/** Where a moved topic lands among the destination's children. */
+export type MoveWhere = 'first' | 'last' | { afterId: string } | { beforeId: string };
+
+/** The body of `POST /admin/topics/{id}/move`; `newSortOrder` omitted means last. */
+export type MoveRequest = { newParentId: string | null; newSortOrder?: number };
+
+type Placed = Linked & Pick<TopicNode, 'archived' | 'status'>;
+
+const isLive = (topic: Pick<TopicNode, 'archived' | 'status'>) => !topic.archived && topic.status !== 'archived';
+
+/** A parent's children in the order the server's move counts them: `order`, then id. */
+function orderedChildren<T extends Linked>(nodes: readonly T[], parentId: string | null): T[] {
+  return childrenOf(nodes, parentId).sort((a, b) => a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/** The live children of `parentId`, in order — the siblings a position is named after. */
+export function liveChildrenOf<T extends Placed>(nodes: readonly T[], parentId: string | null): T[] {
+  return orderedChildren(nodes, parentId).filter(isLive);
+}
+
+/** The parent a topic hangs from in `nodes`: `null` for a root, an orphan or an unknown id. */
+export function parentIdOf(nodes: readonly Linked[], id: string): string | null {
+  const self = nodes.find((n) => n.id === id);
+  return self ? effectiveParentId(self, new Set(nodes.map((n) => n.id))) : null;
+}
+
+/**
+ * The move contract (RFC 0029, *Current State*), in one place for the dialog,
+ * the drag and the up/down actions: `newSortOrder` is the index in the
+ * destination's children **with the moved topic taken out**. First is `0`,
+ * after a sibling is its index plus one, before a sibling is its index, and
+ * last omits the field. The index counts every child the server counts —
+ * archived ones included — so the topic lands beside the live sibling named.
+ * An anchor that is no longer in the destination falls back to last.
+ */
+export function movePosition(
+  nodes: readonly Linked[],
+  topicId: string,
+  destParentId: string | null,
+  where: MoveWhere,
+): MoveRequest {
+  if (where === 'last') return { newParentId: destParentId };
+  if (where === 'first') return { newParentId: destParentId, newSortOrder: 0 };
+  const rest = orderedChildren(nodes, destParentId).filter((n) => n.id !== topicId);
+  const after = 'afterId' in where;
+  const index = rest.findIndex((n) => n.id === (after ? where.afterId : where.beforeId));
+  if (index < 0) return { newParentId: destParentId };
+  return { newParentId: destParentId, newSortOrder: after ? index + 1 : index };
+}
+
+/**
+ * `true` when moving `topicId` to `where` under `destParentId` would leave it
+ * where it already is among the **live** siblings — nothing to send.
+ */
+export function isCurrentPlacement(
+  nodes: readonly Placed[],
+  topicId: string,
+  destParentId: string | null,
+  where: MoveWhere,
+): boolean {
+  if (!nodes.some((n) => n.id === topicId) || parentIdOf(nodes, topicId) !== destParentId) return false;
+  const shown = orderedChildren(nodes, destParentId).filter((n) => n.id === topicId || isLive(n));
+  const current = shown.findIndex((n) => n.id === topicId);
+  const rest = shown.filter((n) => n.id !== topicId);
+  if (where === 'first') return current === 0;
+  if (where === 'last') return current === rest.length;
+  const after = 'afterId' in where;
+  const index = rest.findIndex((n) => n.id === (after ? where.afterId : where.beforeId));
+  return index >= 0 && current === (after ? index + 1 : index);
+}
+
+/** The live siblings just before and after a topic — what *up* and *down* move it past. */
+export function liveNeighboursOf<T extends Placed>(
+  nodes: readonly T[],
+  topicId: string,
+): { previous: T | null; next: T | null } {
+  const live = liveChildrenOf(nodes, parentIdOf(nodes, topicId));
+  const index = live.findIndex((n) => n.id === topicId);
+  if (index < 0) return { previous: null, next: null };
+  return { previous: live[index - 1] ?? null, next: live[index + 1] ?? null };
+}

@@ -1,6 +1,8 @@
 /**
  * The shell's topic actions menu: *Renomear* (a `PATCH` of the title alone),
- * *Novo subtópico*, *Arquivar* (asks, then one `DELETE`) and *Copiar ID* —
+ * *Novo subtópico*, *Mover para…* (its dialog is covered in
+ * `subtopics/__tests__/topic-move.test.tsx`), *Arquivar* (asks, then one
+ * `DELETE`) and *Copiar ID* —
  * and what the tab underneath does when the topic changes from the menu.
  */
 import type { ReactNode } from 'react';
@@ -61,23 +63,24 @@ beforeEach(() => {
 });
 
 describe('topic actions menu', () => {
-  it('lists Renomear, Novo subtópico, Arquivar and Copiar ID', async () => {
+  it('lists Renomear, Novo subtópico, Mover para…, Arquivar and Copiar ID', async () => {
     const user = userEvent.setup();
     await renderTopicRoute('kyu8', <AdminTopicContentPage />);
 
     const menu = await openMenu(user);
     expect(within(menu).getAllByRole('menuitem').map((el) => el.textContent)).toEqual([
-      d.actions.rename, d.actions.newSubtopic, d.actions.archive, d.actions.copyId,
+      d.actions.rename, d.actions.newSubtopic, d.actions.move, d.actions.archive, d.actions.copyId,
     ]);
   });
 
-  it('does not offer Arquivar on an archived topic', async () => {
+  it('offers neither Arquivar nor Mover para… on an archived topic', async () => {
     const user = userEvent.setup();
     mocks.client.adminTopics.list.mockResolvedValue(withKyu8({ status: 'archived', archived: true }));
     await renderTopicRoute('kyu8', <AdminTopicContentPage />);
 
     const menu = await openMenu(user);
     expect(within(menu).queryByRole('menuitem', { name: d.actions.archive })).toBeNull();
+    expect(within(menu).queryByRole('menuitem', { name: d.actions.move })).toBeNull();
     expect(within(menu).getAllByRole('menuitem')).toHaveLength(3);
   });
 

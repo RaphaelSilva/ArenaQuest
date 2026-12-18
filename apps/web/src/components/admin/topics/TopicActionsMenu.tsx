@@ -9,8 +9,8 @@ import { useTopicActions } from './use-topic-actions';
 
 /**
  * The shell's menu for the topic itself: *Renomear*, *Novo subtópico*,
- * *Arquivar* (not offered once archived — it is one-way) and *Copiar ID*.
- * M33 Task 05 adds *Mover para…* to `items`.
+ * *Mover para…*, *Arquivar* and *Copiar ID*. An archived topic is offered
+ * neither a move (it takes no part in ordering) nor *Arquivar* (it is one-way).
  */
 export function TopicActionsMenu({ topic }: { topic: TopicNode }) {
   const dict = useDict();
@@ -32,7 +32,10 @@ export function TopicActionsMenu({ topic }: { topic: TopicNode }) {
     { key: 'new-subtopic', label: d.actions.newSubtopic, onSelect: () => actions.addSubtopic(topic.id) },
     ...(isArchivedTopic(topic)
       ? []
-      : [{ key: 'archive', label: d.actions.archive, danger: true, onSelect: () => actions.archive(topic) }]),
+      : [
+          { key: 'move', label: d.actions.move, onSelect: () => actions.move(topic) },
+          { key: 'archive', label: d.actions.archive, danger: true, onSelect: () => actions.archive(topic) },
+        ]),
     { key: 'copy-id', label: d.actions.copyId, onSelect: () => void copyId() },
   ];
 

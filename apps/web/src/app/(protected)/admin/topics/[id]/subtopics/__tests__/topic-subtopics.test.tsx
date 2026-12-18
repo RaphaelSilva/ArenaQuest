@@ -3,7 +3,8 @@
  * order with position, title, subtopic count and status; archived ones in a
  * group after the live ones; the empty state; *Novo subtópico*; and the row
  * menu's *Renomear* (a `PATCH` of the title alone) and *Arquivar* (asks, then
- * one `DELETE`).
+ * one `DELETE`). Moving and reordering are in `topic-move.test.tsx` and
+ * `topic-reorder.test.tsx`.
  */
 import type { ReactNode } from 'react';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -113,12 +114,14 @@ describe('Subtópicos tab', () => {
     expect(rowOf('8º Kyu').querySelector('.opacity-50')).toBeNull();
   });
 
-  it('offers Renomear and Arquivar on a live row, and only Renomear on an archived one', async () => {
+  it('offers rename, the three moves and Arquivar on a live row, and only Renomear on an archived one', async () => {
     const user = userEvent.setup();
     await openTab();
 
     let menu = await openRowMenu(user, '8º Kyu');
-    expect(within(menu).getAllByRole('menuitem').map((el) => el.textContent)).toEqual([d.actions.rename, d.actions.archive]);
+    expect(within(menu).getAllByRole('menuitem').map((el) => el.textContent)).toEqual([
+      d.actions.rename, d.actions.move, d.actions.moveUp, d.actions.moveDown, d.actions.archive,
+    ]);
     await user.keyboard('{Escape}');
 
     menu = await openRowMenu(user, 'Antigo');
