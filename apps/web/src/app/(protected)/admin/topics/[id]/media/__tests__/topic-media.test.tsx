@@ -111,7 +111,7 @@ describe('Mídia tab', () => {
     expect(mocks.client.adminMedia.list).not.toHaveBeenCalled();
   });
 
-  it('parity #17 · #22 — reloads the list after an upload and after a delete', async () => {
+  it('parity #17 · parity #22 — reloads the list after an upload and after a delete', async () => {
     const user = userEvent.setup();
     await renderTopicRoute('kyu9', <AdminTopicMediaPage />);
     await screen.findByTestId('media-list');

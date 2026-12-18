@@ -138,7 +138,7 @@ describe('Ajustes tab — the route and its sections', () => {
 });
 
 describe('Ajustes tab — publish controls follow the role', () => {
-  it('parity #12 · #24 — a content creator on a draft is not offered "Publicado" and sees why', async () => {
+  it('parity #12 · parity #24 — a content creator on a draft is not offered "Publicado" and sees why', async () => {
     mocks.session.isAdmin = false;
     const select = await openTab();
 
@@ -232,7 +232,7 @@ describe('Ajustes tab — publish controls follow the role', () => {
 });
 
 describe('Ajustes tab — what it saves', () => {
-  it('parity #13 · #14 — sends one PATCH with exactly visibility, estimatedMinutes and prerequisiteIds when the status is untouched', async () => {
+  it('parity #13 · parity #14 — sends one PATCH with exactly visibility, estimatedMinutes and prerequisiteIds when the status is untouched', async () => {
     const user = userEvent.setup();
     await openTab();
 
