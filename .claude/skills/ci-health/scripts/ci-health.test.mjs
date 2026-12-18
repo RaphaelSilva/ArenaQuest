@@ -22,6 +22,7 @@ test('classify: the failures this repository has actually had', () => {
   const t = classify('x\tnot ok 678 - db-reset-local is local-only\n');
   assert.deepEqual([t.id, t.detail], ['node-test', 'db-reset-local is local-only']);
   assert.equal(classify('returned no preview.urls[0] https URL').id, 'preview-urls');
+  assert.equal(classify('Failed to download https://api.github.com/repos/oasdiff/oasdiff/releases/latest\nError: Failed to get oasdiff version.').id, 'oasdiff-install');
   assert.equal(classify('something nobody has seen'), null);
 });
 

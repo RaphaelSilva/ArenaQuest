@@ -51,6 +51,12 @@ export const SIGNATURES = [
     fix: 'Re-enable them on the Worker subdomain setting, then redeploy the preview (see the preview-candidate skill).',
   },
   {
+    id: 'oasdiff-install',
+    match: /Failed to get oasdiff version|Failed to download https:\/\/api\.github\.com\/repos\/oasdiff/,
+    cause: 'The oasdiff installer could not reach the GitHub API (rate limit on the runner IP).',
+    fix: 'Keep the version pinned in ci.yml (`version=<x.y.z> sh`); re-run the job if it is already pinned.',
+  },
+  {
     id: 'oasdiff-missing',
     match: /oasdiff: (command )?not found|oasdiff.*No such file/,
     cause: 'The oasdiff binary was not found after its installer ran.',

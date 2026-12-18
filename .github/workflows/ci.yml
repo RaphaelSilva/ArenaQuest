@@ -67,16 +67,20 @@ jobs:
 
       - name: Run oasdiff Breaking Change Check
         if: github.event_name == 'pull_request'
+        env:
+          # Read from the event, not from the GitHub API: an unauthenticated call
+          # from a shared runner IP is rate-limited at random.
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') && 'yes' || '' }}
         run: |
-          # Install oasdiff
-          curl -fsSL https://raw.githubusercontent.com/tufin/oasdiff/main/install.sh | sh
+          # Install oasdiff. The version is pinned: without it the installer asks the
+          # GitHub API for the latest release, and that unauthenticated call fails
+          # with 403 whenever the runner's IP is rate-limited.
+          curl -fsSL https://raw.githubusercontent.com/oasdiff/oasdiff/main/install.sh | version=1.11.7 sh
           # The installer moved from ~/.oasdiff/bin to /usr/local/bin; resolve through PATH first.
           OASDIFF=$(command -v oasdiff || echo "$HOME/.oasdiff/bin/oasdiff")
           # Retrieve main openapi.json
           git fetch origin main --depth=1
           git show origin/main:apps/api/openapi.json > base-openapi.json || echo "{}" > base-openapi.json
-          # Query GitHub API for 'breaking-change' label
-          HAS_LABEL=$(curl -s "https://api.github.com/repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}" | jq -r '.labels[].name' | grep -i 'breaking-change' || true)
           if [ -n "$HAS_LABEL" ]; then
             echo "PR carries 'breaking-change' label. Skipping breaking change enforcement."
             "$OASDIFF" breaking base-openapi.json apps/api/openapi.json || true
