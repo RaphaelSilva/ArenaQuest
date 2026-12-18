@@ -72,10 +72,11 @@ jobs:
           # from a shared runner IP is rate-limited at random.
           HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'breaking-change') && 'yes' || '' }}
         run: |
-          # Install oasdiff. The version is pinned: without it the installer asks the
+          # Install oasdiff. The version is pinned (raise it deliberately; it must read
+          # OpenAPI 3.1, which 1.11 does not): without it the installer asks the
           # GitHub API for the latest release, and that unauthenticated call fails
           # with 403 whenever the runner's IP is rate-limited.
-          curl -fsSL https://raw.githubusercontent.com/oasdiff/oasdiff/main/install.sh | version=1.11.7 sh
+          curl -fsSL https://raw.githubusercontent.com/oasdiff/oasdiff/main/install.sh | version=1.46.0 sh
           # The installer moved from ~/.oasdiff/bin to /usr/local/bin; resolve through PATH first.
           OASDIFF=$(command -v oasdiff || echo "$HOME/.oasdiff/bin/oasdiff")
           # Retrieve main openapi.json
