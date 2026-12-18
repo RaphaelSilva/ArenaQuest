@@ -215,7 +215,7 @@ Out of scope (explicit, from RFC 0029 Non-Goals):
 | 02 | [Topic shell, tab routes and the Conteúdo tab](./02-topic-shell-tab-routes-and-content-tab.task.md) | 2 | Frontend | ✅ Done |
 | 03 | [Ajustes tab](./03-settings-tab.task.md) | 2 | Frontend | ✅ Done |
 | 04 | [Mídia and Subtópicos tabs and the topic actions menu](./04-media-and-subtopics-tabs-and-actions-menu.task.md) | 2 | Frontend | ✅ Done |
-| 05 | [Move topic dialog and sibling reorder](./05-move-topic-dialog-and-sibling-reorder.task.md) | 3 | Frontend | ☐ Open |
+| 05 | [Move topic dialog and sibling reorder](./05-move-topic-dialog-and-sibling-reorder.task.md) | 3 | Frontend | ✅ Done |
 | 06 | [Topic picker: switcher and prerequisites by title](./06-topic-picker-switcher-and-prerequisites.task.md) | 3 | Frontend | ☐ Open |
 | 07 | [Media actions at phone width](./07-media-actions-at-phone-width.task.md) | 3 | Frontend | ☐ Open |
 | 08 | [Start screen; the tree and detail split is removed](./08-start-screen-replaces-the-tree.task.md) | 4 | Frontend | ☐ Open |

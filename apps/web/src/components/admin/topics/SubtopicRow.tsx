@@ -8,6 +8,7 @@ import type { TopicNode } from '@web/lib/admin-topics-api';
 import { adminTopicHref } from './AdminTopicTabs';
 import { STATUS_BADGE_MAP } from './topic-status-badge';
 import { isArchivedTopic } from './use-archive-topic';
+import type { RowDrag } from './use-sibling-reorder';
 
 export type SubtopicRowProps = {
   topic: TopicNode;
@@ -17,15 +18,19 @@ export type SubtopicRowProps = {
   subtopicCount: number;
   /** The row menu's entries; an empty list shows no menu. */
   actions: readonly ActionMenuItem[];
+  /** The drag wiring; without it the row has no handle and takes no drop. */
+  drag?: RowDrag;
 };
 
 /**
  * One topic of a list: its position, its title — the link that opens it — the
  * number of subtopics, the status, *Abrir* and a menu. A single click or tap
- * does everything; an archived topic is dimmed and still opens.
- * M33 Task 05 adds the reorder controls here, before the position.
+ * does everything; an archived topic is dimmed and still opens. With `drag`,
+ * a handle before the position drags the row (from 640 px — a touch screen
+ * and the keyboard reorder from the menu) and an accent line shows where a
+ * dragged sibling would land.
  */
-export function SubtopicRow({ topic, position, subtopicCount, actions }: SubtopicRowProps) {
+export function SubtopicRow({ topic, position, subtopicCount, actions, drag }: SubtopicRowProps) {
   const dict = useDict();
   const d = dict.admin.topics;
   const title = topic.title || d.untitledTopic;
@@ -38,10 +43,45 @@ export function SubtopicRow({ topic, position, subtopicCount, actions }: Subtopi
 
   return (
     <li
-      className="flex min-w-0 items-center gap-2 border-b py-1 sm:gap-3"
-      style={{ borderColor: 'var(--aq-border)' }}
+      className={`flex min-w-0 items-center gap-2 border-b py-1 sm:gap-3 ${drag?.dragging ? 'opacity-50' : ''}`}
+      style={{
+        borderColor: 'var(--aq-border)',
+        boxShadow: drag?.dropEdge
+          ? `inset 0 ${drag.dropEdge === 'before' ? '2px' : '-2px'} 0 var(--aq-accent)`
+          : undefined,
+      }}
       data-testid="subtopic-row"
+      data-topic-row={topic.id}
+      data-drop-edge={drag?.dropEdge ?? undefined}
+      onDragOver={drag?.onDragOver}
+      onDragLeave={drag?.onDragLeave}
+      onDrop={drag?.onDrop}
     >
+      {drag && (
+        <span
+          draggable
+          aria-hidden="true"
+          title={d.move.dragHint}
+          data-testid="subtopic-drag-handle"
+          onDragStart={(event) => {
+            const row = event.currentTarget.closest('li');
+            if (row && event.dataTransfer?.setDragImage) event.dataTransfer.setDragImage(row, 0, 0);
+            drag.onDragStart(event);
+          }}
+          onDragEnd={drag.onDragEnd}
+          className="hidden h-11 w-5 flex-shrink-0 cursor-grab items-center justify-center active:cursor-grabbing sm:flex"
+          style={{ color: 'var(--aq-text3)' }}
+        >
+          <svg viewBox="0 0 12 20" className="h-4 w-3" fill="currentColor">
+            <circle cx="3" cy="4" r="1.5" />
+            <circle cx="9" cy="4" r="1.5" />
+            <circle cx="3" cy="10" r="1.5" />
+            <circle cx="9" cy="10" r="1.5" />
+            <circle cx="3" cy="16" r="1.5" />
+            <circle cx="9" cy="16" r="1.5" />
+          </svg>
+        </span>
+      )}
       <div className={`flex min-w-0 flex-1 items-center gap-2 sm:gap-3 ${isArchivedTopic(topic) ? 'opacity-50' : ''}`}>
         <span
           aria-label={d.subtopics.position(position)}

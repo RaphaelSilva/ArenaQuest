@@ -6,6 +6,7 @@ import type { TopicNode } from '@web/lib/admin-topics-api';
 import { SubtopicRow } from './SubtopicRow';
 import { childrenOf } from './topic-tree';
 import { isArchivedTopic } from './use-archive-topic';
+import type { SiblingReorder } from './use-sibling-reorder';
 
 export type SubtopicListProps = {
   /** The topics to list, already in order (one parent's children, or the roots). */
@@ -16,16 +17,20 @@ export type SubtopicListProps = {
   label: string;
   /** The row menu of one topic. */
   rowActions: (topic: TopicNode) => readonly ActionMenuItem[];
+  /** Makes the live rows draggable among themselves (`useSiblingReorder`); omit for a fixed list. */
+  reorder?: SiblingReorder;
 };
 
 /**
  * Topics as rows, in order: the live ones first, then the archived ones as a
  * dimmed group of their own. Positions run through both groups, as shown.
+ * With `reorder`, a live row can be dragged to another place among the live
+ * ones; archived rows take no part.
  * It lists what it is given and reads nothing itself, so the same rows serve a
  * topic's children and — M33 Task 08 — the root list, where a hide-archived
  * toggle drops the second group.
  */
-export function SubtopicList({ topics, nodes, label, rowActions }: SubtopicListProps) {
+export function SubtopicList({ topics, nodes, label, rowActions, reorder }: SubtopicListProps) {
   const dict = useDict();
   const d = dict.admin.topics.subtopics;
   const live = topics.filter((t) => !isArchivedTopic(t));
@@ -38,6 +43,7 @@ export function SubtopicList({ topics, nodes, label, rowActions }: SubtopicListP
       position={position}
       subtopicCount={childrenOf(nodes, topic.id).length}
       actions={rowActions(topic)}
+      drag={reorder?.dragFor(topic)}
     />
   );
 
