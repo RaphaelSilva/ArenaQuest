@@ -68,7 +68,17 @@ async function openTab() {
 const optionValues = (select: HTMLSelectElement) => Array.from(select.options).map((o) => o.value);
 const visibility = () => screen.getByRole('combobox', { name: d.detail.visibilityLabel }) as HTMLSelectElement;
 const minutes = () => screen.getByRole('spinbutton', { name: d.detail.minutesLabel }) as HTMLInputElement;
-const prereqs = () => screen.getByRole('textbox', { name: d.detail.prereqIdsLabel }) as HTMLInputElement;
+/** The prerequisite chips, as the ids they stand for, in order. */
+const prereqs = () =>
+  Array.from(screen.getByTestId('topic-settings').querySelectorAll('[data-prerequisite-id]')).map((chip) =>
+    chip.getAttribute('data-prerequisite-id'),
+  );
+/** Adds a prerequisite the way the operator does: the picker, by title. */
+async function addPrereq(user: ReturnType<typeof userEvent.setup>, title: string) {
+  await user.click(screen.getByRole('button', { name: d.prereqs.add }));
+  await user.type(screen.getByRole('combobox', { name: d.prereqs.searchLabel }), title);
+  await user.click(screen.getByRole('option', { name: new RegExp(`^${title}`) }));
+}
 const saveButton = () => screen.getByRole('button', { name: d.content.save });
 const unsaved = () => screen.getByTestId('topic-settings-unsaved');
 
@@ -112,7 +122,7 @@ describe('Ajustes tab — the route and its sections', () => {
       d.detail.statusLabel,
       d.detail.visibilityLabel,
       d.detail.minutesLabel,
-      d.detail.prereqIdsLabel,
+      d.prereqs.heading,
       d.settings.idHeading,
       d.settings.archiveHeading,
     ]);
@@ -120,7 +130,8 @@ describe('Ajustes tab — the route and its sections', () => {
     expect(visibility().value).toBe('restricted');
     expect(screen.getByText(d.detail.visibilityHelp)).toBeInTheDocument();
     expect(minutes().value).toBe('10');
-    expect(prereqs().value).toBe('kyu9');
+    expect(prereqs()).toEqual(['kyu9']);
+    expect(screen.getByRole('list', { name: d.prereqs.heading })).toHaveTextContent('9º Kyu');
     expect(unsaved()).toBeEmptyDOMElement();
     expect(saveButton()).toBeDisabled();
   });
@@ -191,7 +202,7 @@ describe('Ajustes tab — publish controls follow the role', () => {
 
     await user.clear(minutes());
     await user.type(minutes(), '45');
-    await user.type(prereqs(), ', kata');
+    await addPrereq(user, 'Kata');
     await user.selectOptions(visibility(), 'private');
     await user.selectOptions(select, 'published');
     await user.click(saveButton());
@@ -201,7 +212,7 @@ describe('Ajustes tab — publish controls follow the role', () => {
     expect(select.value).toBe('published');
     expect(visibility().value).toBe('private');
     expect(minutes().value).toBe('45');
-    expect(prereqs().value).toBe('kyu9, kata');
+    expect(prereqs()).toEqual(['kyu9', 'kata']);
     expect(unsaved()).toHaveTextContent(d.content.unsaved);
   });
 
@@ -228,8 +239,7 @@ describe('Ajustes tab — what it saves', () => {
     await user.selectOptions(visibility(), 'public');
     await user.clear(minutes());
     await user.type(minutes(), '25');
-    await user.clear(prereqs());
-    await user.type(prereqs(), 'kyu9 , kata,, ');
+    await addPrereq(user, 'Kata');
     expect(unsaved()).toHaveTextContent(d.content.unsaved);
 
     await user.click(saveButton());

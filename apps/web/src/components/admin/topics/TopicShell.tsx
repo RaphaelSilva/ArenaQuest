@@ -10,11 +10,12 @@ import { TopicActionsMenu } from './TopicActionsMenu';
 import { TopicNotFound } from './TopicNotFound';
 import { TopicPath } from './TopicPath';
 import { TopicSiblingList } from './TopicSiblingList';
+import { TopicSwitcher } from './TopicSwitcher';
 import { STATUS_BADGE_MAP } from './topic-status-badge';
 
 /**
  * The frame every tab of `/admin/topics/{id}` shares: the path, the title
- * with its status and actions menu, the tab bar, the active tab's route and — from `xl`, beside
+ * with its status, *Trocar de tópico* and the actions menu, the tab bar, the active tab's route and — from `xl`, beside
  * it — the sibling list. It reads the one list `AdminTopicProvider` loaded,
  * and renders the tab only once the topic is known: a tab never sees a
  * missing topic.
@@ -58,7 +59,10 @@ export function TopicShell({ children }: { children: ReactNode }) {
           <Badge status={STATUS_BADGE_MAP[topic.status] || 'draft'} className="flex-shrink-0">
             {statusLabel}
           </Badge>
-          <TopicActionsMenu topic={topic} />
+          <div className="ml-auto flex flex-shrink-0 items-center gap-2">
+            <TopicSwitcher topicId={topic.id} />
+            <TopicActionsMenu topic={topic} />
+          </div>
         </div>
         <AdminTopicTabs topicId={topic.id} />
       </header>
