@@ -666,6 +666,24 @@ export const dictPt = {
         archiveHelp: 'Arquiva este tópico e todos os seus descendentes. Não há como restaurar um tópico arquivado.',
         archivedNotice: 'Este tópico está arquivado.',
       },
+      actions: {
+        menuLabel: 'Ações do tópico',
+        rowMenuLabel: (title: string) => `Ações de ${title}`,
+        rename: 'Renomear',
+        newSubtopic: 'Novo subtópico',
+        archive: 'Arquivar',
+        copyId: 'Copiar ID',
+        renameHeading: 'Renomear tópico',
+        renameSave: 'Salvar',
+        topicRenamed: 'Tópico renomeado',
+      },
+      subtopics: {
+        heading: (count: number) => `Subtópicos (${count})`,
+        position: (position: number) => `Posição ${position}`,
+        count: (count: number) => (count === 0 ? 'Sem subtópicos' : count === 1 ? '1 subtópico' : `${count} subtópicos`),
+        archivedGroup: 'Arquivados',
+        empty: 'Este tópico ainda não tem subtópicos. Crie o primeiro com "Novo subtópico".',
+      },
       notFound: {
         title: 'Tópico não encontrado',
         message: 'Nenhum tópico corresponde a este endereço. Ele pode ter sido removido.',
@@ -709,6 +727,8 @@ export const dictPt = {
       media: {
         sectionTitle: 'Anexos de Mídia',
         sectionSubtitle: 'Faça upload e gerencie arquivos associados a este tópico.',
+        loading: 'Carregando mídia…',
+        retry: 'Tentar novamente',
         // A cópia do ciclo de vida vive em `admin.uploader`; aqui fica apenas a
         // cópia que descreve *o que tópicos aceitam*, entregue ao uploader
         // compartilhado por `useTopicMediaTarget`.

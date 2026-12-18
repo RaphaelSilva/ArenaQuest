@@ -21,8 +21,8 @@ export type AdminTopicTab = {
  */
 export const ADMIN_TOPIC_TABS: readonly AdminTopicTab[] = [
   { key: 'content', segment: null, routeExists: true },
-  { key: 'media', segment: 'media', routeExists: false },
-  { key: 'subtopics', segment: 'subtopics', routeExists: false },
+  { key: 'media', segment: 'media', routeExists: true },
+  { key: 'subtopics', segment: 'subtopics', routeExists: true },
   { key: 'settings', segment: 'settings', routeExists: true },
 ];
 

@@ -55,6 +55,18 @@ function ContentFields({ topic }: { topic: TopicNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // A rename made outside this tab (the topic actions menu) reaches the list,
+  // not these fields: follow it, so a later save here cannot send the old title
+  // back. A title being typed is kept — it is still an unsaved edit.
+  const [seenTitle, setSeenTitle] = useState(topic.title);
+  if (topic.title !== seenTitle) {
+    setSeenTitle(topic.title);
+    if (topic.title !== saved.title) {
+      if (title === saved.title) setTitle(topic.title);
+      setSaved({ ...saved, title: topic.title });
+    }
+  }
+
   const current: ContentValues = { title, content, tags: tags.map((t) => t.name) };
   const dirty = !sameValues(current, saved);
   useUnsavedChangesGuard(dirty, d.content.leaveConfirm);

@@ -71,12 +71,14 @@ describe('admin topic shell', () => {
     expect(screen.getByText(d.detail.statusPublished)).toBeInTheDocument();
   });
 
-  it('lists the tabs whose route exists, Conteúdo active at the base address, with 44 px targets', async () => {
+  it('lists the four tabs in their fixed order, Conteúdo active at the base address, with 44 px targets', async () => {
     await renderTopicRoute('kyu9', <AdminTopicContentPage />);
 
     const tabs = await screen.findByRole('navigation', { name: d.tabs.navLabel });
     expect(hrefs(tabs)).toEqual([
       [d.tabs.content, '/admin/topics/kyu9'],
+      [d.tabs.media, '/admin/topics/kyu9/media'],
+      [d.tabs.subtopics, '/admin/topics/kyu9/subtopics'],
       [d.tabs.settings, '/admin/topics/kyu9/settings'],
     ]);
     const link = within(tabs).getByRole('link', { name: d.tabs.content });
