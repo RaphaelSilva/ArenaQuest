@@ -656,7 +656,7 @@ export const dictPt = {
       },
       settings: {
         statusLocked: 'Um tópico arquivado não muda de status.',
-        prereqHelp: 'IDs de tópicos que o aluno precisa concluir antes deste, separados por vírgula.',
+        prereqHelp: 'Tópicos que o aluno precisa concluir antes deste.',
         idHeading: 'ID do tópico',
         idHelp: 'O identificador deste tópico em links, importações e ferramentas.',
         copyId: 'Copiar ID',
@@ -665,6 +665,28 @@ export const dictPt = {
         archiveHeading: 'Arquivar',
         archiveHelp: 'Arquiva este tópico e todos os seus descendentes. Não há como restaurar um tópico arquivado.',
         archivedNotice: 'Este tópico está arquivado.',
+      },
+      picker: {
+        searchPlaceholder: 'Buscar por título ou tag…',
+        resultsLabel: 'Tópicos encontrados',
+        resultCount: (count: number) => (count === 1 ? '1 tópico encontrado' : `${count} tópicos encontrados`),
+        noMatches: 'Nenhum tópico encontrado.',
+        rootPath: 'Tópico raiz',
+        close: 'Fechar',
+      },
+      switcher: {
+        open: 'Trocar de tópico',
+        heading: 'Trocar de tópico',
+        searchLabel: 'Buscar tópico',
+      },
+      prereqs: {
+        heading: 'Pré-requisitos',
+        empty: 'Nenhum pré-requisito.',
+        add: 'Adicionar pré-requisito',
+        remove: (title: string) => `Remover ${title}`,
+        unknown: 'tópico não encontrado',
+        pickerHeading: 'Adicionar pré-requisito',
+        searchLabel: 'Buscar tópico',
       },
       actions: {
         menuLabel: 'Ações do tópico',

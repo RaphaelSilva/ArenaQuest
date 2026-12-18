@@ -657,7 +657,7 @@ export const dictEn = {
       },
       settings: {
         statusLocked: 'An archived topic does not change status.',
-        prereqHelp: 'IDs of the topics a student must complete before this one, separated by commas.',
+        prereqHelp: 'Topics a student must complete before this one.',
         idHeading: 'Topic ID',
         idHelp: 'The identifier of this topic in links, imports and tools.',
         copyId: 'Copy ID',
@@ -666,6 +666,28 @@ export const dictEn = {
         archiveHeading: 'Archive',
         archiveHelp: 'Archives this topic and all its descendants. An archived topic cannot be restored.',
         archivedNotice: 'This topic is archived.',
+      },
+      picker: {
+        searchPlaceholder: 'Search by title or tag…',
+        resultsLabel: 'Matching topics',
+        resultCount: (count: number) => (count === 1 ? '1 topic found' : `${count} topics found`),
+        noMatches: 'No topic found.',
+        rootPath: 'Root topic',
+        close: 'Close',
+      },
+      switcher: {
+        open: 'Switch topic',
+        heading: 'Switch topic',
+        searchLabel: 'Search topics',
+      },
+      prereqs: {
+        heading: 'Prerequisites',
+        empty: 'No prerequisites.',
+        add: 'Add prerequisite',
+        remove: (title: string) => `Remove ${title}`,
+        unknown: 'topic not found',
+        pickerHeading: 'Add prerequisite',
+        searchLabel: 'Search topics',
       },
       actions: {
         menuLabel: 'Topic actions',

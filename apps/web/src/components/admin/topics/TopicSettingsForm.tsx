@@ -182,17 +182,17 @@ function SettingsFields({ topic }: { topic: TopicNode }) {
 
         <SettingsSection
           headingId="ts-prereqs-heading"
-          heading={d.detail.prereqIdsLabel}
+          heading={d.prereqs.heading}
           description={d.settings.prereqHelp}
           descriptionId="ts-prereqs-help"
         >
-          {/* M33 Task 06 swaps this field for the picker by title; the ids contract stays. */}
+          {/* Picked by title, stored and sent as ids. */}
           <TopicPrerequisitesField
             labelledBy="ts-prereqs-heading"
             describedBy="ts-prereqs-help"
+            topicId={topic.id}
             value={prerequisiteIds}
             onChange={setPrerequisiteIds}
-            className={`w-full ${FIELD_CLASS}`}
           />
         </SettingsSection>
       </form>
