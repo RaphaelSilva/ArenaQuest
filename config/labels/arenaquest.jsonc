@@ -20,7 +20,7 @@
       "webOrigin":    "arenaquest-web-staging.pages.dev",
       "worker":       "api-staging",
       "pagesProject": "arenaquest-web-staging",
-      "d1":   { "name": "arenaquest-db-staging", "id": "6a2f5784-c57e-46ae-a858-27ca876f1dfe" },
+      "d1":   { "name": "arenaquest-db-staging", "id": "5b345f3d-ffe0-4a98-aee5-11a01535710c" },
       "kv":   { "binding": "RATE_LIMIT_KV", "id": "c697147935024190ada81e743c3479d9" },
       "r2":   { "bucket": "arenaquest-media-staging", "s3Endpoint": "https://1d2505ce8bda0a19b128ae074c38ee1a.r2.cloudflarestorage.com", "publicBase": "https://1d2505ce8bda0a19b128ae074c38ee1a.r2.cloudflarestorage.com" },
       "cookieSameSite": "None",
