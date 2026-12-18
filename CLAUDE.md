@@ -139,9 +139,11 @@ row counts, verified before `d1/production/manifest.json` is updated) and
 { at, ok, mismatches }`). The media mirror (`make backup-r2-prod LABEL=x`,
 `scripts/backup/mirror-r2.mjs`: incremental copy under `r2/production/`, deleted objects
 tombstoned 90 days) is **manual only** and no longer scheduled. **A release that touches
-the API takes a dump first**: `make deploy-prod` / `make deploy-api-prod` and the *Deploy
-Production* workflow run the export before the deploy CLI and deploy nothing when it
-fails (`SKIP_BACKUP=1` overrides). A failed health check, export or drill fails that label's job; staging is never
+the API takes a dump first**: `make deploy-prod` / `make deploy-api-prod` run the export
+before the deploy CLI and deploy nothing when it fails (`SKIP_BACKUP=1` overrides), and
+the *Deploy Production* workflow **depends on the Backups workflow** — its first job calls
+`backup.yml` (`workflow_call`, `secrets: inherit`, the `backups` environment's credentials)
+for that label and the deploy job `needs` it. A failed health check, export or drill fails that label's job; staging is never
 backed up and nothing writes to a remote database. **Restore is manual** — Time Travel,
 dump restore and R2 copy-back are tier-3 commands a human runs from
 `docs/operations/backup-restore.md`; no target or script wraps them. The off-account copy
