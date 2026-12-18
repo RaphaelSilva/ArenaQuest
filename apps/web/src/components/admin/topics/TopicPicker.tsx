@@ -25,6 +25,8 @@ export type TopicPickerProps = {
   onPick?: (topic: TopicNode) => void;
   /** The search field, for a dialog that focuses it on open. */
   inputRef?: Ref<HTMLInputElement>;
+  /** Lists nothing until something is typed — for a page that already shows its topics. */
+  searchOnly?: boolean;
   /** Classes of the result list — a dialog caps its height, a page lets it grow. */
   listClassName?: string;
 };
@@ -40,7 +42,7 @@ const OPTION_CLASS =
  * active one. Every result is at least 44 px tall. It works inline on a page
  * and inside `TopicPickerDialog`.
  */
-export function TopicPicker({ topics, label, exclude, hrefFor, onPick, inputRef, listClassName = '' }: TopicPickerProps) {
+export function TopicPicker({ topics, label, exclude, hrefFor, onPick, inputRef, searchOnly = false, listClassName = '' }: TopicPickerProps) {
   const dict = useDict();
   const d = dict.admin.topics;
   const p = d.picker;
@@ -48,7 +50,11 @@ export function TopicPicker({ topics, label, exclude, hrefFor, onPick, inputRef,
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const results = useMemo(() => searchTopics(topics, query, { exclude }), [topics, query, exclude]);
+  const idle = searchOnly && query.trim() === '';
+  const results = useMemo(
+    () => (idle ? [] : searchTopics(topics, query, { exclude })),
+    [idle, topics, query, exclude],
+  );
   const active = Math.min(activeIndex, results.length - 1);
   const optionId = (index: number) => `${ids.option}-${index}`;
 
@@ -105,10 +111,10 @@ export function TopicPicker({ topics, label, exclude, hrefFor, onPick, inputRef,
       />
 
       <p role="status" className="sr-only">
-        {results.length === 0 ? p.noMatches : p.resultCount(results.length)}
+        {idle ? '' : results.length === 0 ? p.noMatches : p.resultCount(results.length)}
       </p>
 
-      {results.length === 0 && (
+      {results.length === 0 && !idle && (
         <p className="py-4 text-sm" style={{ color: 'var(--aq-text2)' }} data-testid="topic-picker-empty">
           {p.noMatches}
         </p>

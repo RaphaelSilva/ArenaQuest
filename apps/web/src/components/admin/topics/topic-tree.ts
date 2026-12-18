@@ -6,8 +6,6 @@ import type { TopicNode } from '@web/lib/admin-topics-api';
  * whose parent is missing from that list as a root, so nothing is dropped.
  */
 
-export type TreeNode = TopicNode & { children: TreeNode[] };
-
 /** The fields the helpers read; the admin `TopicNode` satisfies it. */
 export type TreeTopic = Pick<TopicNode, 'id' | 'parentId' | 'title' | 'order' | 'archived' | 'status'>;
 
@@ -19,29 +17,6 @@ type Linked = Pick<TopicNode, 'id' | 'parentId' | 'order'>;
 /** The parent id a topic effectively hangs from: `null` for a root or an orphan. */
 function effectiveParentId(topic: Linked, ids: ReadonlySet<string>): string | null {
   return topic.parentId !== null && ids.has(topic.parentId) ? topic.parentId : null;
-}
-
-/** The nested tree, siblings sorted by `order`. An orphan becomes a root. */
-export function buildTree(nodes: readonly TopicNode[]): TreeNode[] {
-  const byId = new Map<string, TreeNode>(
-    nodes.map((n) => [n.id, { ...n, children: [] }]),
-  );
-  const roots: TreeNode[] = [];
-  for (const node of byId.values()) {
-    if (node.parentId === null) {
-      roots.push(node);
-    } else {
-      const parent = byId.get(node.parentId);
-      if (parent) parent.children.push(node);
-      else roots.push(node);
-    }
-  }
-  function sortChildren(list: TreeNode[]): void {
-    list.sort((a, b) => a.order - b.order);
-    for (const n of list) sortChildren(n.children);
-  }
-  sortChildren(roots);
-  return roots;
 }
 
 /** Root → parent of `id` (the topic itself excluded). Empty for a root, an orphan or an unknown id. */

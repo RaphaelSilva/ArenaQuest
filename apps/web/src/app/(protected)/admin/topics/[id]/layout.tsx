@@ -5,6 +5,7 @@ export const runtime = 'edge';
 import { use, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { ROLES } from '@arenaquest/shared/constants/roles';
+import { RecentTopicRecorder } from '@web/components/admin/topics/RecentTopicRecorder';
 import { TopicShell } from '@web/components/admin/topics/TopicShell';
 import { Spinner } from '@web/components/spinner';
 import { AdminTopicProvider } from '@web/context/admin-topic-context';
@@ -16,7 +17,7 @@ type AdminTopicLayoutProps = {
 };
 
 /**
- * `/admin/topics/{id}` and its tab routes. Same access rule as the tree page —
+ * `/admin/topics/{id}` and its tab routes. Same access rule as the start screen —
  * `admin` and `content_creator`, anyone else is sent to the dashboard — then
  * one `GET /admin/topics` for the shell and every tab under it.
  */
@@ -43,6 +44,7 @@ export default function AdminTopicLayout({ params, children }: AdminTopicLayoutP
 
   return (
     <AdminTopicProvider topicId={id}>
+      <RecentTopicRecorder />
       {authLoading ? authSpinner : <TopicShell>{children}</TopicShell>}
     </AdminTopicProvider>
   );
