@@ -53,7 +53,7 @@ import { contentTypeFor, formatBytes, runPool } from '../lib/api-client.mjs';
 import { defaultLocalPersistTo, localBucketName, openLocalR2 } from '../demo/media.mjs';
 import { LOCAL_DATABASE, loadAllProfiles, parseD1Json, resolveTarget } from '../demo/seed-demo.mjs';
 import { applyCommand, compareCounts, localQueryCommand } from './drill.mjs';
-import { LIST_TABLES_QUERY, buildCountSql, rowCountsFrom, tableNames } from './export-d1.mjs';
+import { LIST_TABLES_QUERY, countAllRows, tableNames } from './export-d1.mjs';
 import { firstLine, parseManifest, runCaptured } from './manifest.mjs';
 import { defaultOutDir } from './pull.mjs';
 
@@ -282,7 +282,7 @@ export async function runRestore(
 
     // 5. count + compare
     const tables = tableNames(parseD1Json(check(run(localQueryCommand(persistRoot, LIST_TABLES_QUERY)), 'listing the restored tables').stdout));
-    actual = tables.length === 0 ? {} : rowCountsFrom(parseD1Json(check(run(localQueryCommand(persistRoot, buildCountSql(tables))), 'counting the restored rows').stdout), tables);
+    actual = countAllRows(tables, (sql) => parseD1Json(check(run(localQueryCommand(persistRoot, sql)), 'counting the restored rows').stdout));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

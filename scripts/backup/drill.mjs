@@ -52,7 +52,7 @@ import { gunzipSync } from 'node:zlib';
 
 import log from '../lib/log.mjs';
 import { LOCAL_DATABASE, loadAllProfiles, parseD1Json } from '../demo/seed-demo.mjs';
-import { LIST_TABLES_QUERY, buildCountSql, formatPlan, resolveBackupTarget, rowCountsFrom, tableNames } from './export-d1.mjs';
+import { LIST_TABLES_QUERY, countAllRows, formatPlan, resolveBackupTarget, tableNames } from './export-d1.mjs';
 import { MANIFEST_KEY, firstLine, getObjectCommand, parseManifest, putObjectCommand, runCaptured, serializeManifest, setDrill, wranglerObjectStore } from './manifest.mjs';
 
 const WRANGLER = ['pnpm', '--filter', 'api', 'exec', 'wrangler'];
@@ -190,7 +190,7 @@ function restoreAndCount(run, persistTo, sqlPath) {
   check(run(applyCommand(persistTo, sqlPath)), 'wrangler d1 execute --file (local restore)');
   const tables = tableNames(parseD1Json(check(run(localQueryCommand(persistTo, LIST_TABLES_QUERY)), 'listing the restored tables').stdout));
   if (tables.length === 0) return {};
-  return rowCountsFrom(parseD1Json(check(run(localQueryCommand(persistTo, buildCountSql(tables))), 'counting the restored rows').stdout), tables);
+  return countAllRows(tables, (sql) => parseD1Json(check(run(localQueryCommand(persistTo, sql)), 'counting the restored rows').stdout));
 }
 
 /**

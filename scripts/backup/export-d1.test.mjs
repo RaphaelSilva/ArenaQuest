@@ -23,6 +23,7 @@ import {
   parseArgs,
   resolveBackupTarget,
   rowCountsFrom,
+  countAllRows,
   runExport,
   tableNames,
 } from './export-d1.mjs';
@@ -307,3 +308,16 @@ test('main: a real run with --yes drives runExport through the injected runner',
     assert.equal(code, 0);
     assert.ok(fake.objects.has(DAILY) && fake.objects.has(MANIFEST));
   }));
+
+test('countAllRows batches the count so a large schema never hits the compound-SELECT limit', () => {
+  const tables = Array.from({ length: 59 }, (_, i) => `t${i}`);
+  const statements = [];
+  const counts = countAllRows(tables, (sql) => {
+    statements.push(sql);
+    return [...sql.matchAll(/SELECT '(t\d+)' AS t/g)].map((m) => ({ t: m[1], n: 1 }));
+  });
+  assert.equal(statements.length, 3);
+  assert.ok(statements.every((sql) => sql.split(' UNION ALL ').length <= 25));
+  assert.equal(Object.keys(counts).length, 59);
+  assert.deepEqual(countAllRows([], () => { throw new Error('no query for no tables'); }), {});
+});

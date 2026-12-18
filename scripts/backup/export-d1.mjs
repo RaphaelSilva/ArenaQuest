@@ -163,8 +163,29 @@ export function buildCountSql(tables) {
   return tables.map((name) => `SELECT ${quoteLiteral(name)} AS t, COUNT(*) AS n FROM ${quoteIdent(name)}`).join(' UNION ALL ');
 }
 
+/**
+ * D1 refuses a compound SELECT with too many terms ("too many terms in compound
+ * SELECT", seen at 59 tables), so the count runs in batches of this many tables.
+ */
+export const COUNT_BATCH = 25;
+
+/**
+ * Row counts of every table: `query(sql)` runs one batch's statement and returns
+ * its `[{ t, n }]` rows. The schema grows with every milestone; the batch size
+ * does not, so the count keeps working however many tables there are.
+ */
+export function countAllRows(tables, query, batch = COUNT_BATCH) {
+  const rows = [];
+  for (let i = 0; i < tables.length; i += batch) rows.push(...query(buildCountSql(tables.slice(i, i + batch))));
+  return rowCountsFrom(rows, tables);
+}
+
+function countCommandFor(target, sql) {
+  return [...WRANGLER, 'd1', 'execute', target.database, '--remote', '--env', target.wranglerEnv, '--command', sql, '--json'];
+}
+
 export function countCommand(target, tables) {
-  return [...WRANGLER, 'd1', 'execute', target.database, '--remote', '--env', target.wranglerEnv, '--command', buildCountSql(tables), '--json'];
+  return countCommandFor(target, buildCountSql(tables));
 }
 
 /** `[{ name }]` → the table names, re-filtered here (defence in depth). */
@@ -210,7 +231,7 @@ export function buildExportPlan(target, now, { tmpDir = '<tmp>' } = {}) {
       id: 'count',
       title: 'count rows per table',
       argv: listTablesCommand(target),
-      note: "then ONE statement: SELECT '<t>' AS t, COUNT(*) AS n FROM \"<t>\" UNION ALL … (read-only)",
+      note: "then SELECT '<t>' AS t, COUNT(*) AS n FROM \"<t>\" UNION ALL …, 25 tables per statement (read-only)",
     },
     { id: 'gzip', title: 'gzip the dump', note: `zlib level 9 → ${gzPath}` },
     { id: 'hash', title: 'hash the gzipped dump', note: 'SHA-256 + bytes' },
@@ -302,7 +323,7 @@ export async function runExport(target, { run = runCaptured, now = new Date(), t
 
     // 2. count
     const tables = tableNames(parseD1Json(check(run(listTablesCommand(target)), 'listing the tables').stdout));
-    const rowCounts = tables.length === 0 ? {} : rowCountsFrom(parseD1Json(check(run(countCommand(target, tables)), 'counting rows').stdout), tables);
+    const rowCounts = countAllRows(tables, (sql) => parseD1Json(check(run(countCommandFor(target, sql)), 'counting rows').stdout));
     const totalRows = Object.values(rowCounts).reduce((sum, n) => sum + n, 0);
     log.ok(`counted ${tables.length} tables, ${totalRows} rows`);
 
