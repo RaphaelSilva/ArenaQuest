@@ -23,7 +23,7 @@ export const ADMIN_TOPIC_TABS: readonly AdminTopicTab[] = [
   { key: 'content', segment: null, routeExists: true },
   { key: 'media', segment: 'media', routeExists: false },
   { key: 'subtopics', segment: 'subtopics', routeExists: false },
-  { key: 'settings', segment: 'settings', routeExists: false },
+  { key: 'settings', segment: 'settings', routeExists: true },
 ];
 
 /** The address of a topic's page; the start screen for no id. */

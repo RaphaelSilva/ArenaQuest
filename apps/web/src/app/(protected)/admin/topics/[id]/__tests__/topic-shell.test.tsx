@@ -71,11 +71,14 @@ describe('admin topic shell', () => {
     expect(screen.getByText(d.detail.statusPublished)).toBeInTheDocument();
   });
 
-  it('lists only Conteúdo in the tab bar, active at the base address, with 44 px targets', async () => {
+  it('lists the tabs whose route exists, Conteúdo active at the base address, with 44 px targets', async () => {
     await renderTopicRoute('kyu9', <AdminTopicContentPage />);
 
     const tabs = await screen.findByRole('navigation', { name: d.tabs.navLabel });
-    expect(hrefs(tabs)).toEqual([[d.tabs.content, '/admin/topics/kyu9']]);
+    expect(hrefs(tabs)).toEqual([
+      [d.tabs.content, '/admin/topics/kyu9'],
+      [d.tabs.settings, '/admin/topics/kyu9/settings'],
+    ]);
     const link = within(tabs).getByRole('link', { name: d.tabs.content });
     expect(link).toHaveAttribute('aria-current', 'page');
     expect(link.className).toContain('min-h-11');

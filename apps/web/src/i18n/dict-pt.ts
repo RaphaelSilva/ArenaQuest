@@ -654,6 +654,18 @@ export const dictPt = {
         save: 'Salvar',
         leaveConfirm: 'Há alterações não salvas. Sair desta página e descartá-las?',
       },
+      settings: {
+        statusLocked: 'Um tópico arquivado não muda de status.',
+        prereqHelp: 'IDs de tópicos que o aluno precisa concluir antes deste, separados por vírgula.',
+        idHeading: 'ID do tópico',
+        idHelp: 'O identificador deste tópico em links, importações e ferramentas.',
+        copyId: 'Copiar ID',
+        idCopied: 'ID copiado',
+        idCopyFailed: 'Não foi possível copiar o ID.',
+        archiveHeading: 'Arquivar',
+        archiveHelp: 'Arquiva este tópico e todos os seus descendentes. Não há como restaurar um tópico arquivado.',
+        archivedNotice: 'Este tópico está arquivado.',
+      },
       notFound: {
         title: 'Tópico não encontrado',
         message: 'Nenhum tópico corresponde a este endereço. Ele pode ter sido removido.',
