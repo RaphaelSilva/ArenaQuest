@@ -4,7 +4,10 @@
 **Status:** Draft
 **Author:** raphaelsilva
 **Affected:**
-- `apps/web/src/app/(protected)/settings/page.tsx` (rewritten — the profile page: photo, personal data, *Sobre mim*, the *Financeiro* and *Senha* cards; same address)
+- `apps/web/src/app/(protected)/profile/page.tsx` (new — the profile page at `/profile`: photo, personal data, *Sobre mim*, the *Financeiro* and *Senha* cards)
+- `apps/web/src/app/(protected)/settings/page.tsx` (reduced to a redirect to `/profile`; its password form moves into the dialog)
+- `apps/web/src/app/(protected)/settings/billing/page.tsx` (its back link points to `/profile`; the page and its address are unchanged)
+- `apps/web/src/app/robots.ts` (`/profile` joins the disallowed paths)
 - `apps/web/src/components/profile/ProfileForm.tsx`, `AvatarField.tsx`, `AccountCards.tsx`, `ChangePasswordDialog.tsx` (new — the page's four blocks; the dialog carries today's password form unchanged)
 - `apps/web/src/components/layout/nav.tsx` (the *Configurações* link becomes a profile chip — photo or initials plus first name — on desktop and in the phone top bar; the drawer entry is renamed *Perfil*)
 - `apps/web/src/context/profile-context.tsx` (new — the caller's profile, loaded once per session and shared by the nav chip and the page)
@@ -27,7 +30,7 @@
 ## Summary
 
 Replace the *Configurações* page — today a link to billing and a password form — with a **profile
-page for the logged-in user**: a photo, the personal data (name, phone, e-mail), a short *Sobre mim*
+page for the logged-in user, at its own address `/profile`**: a photo, the personal data (name, phone, e-mail), a short *Sobre mim*
 text, a card that opens *Financeiro* and a card that opens the password change **in a dialog**. The
 page is one design at every width: two columns on a desktop, one column on a phone, with the same
 blocks in the same order. Behind it, the API gains what it does not have at all today — a profile
@@ -59,8 +62,9 @@ the design, not an afterthought** (owner requirement, 2026-12-19).
 ## Goals & Non-Goals
 
 **Goals**
-- One page, at the current address `/settings`, titled *Perfil*, holding: profile photo, name,
-  phone, e-mail, *Sobre mim*, access to *Financeiro*, access to the password change.
+- One page, at **`/profile`**, titled *Perfil*, holding: profile photo, name, phone, e-mail,
+  *Sobre mim*, access to *Financeiro*, access to the password change. The address says what the
+  page is; `/settings` redirects to it so no existing link breaks.
 - The page works at 390 px exactly as designed: one column, 44 px touch targets, a full-width save
   button, the password dialog inside the viewport.
 - The caller reads and writes **only their own** profile. No route in this RFC takes a user id.
@@ -79,6 +83,8 @@ the design, not an afterthought** (owner requirement, 2026-12-19).
   already works without a current password; the profile only points to it.
 - Time zone, language or notification preferences. `users.timezone` stays where it is.
 - Server-side image processing. The Worker stores what the browser sends; the browser resizes (§6).
+- **Moving the billing page.** It stays at `/settings/billing`, the address the reminder e-mails
+  and the payment provider's return already use (*Open Questions §6*).
 - Deleting an account, or exporting its data.
 - A guard against leaving the page with unsaved changes.
 
@@ -160,8 +166,8 @@ not two — which is the property the implementation must keep.
   beside the photo change when a save succeeds. (The canvas mirrors keystrokes for convenience; the
   product does not.)
 - ***Financeiro*** is a whole-card link to `/settings/billing`, with the subtitle the current link
-  already uses (`dict.settings.billingLink.subtitle`). The billing page and its back link are not
-  touched.
+  already uses (`dict.settings.billingLink.subtitle`). The billing page is not touched, except that
+  its back link (`settings/billing/page.tsx:326`) now returns to `/profile`.
 - ***Senha*** shows the consequence (*Ao trocar, outras sessões abertas serão desconectadas.*) and
   one button. When the profile says `hasPassword: false` (a Google-only account) the button is
   replaced by a line of text — *Você entra com o Google. Para criar uma senha, use "Esqueci minha
@@ -327,7 +333,7 @@ of the name — on `--aq-accent`. That is also what the nav chip shows.
 
 - **Desktop.** The *Configurações* text link is removed from the link row. At the right of the bar,
   before the theme toggle and *Sair*, a chip shows the photo (or initials) and the first name, links
-  to `/settings`, and carries `aria-current="page"` on `/settings` and under it.
+  to `/profile`, and carries `aria-current="page"` there.
 - **Phone.** The top bar becomes hamburger · logo · chip. In the drawer, the *Configurações* entry is
   renamed *Perfil*; nothing else in the drawer changes.
 - **Loading.** Until the profile arrives the chip shows a neutral circle and no name; it never shows
@@ -391,10 +397,13 @@ CREATE INDEX IF NOT EXISTS idx_email_change_requests_user_id ON email_change_req
    ten columns — six of them upload bookkeeping — to the table every auth path selects by name, and
    `D1UserRepository` would have to carry them through `findById`, `list` and the admin DTOs that do
    not want them. A 1:1 table keeps the identity record small and the profile port independent.
-2. **A new `/profile` address, `/settings` redirecting to it.** The label would match the URL.
-   Rejected for now: the billing reminders, the billing page's back link and `robots.ts` name
-   `/settings`; the address is not shown to the user. Deferred, not ruled out.
-3. **Password change as its own page (`/settings/password`).** A real address and a back button.
+2. **Keeping the page at `/settings`.** The first draft did, to avoid touching anything that names
+   that address. Rejected by the product owner (2026-12-19): a page titled *Perfil* should live at
+   `/profile`, in the app and in the code (`(protected)/profile/page.tsx`). The cost is small — the
+   nav link, one back link, `robots.ts` and a redirect — because nothing outside the web links to
+   `/settings` itself; the e-mails and the payment return link to `/settings/billing`, which does
+   not move.
+3. **Password change as its own page (`/profile/password`).** A real address and a back button.
    Rejected: the owner asked for a dialog, the form is three fields, and a page adds a navigation
    step to an action that ends where it started.
 4. **Public avatar URLs under `R2_PUBLIC_BASE`.** No expiry to manage and cacheable. Rejected: no
@@ -420,8 +429,9 @@ are written after this RFC is approved (`write-feature`, `write-tasks`).
 ### Phase 1 — Profile data and the page (~3.5 days, API then web)
 
 Migration 0035, the port and its D1 adapter, `GET` / `PATCH /v1/me/profile` (`avatarUrl` and
-`pendingEmail` always `null`), the shared limits and `normalizePhone`. On the web: the page layout at
-every width, `ProfileForm`, `AccountCards`, `ChangePasswordDialog` (moving the existing form),
+`pendingEmail` always `null`), the shared limits and `normalizePhone`. On the web: the new
+`/profile` route with the page layout at every width, the `/settings` redirect, the billing back
+link, `ProfileForm`, `AccountCards`, `ChangePasswordDialog` (moving the existing form),
 `ProfileContext`, the nav chip with initials, the dictionary keys. The photo row shows initials with
 no buttons; *E-mail* is read-only.
 
@@ -449,6 +459,7 @@ limiter. On the web: the editable field with its password prompt, the pending st
 | The profile fetch adds one request to every session start | One small `no-store` request, made once per session, that also replaces the missing name. |
 | A user changes their name to impersonate staff | Same exposure as today's registration, which already accepts any name. Out of scope; noted. |
 | E-mail change depends on outbound mail | Same dependency as password reset. On an environment whose `MAIL_DRIVER` is not `resend` the link is only printed by the console adapter, which is correct for local and wrong for a deployed label — `infra-check` already reports `RESEND_API_KEY` by name. |
+| A bookmark, an old tab or a missed link still points at `/settings` | `/settings` stays as a redirect to `/profile`; it is not removed. `/settings/billing` is a separate route and is unaffected. |
 | Renaming `layout.nav.settings` breaks a test or a missed reference | The i18n coverage script and the type checker both fail on a missing key. |
 | An avatar object outlives its row | It cannot through the API (soft delete only); if it ever does, the storage audit reports it under the `avatars/` prefix with its owner id. |
 
@@ -460,6 +471,8 @@ limiter. On the web: the editable field with its password prompt, the pending st
 - `PATCH /v1/me/profile` with `{ "email": "x@y.z" }` is `400` and changes nothing.
 - A phone of 9 digits or 16 digits is `400`; `+55 (11) 98765-4321` is stored as `5511987654321`.
 - A 281-character bio is `400`; a bio containing `<b>` is stored and rendered as those characters.
+- The page is served at `/profile`; opening `/settings` lands on `/profile`; `/settings/billing`
+  still opens billing, including with a `?checkout=` query, and its back link returns to `/profile`.
 - After a page reload the nav chip shows the user's first name and initials.
 - At 390 px: no horizontal scroll, every control at least 44 px tall, *Salvar alterações* full
   width, and the password dialog fully inside the viewport — checked against the two phone
@@ -500,9 +513,18 @@ limiter. On the web: the editable field with its password prompt, the pending st
 4. **Block order on a phone.** Form first, then *Financeiro* and *Senha* (as designed), or the two
    account cards first. — product owner, on the phone artboard.
 5. **Bio length.** 280 characters is the design's proposal, not a requirement. — product owner.
+6. **Should billing follow the profile to `/profile/billing`?** With the profile at `/profile`,
+   `/settings` is left holding only billing. Moving it is coherent but is not a rename: the
+   reminder e-mails (`billing-service.ts`) and the payment provider's return
+   (`gateway-service.ts`, `…/settings/billing?checkout=…`) build that address in the API, the
+   post-login destination recognises it, and e-mails already sent and checkouts already open
+   carry the old one — so the old address would need a permanent redirect that keeps its query
+   string. Recommended: leave it in this RFC and decide it on its own. — product owner.
 
 ### Resolved Decisions
 
+- **The profile lives at `/profile`** (`apps/web/src/app/(protected)/profile/page.tsx`), not at
+  `/settings`, which becomes a redirect. — product owner, 2026-12-19.
 - **The phone layout is part of the design.** The canvas carries the page and the password dialog at
   390 px. — product owner, 2026-12-19.
 - **The canvas is the design base** for this RFC. — product owner, 2026-12-19.
@@ -512,6 +534,9 @@ limiter. On the web: the editable field with its password prompt, the pending st
 
 - Design canvas (desktop, dialog, and both at 390 px): https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1
 - Relevant code: `apps/web/src/app/(protected)/settings/page.tsx`,
+  `apps/web/src/app/(protected)/settings/billing/page.tsx:326`, `apps/web/src/app/robots.ts`,
+  `apps/api/src/core/billing/billing-service.ts` and `apps/api/src/core/payments/gateway-service.ts`
+  (the two places that build `/settings/billing`),
   `apps/web/src/components/layout/nav.tsx`, `apps/web/src/context/auth-context.tsx:42`,
   `apps/api/src/routes/me/account.ts`, `apps/api/src/controllers/account.controller.ts`,
   `apps/api/src/controllers/google-oauth.controller.ts` (`resolveUser`),
