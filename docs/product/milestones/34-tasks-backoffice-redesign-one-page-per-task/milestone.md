@@ -193,7 +193,7 @@ Out of scope (explicit, from RFC 0030 Non-Goals):
 
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | [Shared backoffice components and the written pattern](./01-shared-backoffice-components-and-pattern.task.md) | 1 | Frontend | ☐ Open |
+| 01 | [Shared backoffice components and the written pattern](./01-shared-backoffice-components-and-pattern.task.md) | 1 | Frontend | ✅ Done |
 | 02 | [Task shell, tab routes and the Conteúdo tab](./02-task-shell-tab-routes-and-content-tab.task.md) | 2 | Frontend | ☐ Open |
 | 03 | [Ajustes tab and the task actions menu](./03-settings-tab-and-actions-menu.task.md) | 2 | Frontend | ☐ Open |
 | 04 | [Etapas tab](./04-stages-tab.task.md) | 3 | Frontend | ☐ Open |

@@ -7,7 +7,7 @@ import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { TopicNode } from '@web/lib/admin-topics-api';
 import { MoveDestinationList } from './MoveDestinationList';
-import type { ShowToast } from './Toast';
+import type { ShowToast } from '@web/components/admin/shared/Toast';
 import {
   descendantIdsOf,
   isCurrentPlacement,

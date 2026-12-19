@@ -3,7 +3,7 @@
 import { ActionMenu, type ActionMenuItem } from '@web/components/admin/ActionMenu';
 import { useDict } from '@web/context/dict-context';
 import type { TopicNode } from '@web/lib/admin-topics-api';
-import { Toast, useToast } from './Toast';
+import { Toast, useToast } from '@web/components/admin/shared/Toast';
 import { isArchivedTopic } from './use-archive-topic';
 import { useTopicActions } from './use-topic-actions';
 

@@ -3,9 +3,9 @@
 import { Button } from '@web/components/design-system';
 import { useDict } from '@web/context/dict-context';
 import type { TopicNode } from '@web/lib/admin-topics-api';
-import { ConfirmDialog } from './ConfirmDialog';
-import { SettingsSection } from './SettingsSection';
-import type { ShowToast } from './Toast';
+import { ConfirmDialog } from '@web/components/admin/shared/ConfirmDialog';
+import { SettingsSection } from '@web/components/admin/shared/SettingsSection';
+import type { ShowToast } from '@web/components/admin/shared/Toast';
 import { isArchivedTopic, useArchiveTopic } from './use-archive-topic';
 
 type TopicArchiveSectionProps = {

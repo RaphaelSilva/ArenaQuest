@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { readStored, subscribeStored, writeStored } from './device-store';
+import { readStored, subscribeStored, writeStored } from '@web/components/admin/shared/device-store';
 
 /** Where *Continuar editando* keeps its list: topic ids only, most recent first. */
 export const RECENT_TOPICS_KEY = 'aq:admin:topics:recent';

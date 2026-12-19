@@ -7,8 +7,8 @@ import { readStored, subscribeStored, writeStored } from './device-store';
 export const SHOW_ARCHIVED_KEY = 'aq:admin:topics:show-archived';
 
 /**
- * Whether archived topics are listed — on the start screen and in
- * *Subtópicos* alike, one choice per device. They are visible by default
+ * Whether archived items are listed — one choice per device, shared by every
+ * backoffice list (the key keeps the name it was first stored under). They are visible by default
  * (RFC 0029, R5); only an explicit "hide" is remembered as such.
  */
 export function useShowArchived(): [boolean, (show: boolean) => void] {
