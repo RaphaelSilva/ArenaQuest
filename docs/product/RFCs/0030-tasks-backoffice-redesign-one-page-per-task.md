@@ -3,6 +3,7 @@
 **Date:** 2026-12-19
 **Status:** Draft
 **Author:** raphaelsilva
+**Revised:** 2026-12-19 (RFC 0029 merged and released; the status transitions and the absence of a publish gate checked against `admin-tasks.controller.ts`)
 **Affected:**
 - `apps/web/src/app/(protected)/admin/tasks/page.tsx` (becomes the *start* screen: search, status filter, the task list, *Nova tarefa*; the list + detail split is removed)
 - `apps/web/src/app/(protected)/admin/tasks/[id]/layout.tsx` (new — the task shell: path, title, status, actions menu, tab bar; loads the task once for every tab)
@@ -22,9 +23,9 @@
 > *Tarefas* menu and proposes a design. The decisions it still needs are listed in *Open
 > Questions*; nothing here is approved.
 >
-> **Depends on RFC 0029 / M33**, which is in review as PR #103 and not on `main` yet. Every
-> component this RFC reuses (`ActionMenu`, `TopicPicker`, the tab bar, the unsaved-changes guard,
-> the dialogs) arrives with that merge.
+> **Builds on RFC 0029 / M33**, merged into `main` (PR #103) and released to production on
+> 2026-12-19. Every component this RFC reuses (`ActionMenu`, `TopicPicker`, the tab bar, the
+> unsaved-changes guard, the dialogs) is on `main`.
 
 ## Summary
 
@@ -70,7 +71,8 @@ principle, with an improved and standardised visual identity.*
 - No new task capability: no stage descriptions, due dates, assignment, duplication or bulk actions.
 - No stage count or linked-topic count on list rows — `GET /admin/tasks` returns neither, and
   adding them is an API change this RFC does not make (same reasoning as RFC 0029, R6).
-- No restore of an archived task beyond what the status buttons already allow today.
+- No change to the status rules. The API's transitions are kept as they are (*Current State*),
+  including *archived → draft*, which is how an archived task comes back today.
 
 ## Current State (for reference)
 
@@ -92,10 +94,15 @@ principle, with an improved and standardised visual identity.*
   `PATCH { status }`. A refused publish answers `TASK_NOT_PUBLISHABLE` with reasons (`NO_STAGES`,
   `LINKED_TOPIC_NOT_PUBLISHED`), shown as a list; `INVALID_TRANSITION` has its own message.
   Archiving from the list goes through `DELETE /admin/tasks/{id}` with a confirmation.
+- **The transitions the API accepts** (`AdminTasksController.checkTransition`): *draft →
+  published*, *draft → archived*, *published → archived*, *archived → draft*. Nothing else. The
+  screen offers *Mover para rascunho* on a **published** task too, which the API always refuses
+  with `INVALID_TRANSITION` — a published task goes back to draft only through archived.
 - **Data** — `GET /admin/tasks` (optional `?status=`) returns id, title, description, status,
   author and dates; `GET /admin/tasks/{id}` adds `stages`, `taskTopicIds`, `stageTopicIds`.
-- **Access** — `admin` and `content_creator`; anyone else is sent to the dashboard. The admin
-  router mounts no publish gate on `/tasks` (unlike topics and events) — see *Open Questions*.
+- **Access** — `admin` and `content_creator`; anyone else is sent to the dashboard. **A content
+  creator can publish a task**: neither the admin router nor `AdminTasksController.update` checks
+  the role on the publish transition, unlike topics and events — see *Open Questions*, Q2.
 - **Tests** — the stage editor and the topic picker have component tests; the two pages have none.
 
 ## Proposed Design
@@ -152,9 +159,11 @@ and *Adicionar tópico*, which opens the shared `TopicPicker`; topics already li
 offered, and drafts are offered only while the task is a draft, as today. The same picker serves
 *Tópicos da etapa…* in a dialog. Each change saves at once, as today.
 
-**Ajustes** — sections, as in the topic page: **Status** with today's three transitions and the
-*Não é possível publicar* reasons shown inline; **ID da tarefa** with a copy button; **Arquivar**
-with its confirmation.
+**Ajustes** — sections, as in the topic page: **Status**, offering only the transitions the API
+accepts from the current status (a draft: *Publicar*; an archived task: *Mover para rascunho*; a
+published task has only *Arquivar*, with a line saying it returns to draft through archived), and
+the *Não é possível publicar* reasons shown inline; **ID da tarefa** with a copy button;
+**Arquivar** with its confirmation.
 
 ### 6. Shared components
 
@@ -182,7 +191,7 @@ is its own first phase, so the topic tests prove it.
 | 10 | Delete a stage | *Excluir* in the stage menu, with confirmation |
 | 11 | Link topics to a stage | *Tópicos da etapa…* |
 | 12 | Publish; see why a publish is refused | *Ajustes* → Status, reasons inline |
-| 13 | Move back to draft | *Ajustes* → Status |
+| 13 | Move an archived task back to draft (the button shown on a published task is always refused and is not carried over) | *Ajustes* → Status |
 | 14 | Archive (list button with confirm; status button) | *Arquivar* in the row menu, the actions menu and *Ajustes* |
 | 15 | Read the task id | *Ajustes* and *Copiar ID* |
 | 16 | Open a task at `/admin/tasks/{id}` | Same address, now the shell |
@@ -223,7 +232,6 @@ are deleted; one test per parity row; a browser run at 390 px and 1280 px.
 | A task is small; four tabs may feel heavy | Q1 — the tab count is the owner's call before approval |
 | Two save models on one page (*Conteúdo* has *Salvar*; the rest saves at once) | Stated per tab; only *Conteúdo* shows unsaved state and guards navigation |
 | Moving M33's components touches files that were just reviewed | A rename-only phase, proven by the existing topic tests |
-| This RFC is written before RFC 0029 is merged | Planning only; execution starts after PR #103 lands |
 | A parity row is dropped | The parity table is the acceptance list, one named test per row |
 
 ## Success Criteria
@@ -242,10 +250,10 @@ All owned by the product owner.
 
 - **Q1 — Tabs.** Four tabs as proposed, three (*Tópicos* folded into *Etapas* or *Conteúdo*), or
   one tabless page (*Alternatives §2*)?
-- **Q2 — Who publishes a task.** Topics and events are admin-only to publish; the admin router
-  shows no such gate on tasks, so a content creator appears to publish them today. Keep (this RFC
-  changes nothing), or align with topics — which is an API change and a separate decision? To be
-  confirmed against `admin-tasks.controller` before approval.
+- **Q2 — Who publishes a task.** Topics and events are admin-only to publish; tasks have no such
+  gate, so a content creator publishes them today (checked in the router and the controller).
+  Keep it (this RFC changes nothing), or align with topics — which is an API change and so a
+  separate backend task or RFC?
 - **Q3 — *Continuar editando*.** Should the task start screen also list the last tasks opened on
   the device, as topics do (4 items)? With a flat, searchable list it may add little.
 - **Q4 — Counts on rows.** Rows show title, status and last update. Stage and linked-topic counts
@@ -261,4 +269,4 @@ All owned by the product owner.
   `apps/web/src/components/tasks/stage-editor.tsx`, `task-topic-picker.tsx`,
   `apps/web/src/lib/admin-tasks-api.ts`, `apps/api/src/routes/admin/tasks.ts`
 - Related RFCs: RFC 0029 (topics backoffice, one page per topic — the pattern and the components;
-  PR #103), RFC 0028 (catalog topic page tabs)
+  PR #103, merged), RFC 0028 (catalog topic page tabs)
