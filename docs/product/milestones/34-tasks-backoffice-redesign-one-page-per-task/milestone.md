@@ -191,28 +191,32 @@ Out of scope (explicit, from RFC 0030 Non-Goals):
 
 ## 5. Task Breakdown
 
-The execution plan. Each row is a `.task.md` file authored separately with
-`task-writer` — split backend and frontend into distinct tasks (frontend gets
-the `--frontend` suffix and depends on its backend task). Fill the table once
-the task files exist; keep the dependency graph and recommended order in sync.
-
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | [<title>](./01-<slug>.task.md) | 0 | Backend | ☐ Open |
+| 01 | [Shared backoffice components and the written pattern](./01-shared-backoffice-components-and-pattern.task.md) | 1 | Frontend | ☐ Open |
+| 02 | [Task shell, tab routes and the Conteúdo tab](./02-task-shell-tab-routes-and-content-tab.task.md) | 2 | Frontend | ☐ Open |
+| 03 | [Ajustes tab and the task actions menu](./03-settings-tab-and-actions-menu.task.md) | 2 | Frontend | ☐ Open |
+| 04 | [Etapas tab](./04-stages-tab.task.md) | 3 | Frontend | ☐ Open |
+| 05 | [Tópicos tab and the stage topics picker](./05-topics-tab-and-stage-topics-picker.task.md) | 3 | Frontend | ☐ Open |
+| 06 | [Start screen; the list and detail split is removed](./06-start-screen-replaces-the-list.task.md) | 4 | Frontend | ☐ Open |
+| 07 | [Parity pass](./07-parity-pass.task.md) | 4 | Frontend | ☐ Open |
 
 Dependency graph:
 
 ```
-01 (independent)
-      │
-      ▼
-02 ──► 03
+01 ──► 02 ──┬──► 03 ───────────┐
+            │                  ├──► 06 ──► 07
+            └──► 04 ──► 05 ────┘
 ```
 
-**Recommended execution order:** `01` → `02` → `03`.
+**Recommended execution order:** `01` → `02` → `03` → `04` → `05` → `06` → `07`.
+After `02`, task `03` is independent of `04` and `05` and can run in parallel with them. `06` is
+the only task that deletes the old screen and must come after `03` and `05`, so that no PR
+leaves the operator without a capability.
 
-Each task is intended to land as an independent PR with `make lint`,
-`make test-api`, and `make test-web` passing.
+Until `06`, the old list page and the new task pages live side by side at the same address
+space; each task is intended to land as an independent PR with `make lint`, `make test-api`,
+and `make test-web` passing.
 
 ---
 
