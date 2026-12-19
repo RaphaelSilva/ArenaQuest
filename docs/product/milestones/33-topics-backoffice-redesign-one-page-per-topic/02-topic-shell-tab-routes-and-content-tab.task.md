@@ -1,6 +1,6 @@
 # Task 02 — Frontend: Topic shell, tab routes and the Conteúdo tab (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -55,17 +55,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/topics/{id}` shows the topic's path, title, status and the *Conteúdo* tab after a reload, including for a topic with children and no content.
-- [ ] An id that matches no topic shows the not-found state with a link to `/admin/topics`; a role other than `admin` or `content_creator` is sent to the dashboard.
-- [ ] Opening the shell issues one `GET /admin/topics`.
-- [ ] Saving sends one `PATCH /admin/topics/{id}` whose body has exactly `title`, `content` and `tags`; a `content_creator` renaming a published topic succeeds.
-- [ ] *Visualizar* renders the typed Markdown with the catalog renderer and *Escrever* returns to the same text.
-- [ ] With unsaved edits, following a path link or a sibling link asks before leaving; declining keeps the text, accepting discards it; a clean form never asks.
-- [ ] Each row of the old tree has a link to `/admin/topics/{id}`, and the old screen still works as before.
-- [ ] At 390 px there is no horizontal page scroll, the save control is in view and tab targets are at least 44 px tall.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/topics/{id}` shows the topic's path, title, status and the *Conteúdo* tab after a reload, including for a topic with children and no content.
+- [x] An id that matches no topic shows the not-found state with a link to `/admin/topics`; a role other than `admin` or `content_creator` is sent to the dashboard.
+- [x] Opening the shell issues one `GET /admin/topics`.
+- [x] Saving sends one `PATCH /admin/topics/{id}` whose body has exactly `title`, `content` and `tags`; a `content_creator` renaming a published topic succeeds.
+- [x] *Visualizar* renders the typed Markdown with the catalog renderer and *Escrever* returns to the same text.
+- [x] With unsaved edits, following a path link or a sibling link asks before leaving; declining keeps the text, accepting discards it; a clean form never asks.
+- [x] Each row of the old tree has a link to `/admin/topics/{id}`, and the old screen still works as before.
+- [x] At 390 px there is no horizontal page scroll, the save control is in view and tab targets are at least 44 px tall.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

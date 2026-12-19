@@ -666,7 +666,7 @@ so registering against an unreachable API still lists the tools.
 | `create_topic_draft(parentId?, title, markdown, tags?, estimatedMinutes?)` | Creates the topic; no `status` input exists, the API defaults to `draft`; creates are serialised | write |
 | `update_topic_draft(id, title?, markdown?, tags?, estimatedMinutes?)` | Edits a draft; refused when the stored topic is not a `draft` | write |
 | `upload_media(topicId, path)` | Local file → type/size preflight → `.mov` converted to `.mp4` → `presign → PUT → finalize`; refused unless the topic is a draft | write |
-| `review_link(topicId)` | The backoffice URL (`/admin/topics`) with the title and status — select the topic by title there | read |
+| `review_link(topicId)` | The topic's own backoffice URL (`/admin/topics/{topicId}`) with its id, title and status | read |
 
 Reads carry `readOnlyHint: true`, writes `destructiveHint: false`, so Claude Code
 can auto-approve reads and prompt on writes. A **refusal** (not a draft, over the
