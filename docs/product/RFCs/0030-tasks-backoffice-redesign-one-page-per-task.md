@@ -1,9 +1,9 @@
 # RFC 0030: Tasks backoffice redesign: one page per task
 
 **Date:** 2026-12-19
-**Status:** Proposed
+**Status:** Approved
 **Author:** raphaelsilva
-**Revised:** 2026-12-19 (RFC 0029 merged and released; the status transitions and the absence of a publish gate checked against `admin-tasks.controller.ts`; the six Open Questions answered by the owner — R1–R6; design canvas added)
+**Revised:** 2026-12-19 (RFC 0029 merged and released; the status transitions and the absence of a publish gate checked against `admin-tasks.controller.ts`; the six Open Questions answered by the owner — R1–R6; design canvas added; approved by the owner, milestone M34 derived)
 **Affected:**
 - `apps/web/src/app/(protected)/admin/tasks/page.tsx` (becomes the *start* screen: search, status filter, the task list, *Nova tarefa*; the list + detail split is removed)
 - `apps/web/src/app/(protected)/admin/tasks/[id]/layout.tsx` (new — the task shell: path, title, status, actions menu, tab bar; loads the task once for every tab)
@@ -20,10 +20,6 @@
 
 ---
 
-> **Proposed, awaiting the owner's approval.** This document carries the principle of RFC 0029 to
-> the *Tarefas* menu. Its open questions were answered on 2026-12-19 (*Resolved Decisions*); the
-> milestone and the task files are written only after approval.
->
 > **Builds on RFC 0029 / M33**, merged into `main` (PR #103) and released to production on
 > 2026-12-19. Every component this RFC reuses (`ActionMenu`, `TopicPicker`, the tab bar, the
 > unsaved-changes guard, the dialogs) is on `main`.
@@ -286,5 +282,6 @@ None. The six questions this RFC opened with are answered below.
 - Relevant code: `apps/web/src/app/(protected)/admin/tasks/page.tsx`, `admin/tasks/[id]/page.tsx`,
   `apps/web/src/components/tasks/stage-editor.tsx`, `task-topic-picker.tsx`,
   `apps/web/src/lib/admin-tasks-api.ts`, `apps/api/src/routes/admin/tasks.ts`
+- Milestone: [M34](../milestones/34-tasks-backoffice-redesign-one-page-per-task/milestone.md)
 - Related RFCs: RFC 0029 (topics backoffice, one page per topic — the pattern and the components;
   PR #103, merged), RFC 0028 (catalog topic page tabs)
