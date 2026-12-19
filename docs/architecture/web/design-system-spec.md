@@ -387,3 +387,41 @@ The wireframes focus on visual fidelity — the production app must add:
 - Minimum text contrast: `text2` on `bg2` passes AA in dark theme; verify each pair in light theme before shipping.
 - Keyboard navigation for sidebar tree (arrow keys expand/collapse), media tabs, and roadmap nodes.
 - Semantic landmarks — `<header>`, `<nav>`, `<main>`, `<aside>` — mapped to topbar, nav, main column, sidebars.
+
+---
+
+## 7. Backoffice: start screen + one page per item
+
+The shape of an admin menu that manages a list of items (RFC 0029 for *Tópicos*, RFC 0030 for
+*Tarefas*). **It applies to *Tópicos* and *Tarefas*.** Every other backoffice menu — events,
+users, missions, groups, billing — adopts it through its own RFC; until then it keeps the shape
+it has.
+
+The building blocks live in `apps/web/src/components/admin/shared/` (plus `ActionMenu` in
+`components/admin/` and `useUnsavedChangesGuard` in `hooks/`). Nothing under `shared/` may
+import from a menu's own folder, context or routes: a shared piece takes its labels, addresses
+and ids as props. A menu keeps thin wrappers in its own folder (`components/admin/topics/`,
+`components/admin/tasks/`) that feed the shared piece from its dictionary namespace.
+
+### 7.1 The rules
+
+| # | Rule | Component |
+|---|---|---|
+| 1 | **Start screen** at the menu's base address (`/admin/topics`, `/admin/tasks`): a search over the loaded list (case- and accent-insensitive) and the list itself. Loading, failed-load-with-retry, empty and no-match each have a state. | The menu's own start component (`TopicsStart`); the search rule is `topic-search.ts` |
+| 2 | **A list row is a link plus a menu.** The title opens the item; every other action (*Renomear*, *Arquivar*, …) sits in one ⋯ menu. No double-click, no inline buttons per action. | `ActionMenu` |
+| 3 | **One addressable page per item** (`/admin/<menu>/{id}`), whose header carries the path back to the start screen (one back link on a phone), the title, the status `Badge` in the build's language and the item's actions menu. An unknown id shows the not-found state with a link to the start screen. | `ActionMenu`, `Badge`, `NotFoundState` |
+| 4 | **Tabs are routes.** The tab bar is a `<nav>` of links with `aria-current="page"`, not an ARIA tablist; **the base address is always the first tab**, and each other tab is one segment under it. The menu owns the tab table and passes it in. | `TabBar` (+ `activeTabKey`) |
+| 5 | **A tab that holds typed state has its own save**: a *Salvar* button, the *Alterações não salvas* indicator, a save bar that stays in view, and the navigation guard while it is dirty. Long text is a Markdown field with *Escrever* / *Visualizar*. | `SaveBar`, `MarkdownField`, `useUnsavedChangesGuard` |
+| 6 | **Every other write saves at once and says so** — a toast on success, the failure message on error. A destructive write asks first. | `Toast` / `useToast`, `ConfirmDialog` |
+| 7 | **A settings tab is a list of sections** — heading, one help line, the controls — so a new setting is one more section. The item's id is one of them, with a copy button. | `SettingsSection`, `IdCopySection` |
+| 8 | **Archived items stay visible, dimmed (`opacity-50`), in a group after the live ones**, under one *Mostrar arquivados* toggle whose choice is stored per device and shared by every list. | `ShowArchivedToggle`, `useShowArchived`, `device-store` |
+| 9 | **Dialogs fill the screen under 640 px** (`sm`): `h-dvh w-full` below it, a centred card from it up. A short confirmation may stay a compact card as long as it fits a 390 px screen without scrolling. | `TopicPickerDialog` is the reference layout; `ConfirmDialog` for confirmations |
+| 10 | **Every control is at least 44 px tall on a phone** (`min-h-11`): tabs, row links, menu items, dialog buttons, toggles. No page scrolls sideways at 390 px; a bar that cannot fit scrolls inside itself. | All of the above |
+
+### 7.2 Adding a menu to the pattern
+
+1. Write the RFC that maps the menu's current capabilities to a start screen and tabs (a parity
+   table, as RFC 0029 and RFC 0030 have).
+2. Build the menu's context, shell and tab forms in its own folder, importing the pieces above.
+3. A piece that turns out to be needed by two menus and knows nothing about either moves to
+   `components/admin/shared/` — as a move with no behaviour change, proven by the existing tests.

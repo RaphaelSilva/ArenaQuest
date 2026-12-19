@@ -5,10 +5,10 @@ import { useShowArchived } from './use-show-archived';
 
 /**
  * *Mostrar arquivados*: the per-device choice that keeps or drops the archived
- * group of a topic list. The start screen and *Subtópicos* render the same
- * toggle over the same stored choice.
+ * group of a backoffice list. Every list renders the same toggle over the same
+ * stored choice. `label` replaces the default wording where a menu needs its own.
  */
-export function ShowArchivedToggle() {
+export function ShowArchivedToggle({ label }: { label?: string } = {}) {
   const dict = useDict();
   const [showArchived, setShowArchived] = useShowArchived();
 
@@ -24,7 +24,7 @@ export function ShowArchivedToggle() {
         className="h-4 w-4"
         style={{ accentColor: 'var(--aq-accent)' }}
       />
-      {dict.admin.topics.start.showArchived}
+      {label ?? dict.admin.topics.start.showArchived}
     </label>
   );
 }

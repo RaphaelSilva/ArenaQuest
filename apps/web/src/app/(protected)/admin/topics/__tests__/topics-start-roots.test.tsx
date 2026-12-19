@@ -36,7 +36,7 @@ vi.mock('@web/context/auth-context', async () => {
   return { ...actual, useApiClient: () => mocks.client };
 });
 
-import { SHOW_ARCHIVED_KEY } from '@web/components/admin/topics/use-show-archived';
+import { SHOW_ARCHIVED_KEY } from '@web/components/admin/shared/use-show-archived';
 import { renderTopicRoute } from '../[id]/__tests__/fixtures';
 import AdminTopicSubtopicsPage from '../[id]/subtopics/page';
 import { P } from '../[id]/subtopics/__tests__/move-fixtures';

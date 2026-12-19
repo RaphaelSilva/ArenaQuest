@@ -6,7 +6,7 @@ import { useAdminTopics } from '@web/context/admin-topic-context';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { TopicNode } from '@web/lib/admin-topics-api';
-import type { ShowToast } from './Toast';
+import type { ShowToast } from '@web/components/admin/shared/Toast';
 
 type RenameTopicDialogProps = {
   topic: Pick<TopicNode, 'id' | 'title'>;

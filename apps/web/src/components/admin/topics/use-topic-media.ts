@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { Media } from '@web/lib/admin-media-api';
-import type { ShowToast } from './Toast';
+import type { ShowToast } from '@web/components/admin/shared/Toast';
 
 /**
  * The selected topic's media list: loaded when the selection changes, emptied
