@@ -23,7 +23,7 @@ export const ADMIN_TASK_TABS: readonly AdminTaskTab[] = [
   { key: 'content', segment: null, routeExists: true },
   { key: 'stages', segment: 'stages', routeExists: false },
   { key: 'topics', segment: 'topics', routeExists: false },
-  { key: 'settings', segment: 'settings', routeExists: false },
+  { key: 'settings', segment: 'settings', routeExists: true },
 ];
 
 /** The address of a task's page; the start screen for no id. */
