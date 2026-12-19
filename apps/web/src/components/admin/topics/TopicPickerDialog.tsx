@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '@web/components/design-system';
 import { useDict } from '@web/context/dict-context';
 import { TopicPicker, type TopicPickerProps } from './TopicPicker';
@@ -9,6 +9,8 @@ type TopicPickerDialogProps = Omit<TopicPickerProps, 'inputRef' | 'listClassName
   heading: string;
   /** One line under the heading. */
   description?: string;
+  /** Shown between the heading and the search field — what is already chosen, for instance. */
+  children?: ReactNode;
   onClose: () => void;
 };
 
@@ -21,7 +23,7 @@ const FOCUSABLE = 'button:not([disabled]):not([tabindex="-1"]), input:not([disab
  * backdrop and *Fechar* close it, focus returns to the opener, and under
  * 640 px it fills the screen. Choosing does not close it: the caller decides.
  */
-export function TopicPickerDialog({ heading, description, onClose, ...picker }: TopicPickerDialogProps) {
+export function TopicPickerDialog({ heading, description, children, onClose, ...picker }: TopicPickerDialogProps) {
   const dict = useDict();
   const p = dict.admin.topics.picker;
   const headingId = useId();
@@ -85,7 +87,13 @@ export function TopicPickerDialog({ heading, description, onClose, ...picker }: 
         )}
 
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
-          <TopicPicker {...picker} inputRef={inputRef} listClassName="flex-1 sm:max-h-[50dvh] sm:flex-none" />
+          {children}
+          <TopicPicker
+            {...picker}
+            inputRef={inputRef}
+            // With content above it the list gives way, so the panel never outgrows its own height.
+            listClassName={children ? 'flex-1 sm:max-h-[50dvh] sm:flex-initial' : 'flex-1 sm:max-h-[50dvh] sm:flex-none'}
+          />
         </div>
 
         <div className="mt-4 flex flex-shrink-0 justify-end">

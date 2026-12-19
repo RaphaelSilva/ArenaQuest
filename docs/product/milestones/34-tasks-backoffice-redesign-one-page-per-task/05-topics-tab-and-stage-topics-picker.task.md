@@ -1,6 +1,6 @@
 # Task 05 — Frontend: Tópicos tab and the stage topics picker (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -55,16 +55,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/tasks/{id}/topics` opens the tab after a reload; the tab bar reads *Conteúdo*, *Etapas*, *Tópicos*, *Ajustes*.
-- [ ] Adding a topic found by a partial, unaccented title sends `POST /admin/tasks/{id}/topics` with the previous ids plus the new one; removing a chip sends the list without it.
-- [ ] With a published task, a draft topic is absent from the picker; with a draft task it is offered. A topic already linked is never offered.
-- [ ] A linked id that matches no loaded topic is shown as a raw-id chip and is still in the body of a change that did not remove it.
-- [ ] A `LINKED_TOPIC_NOT_PUBLISHED` refusal shows today's message and the chips show the saved list.
-- [ ] *Tópicos da etapa…* adds and removes a stage's topics with one stage-topics request per change, and the row's count follows.
-- [ ] The picker is usable by keyboard alone and, at 390 px, fills the screen with results at least 44 px tall.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/tasks/{id}/topics` opens the tab after a reload; the tab bar reads *Conteúdo*, *Etapas*, *Tópicos*, *Ajustes*.
+- [x] Adding a topic found by a partial, unaccented title sends `POST /admin/tasks/{id}/topics` with the previous ids plus the new one; removing a chip sends the list without it.
+- [x] With a published task, a draft topic is absent from the picker; with a draft task it is offered. A topic already linked is never offered.
+- [x] A linked id that matches no loaded topic is shown as a raw-id chip and is still in the body of a change that did not remove it.
+- [x] A `LINKED_TOPIC_NOT_PUBLISHED` refusal shows today's message and the chips show the saved list.
+- [x] *Tópicos da etapa…* adds and removes a stage's topics with one stage-topics request per change, and the row's count follows.
+- [x] The picker is usable by keyboard alone and, at 390 px, fills the screen with results at least 44 px tall.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
