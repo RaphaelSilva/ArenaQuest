@@ -1,7 +1,7 @@
 # RFC 0029: Topics backoffice redesign: one page per topic
 
 **Date:** 2026-12-18
-**Status:** Approved
+**Status:** Implemented
 **Author:** raphaelsilva
 **Revised:** 2026-12-18 (checked against the code in `main`: the admin topic list carries no media count, so rows count subtopics only; the move contract and the one-way archive are written down; the two Open Questions answered by the owner — R4, R5; deep links from the storage browser and `aq-mcp` added — §8, R7; the tree is removed only after the move dialog exists — *Implementation Plan*)
 **Affected:**

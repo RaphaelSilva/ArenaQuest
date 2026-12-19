@@ -244,15 +244,20 @@ test('topic_comments reports a topic the catalog cannot read (403/404) as an emp
   await assert.rejects(() => byName.topic_comments.run({ id: 'd1' }), /HTTP 500/);
 });
 
-test('review_link points at the backoffice topics page with the title and status', async () => {
+test('review_link points at the topic\'s own backoffice page with the title and status', async () => {
   const { byName } = build();
   assert.deepEqual(await byName.review_link.run({ topicId: 'p1' }), {
-    url: 'https://budo-web-staging.pages.dev/admin/topics',
+    url: 'https://budo-web-staging.pages.dev/admin/topics/p1',
     topicId: 'p1',
     title: 'Published one',
     status: 'published',
-    hint: 'open the page and select the topic by title',
   });
+
+  // A trailing slash on the profile's web origin does not double.
+  const slashed = build({ config: { ...CONFIG, webOrigin: 'https://budo-web-staging.pages.dev/' } });
+  const out = await slashed.byName.review_link.run({ topicId: 'd1' });
+  assert.equal(out.url, 'https://budo-web-staging.pages.dev/admin/topics/d1');
+  assert.equal('hint' in out, false);
 });
 
 // -- writes -------------------------------------------------------------------

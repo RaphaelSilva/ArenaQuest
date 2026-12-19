@@ -222,7 +222,10 @@ describe('StorageScanPanel', () => {
     fireEvent.click(toggle);
 
     expect(screen.getByText(media.key)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '9th Kyu' })).toHaveAttribute('href', '/admin/topics');
+    expect(screen.getByRole('link', { name: '9th Kyu' })).toHaveAttribute(
+      'href',
+      `/admin/topics/${TOPIC_ID}/media`,
+    );
     expect(screen.getByRole('link', { name: 'Summer Seminar' })).toHaveAttribute('href', `/admin/events/${EVENT_ID}`);
   });
 

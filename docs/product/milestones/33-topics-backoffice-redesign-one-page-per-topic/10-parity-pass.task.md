@@ -1,6 +1,6 @@
 # Task 10 — Frontend: Parity pass (Phase 5)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -46,17 +46,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Searching the web tests for `parity #` finds every number from 1 to 24 at least once, and all of those tests pass.
-- [ ] The closeout note lists each parity row with its test file.
-- [ ] At 390 px, as `admin`: creating a subtopic, moving a topic to another parent, renaming and reordering a media item and moving it to another topic each complete with no horizontal page scroll and with controls of at least 44 px.
-- [ ] At 1280 px the same flows complete, and no screen scrolls sideways.
-- [ ] As `content_creator`: editing and saving content works, *Published* is not offered on a draft, and no screen offers a way to publish.
-- [ ] A topic address pasted into a new browser tab opens that topic on the same tab of the page.
-- [ ] No source file under `admin/topics/` or `components/admin/topics/` exceeds about 300 lines.
-- [ ] `git diff` against the milestone's base shows no change under `apps/api/**` or `packages/shared/**`, nor to `apps/api/openapi.json` or `apps/web/src/lib/api-types.gen.ts`.
-- [ ] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
-- [ ] `make lint`, `make test-api` and `make test-web` pass; `node --test 'scripts/mcp/**/*.test.mjs'` passes.
-- [ ] No diff outside the scope guardrail.
+- [x] Searching the web tests for `parity #` finds every number from 1 to 24 at least once, and all of those tests pass.
+- [x] The closeout note lists each parity row with its test file.
+- [x] At 390 px, as `admin`: creating a subtopic, moving a topic to another parent, renaming and reordering a media item and moving it to another topic each complete with no horizontal page scroll and with controls of at least 44 px.
+- [x] At 1280 px the same flows complete, and no screen scrolls sideways.
+- [x] As `content_creator`: editing and saving content works, *Published* is not offered on a draft, and no screen offers a way to publish.
+- [x] A topic address pasted into a new browser tab opens that topic on the same tab of the page.
+- [x] No source file under `admin/topics/` or `components/admin/topics/` exceeds about 300 lines.
+- [x] `git diff` against the milestone's base shows no change under `apps/api/**` or `packages/shared/**`, nor to `apps/api/openapi.json` or `apps/web/src/lib/api-types.gen.ts`.
+- [x] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
+- [x] `make lint`, `make test-api` and `make test-web` pass; `node --test 'scripts/mcp/**/*.test.mjs'` passes.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

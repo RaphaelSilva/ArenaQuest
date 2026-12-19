@@ -1,6 +1,6 @@
 # Task 03 — Frontend: Ajustes tab (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -50,18 +50,18 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/topics/{id}/settings` opens the tab after a reload, and the tab bar shows it last.
-- [ ] A `content_creator` on a draft is not offered *Published* and sees why; on a published topic the real status is shown and *Draft* can be chosen.
-- [ ] An `admin` choosing *Published* and saving sends `status: 'published'`.
-- [ ] Saving without touching the status sends a body with no `status` key; the body never has `title`, `content` or `tags`.
-- [ ] A refused publish shows the publish message inline and keeps every value typed; a refusal on a save that did not try to publish shows the API's own message.
-- [ ] The copy button puts the topic id on the clipboard and confirms it.
-- [ ] *Arquivar* asks with the descendants warning, calls `DELETE /admin/topics/{id}` once on confirm, and the topic then shows as archived.
-- [ ] With unsaved edits, following the *Conteúdo* tab link asks before leaving.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] The tab is usable at 390 px and by keyboard.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/topics/{id}/settings` opens the tab after a reload, and the tab bar shows it last.
+- [x] A `content_creator` on a draft is not offered *Published* and sees why; on a published topic the real status is shown and *Draft* can be chosen.
+- [x] An `admin` choosing *Published* and saving sends `status: 'published'`.
+- [x] Saving without touching the status sends a body with no `status` key; the body never has `title`, `content` or `tags`.
+- [x] A refused publish shows the publish message inline and keeps every value typed; a refusal on a save that did not try to publish shows the API's own message.
+- [x] The copy button puts the topic id on the clipboard and confirms it.
+- [x] *Arquivar* asks with the descendants warning, calls `DELETE /admin/topics/{id}` once on confirm, and the topic then shows as archived.
+- [x] With unsaved edits, following the *Conteúdo* tab link asks before leaving.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] The tab is usable at 390 px and by keyboard.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

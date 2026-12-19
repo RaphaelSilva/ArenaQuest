@@ -1,6 +1,6 @@
 # Task 08 — Frontend: Start screen; the tree and detail split is removed (Phase 4)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -52,19 +52,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/topics` shows search, *Continuar editando*, the root topics in order and *Novo tópico raiz*; no tree and no editor pane remain at any width.
-- [ ] Searching by a partial title or a tag lists matches with their paths, and choosing one opens that topic.
-- [ ] After opening three topics, *Continuar editando* lists them most recent first; an id that no longer exists is not shown; with storage unavailable the section is simply absent.
-- [ ] Each root row shows its title, status and number of subtopics, opens the topic, and offers the same menu as a subtopic row.
-- [ ] Reordering roots by drag and by the menu sends one move request with `newParentId: null` and the right position.
-- [ ] An archived root is dimmed and listed after the live ones; the toggle hides it, the choice survives a reload, and the same choice applies on *Subtópicos*.
-- [ ] *Novo tópico raiz* creates a root and lands on `/admin/topics/{newId}`.
-- [ ] With no topics at all, the screen shows an empty state with *Novo tópico raiz*; a failed load shows an error with a retry.
-- [ ] No drag-and-drop tree code, *⇅* mode or detail-pane form remains in the code base, and no dictionary key is left without a user.
-- [ ] At 390 px the screen has no horizontal scroll and every control is at least 44 px.
-- [ ] No hardcoded user-facing string; both dictionaries hold identical keys; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/topics` shows search, *Continuar editando*, the root topics in order and *Novo tópico raiz*; no tree and no editor pane remain at any width.
+- [x] Searching by a partial title or a tag lists matches with their paths, and choosing one opens that topic.
+- [x] After opening three topics, *Continuar editando* lists them most recent first; an id that no longer exists is not shown; with storage unavailable the section is simply absent.
+- [x] Each root row shows its title, status and number of subtopics, opens the topic, and offers the same menu as a subtopic row.
+- [x] Reordering roots by drag and by the menu sends one move request with `newParentId: null` and the right position.
+- [x] An archived root is dimmed and listed after the live ones; the toggle hides it, the choice survives a reload, and the same choice applies on *Subtópicos*.
+- [x] *Novo tópico raiz* creates a root and lands on `/admin/topics/{newId}`.
+- [x] With no topics at all, the screen shows an empty state with *Novo tópico raiz*; a failed load shows an error with a retry.
+- [x] No drag-and-drop tree code, *⇅* mode or detail-pane form remains in the code base, and no dictionary key is left without a user.
+- [x] At 390 px the screen has no horizontal scroll and every control is at least 44 px.
+- [x] No hardcoded user-facing string; both dictionaries hold identical keys; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

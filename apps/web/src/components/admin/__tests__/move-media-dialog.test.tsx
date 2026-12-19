@@ -97,7 +97,17 @@ describe('MoveMediaDialog', () => {
     expect(screen.queryByRole('radio', { name: 'Old' })).toBeNull();
   });
 
-  it('keeps confirm disabled until a target is chosen, then sends the chosen target', async () => {
+  it('gives every control a 44 px touch target', () => {
+    renderDialog();
+    const dialog = screen.getByRole('dialog', { name: t.heading });
+    expect(screen.getByRole('button', { name: t.cancel })).toHaveClass('min-h-11');
+    expect(screen.getByRole('button', { name: t.confirm })).toHaveClass('min-h-11');
+    for (const option of within(dialog).getAllByRole('radio')) {
+      expect(option.closest('label')).toHaveClass('min-h-11');
+    }
+  });
+
+  it('parity #21 — keeps confirm disabled until a target is chosen, then sends the chosen target', async () => {
     mockAdminMedia.move.mockResolvedValue(media('m1', 'ready'));
     const props = renderDialog();
     const confirm = screen.getByRole('button', { name: t.confirm });
@@ -200,7 +210,7 @@ describe('MediaList move action', () => {
     expect(within(pending).queryByRole('button', { name: list.moveTo })).toBeNull();
   });
 
-  it('opens the dialog for the item and reports the destination after a move', async () => {
+  it('parity #21 — opens the dialog for the item and reports the destination after a move', async () => {
     mockAdminMedia.move.mockResolvedValue(media('ready1', 'ready'));
     const onMediaMoved = renderList();
     fireEvent.click(screen.getByRole('button', { name: list.moveTo }));

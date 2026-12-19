@@ -1,6 +1,6 @@
 # Task 06 — Frontend: Topic picker: switcher and prerequisites by title (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [33 — Topics backoffice redesign: one page per topic](./milestone.md)
 **RFC:** [RFC 0029](../../RFCs/0029-topics-backoffice-redesign-one-page-per-topic.md)
 **Team:** Frontend Web
@@ -50,17 +50,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Typing part of a title, in any case and without its accents, lists the topic with its path; typing a tag name lists the topics carrying that tag.
-- [ ] A search with no match shows an empty-result message; clearing the field restores the full list.
-- [ ] Choosing a result in *Trocar de tópico* opens `/admin/topics/{id}` for that topic; with unsaved edits it asks first.
-- [ ] Adding a prerequisite by title and saving sends `prerequisiteIds` with that topic's id; removing a chip and saving sends the list without it.
-- [ ] A stored id that matches no loaded topic is shown as a raw-id chip and is still in the body of a save that did not remove it.
-- [ ] The topic itself and topics already chosen are not offered as prerequisites.
-- [ ] An API refusal on save is shown inline and the chips stay as chosen.
-- [ ] The picker is fully usable by keyboard and, at 390 px, fills the screen with results at least 44 px tall.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] Typing part of a title, in any case and without its accents, lists the topic with its path; typing a tag name lists the topics carrying that tag.
+- [x] A search with no match shows an empty-result message; clearing the field restores the full list.
+- [x] Choosing a result in *Trocar de tópico* opens `/admin/topics/{id}` for that topic; with unsaved edits it asks first.
+- [x] Adding a prerequisite by title and saving sends `prerequisiteIds` with that topic's id; removing a chip and saving sends the list without it.
+- [x] A stored id that matches no loaded topic is shown as a raw-id chip and is still in the body of a save that did not remove it.
+- [x] The topic itself and topics already chosen are not offered as prerequisites.
+- [x] An API refusal on save is shown inline and the chips stay as chosen.
+- [x] The picker is fully usable by keyboard and, at 390 px, fills the screen with results at least 44 px tall.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
