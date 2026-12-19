@@ -44,6 +44,7 @@ describe('Toast / useToast', () => {
     return (
       <>
         <button type="button" onClick={() => showToast('Salvo', 'success')}>mostrar</button>
+        <button type="button" onClick={() => showToast('Excluído', 'success')}>outro</button>
         {toast && <Toast toast={toast} />}
       </>
     );
@@ -58,6 +59,35 @@ describe('Toast / useToast', () => {
 
     act(() => { vi.advanceTimersByTime(4000); });
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('gives a second message its own four seconds: the first one\'s timer does not clear it early', () => {
+    vi.useFakeTimers();
+    render(<Host />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'mostrar' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    fireEvent.click(screen.getByRole('button', { name: 'outro' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Excluído');
+
+    // Four seconds after the first message: the second is one second old and stays.
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.getByRole('status')).toHaveTextContent('Excluído');
+
+    act(() => { vi.advanceTimersByTime(2999); });
+    expect(screen.getByRole('status')).toHaveTextContent('Excluído');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('leaves no timer behind when the screen goes away', () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<Host />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'mostrar' }));
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
