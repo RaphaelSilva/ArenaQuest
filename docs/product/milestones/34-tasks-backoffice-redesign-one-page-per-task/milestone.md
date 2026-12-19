@@ -198,7 +198,7 @@ Out of scope (explicit, from RFC 0030 Non-Goals):
 | 03 | [Ajustes tab and the task actions menu](./03-settings-tab-and-actions-menu.task.md) | 2 | Frontend | ✅ Done |
 | 04 | [Etapas tab](./04-stages-tab.task.md) | 3 | Frontend | ✅ Done |
 | 05 | [Tópicos tab and the stage topics picker](./05-topics-tab-and-stage-topics-picker.task.md) | 3 | Frontend | ✅ Done |
-| 06 | [Start screen; the list and detail split is removed](./06-start-screen-replaces-the-list.task.md) | 4 | Frontend | ☐ Open |
+| 06 | [Start screen; the list and detail split is removed](./06-start-screen-replaces-the-list.task.md) | 4 | Frontend | ✅ Done |
 | 07 | [Parity pass](./07-parity-pass.task.md) | 4 | Frontend | ☐ Open |
 
 Dependency graph:
