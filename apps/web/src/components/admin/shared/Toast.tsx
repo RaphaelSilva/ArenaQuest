@@ -29,12 +29,17 @@ export function useToast(): { toast: ToastState | null; showToast: ShowToast } {
   return { toast, showToast };
 }
 
+/**
+ * The toast is a message, not a control: it takes no pointer events, so the
+ * few seconds it sits over the bottom of the screen never swallow a tap meant
+ * for what is under it — the last action of a phone action sheet, a save bar.
+ */
 export function Toast({ toast }: { toast: ToastState }) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`fixed bottom-4 right-4 z-50 rounded-lg px-4 py-3 text-sm font-medium shadow-lg ${
+      className={`pointer-events-none fixed bottom-4 right-4 z-50 rounded-lg px-4 py-3 text-sm font-medium shadow-lg ${
         toast.kind === 'error'
           ? 'bg-red-600 text-white'
           : 'bg-green-600 text-white'

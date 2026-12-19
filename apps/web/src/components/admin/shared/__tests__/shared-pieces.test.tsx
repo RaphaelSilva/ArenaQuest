@@ -128,6 +128,12 @@ describe('Toast / useToast', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('takes no pointer events, so a tap on what it covers reaches the control underneath', () => {
+    render(<Toast toast={{ message: 'Ordem salva', kind: 'success' }} />);
+
+    expect(screen.getByRole('status')).toHaveClass('pointer-events-none');
+  });
+
   it('leaves no timer behind when the screen goes away', () => {
     vi.useFakeTimers();
     const { unmount } = render(<Host />);
