@@ -1,6 +1,6 @@
 # Task 01 — Frontend: Shared backoffice components and the written pattern (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -47,14 +47,14 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Every test under `admin/topics/**` and `components/admin/topics/**` passes with no change to its assertions.
-- [ ] The topic screens render the same at 1280 px and 390 px as before this task.
-- [ ] No file under `components/admin/shared/` imports from `components/admin/topics/`, the topic context or a topic route.
-- [ ] The shared tab bar renders the four topic tabs from a table passed by the topic shell, and a different table in its own test.
-- [ ] No dictionary key is added, removed or renamed.
-- [ ] `design-system-spec.md` has the backoffice pattern section, with the shared component named for each rule and the note that other menus adopt it through their own RFCs.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] Every test under `admin/topics/**` and `components/admin/topics/**` passes with no change to its assertions.
+- [x] The topic screens render the same at 1280 px and 390 px as before this task.
+- [x] No file under `components/admin/shared/` imports from `components/admin/topics/`, the topic context or a topic route.
+- [x] The shared tab bar renders the four topic tabs from a table passed by the topic shell, and a different table in its own test.
+- [x] No dictionary key is added, removed or renamed.
+- [x] `design-system-spec.md` has the backoffice pattern section, with the shared component named for each rule and the note that other menus adopt it through their own RFCs.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
