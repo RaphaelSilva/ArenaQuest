@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActionMenu, type ActionMenuItem } from '@web/components/admin/ActionMenu';
 import { ConfirmDialog } from '@web/components/admin/shared/ConfirmDialog';
 import { Toast, useToast } from '@web/components/admin/shared/Toast';
+import { useAdminTask } from '@web/context/admin-task-context';
 import { useDict } from '@web/context/dict-context';
 import type { TaskDetail } from '@web/lib/admin-tasks-api';
 import { RenameTaskDialog } from './RenameTaskDialog';
@@ -18,7 +19,8 @@ export function TaskActionsMenu({ task }: { task: TaskDetail }) {
   const dict = useDict();
   const d = dict.admin.tasks;
   const { toast, showToast } = useToast();
-  const archive = useArchiveTask(showToast);
+  const { refresh } = useAdminTask();
+  const archive = useArchiveTask(showToast, refresh);
   const [renaming, setRenaming] = useState(false);
 
   async function copyId() {
@@ -41,7 +43,7 @@ export function TaskActionsMenu({ task }: { task: TaskDetail }) {
   return (
     <>
       <ActionMenu label={d.actions.menuLabel} items={items} className="ml-auto flex-shrink-0" />
-      {renaming && <RenameTaskDialog task={task} onClose={() => setRenaming(false)} showToast={showToast} />}
+      {renaming && <RenameTaskDialog task={task} onClose={() => setRenaming(false)} showToast={showToast} onRenamed={refresh} />}
       {archive.target && (
         <ConfirmDialog message={archive.message} onConfirm={archive.confirm} onCancel={archive.cancel} />
       )}

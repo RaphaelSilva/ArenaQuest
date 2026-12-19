@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from 'react';
 import type { ShowToast } from '@web/components/admin/shared/Toast';
 import { Button } from '@web/components/design-system';
-import { useAdminTask } from '@web/context/admin-task-context';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { Task } from '@web/lib/admin-tasks-api';
@@ -12,17 +11,18 @@ type RenameTaskDialogProps = {
   task: Pick<Task, 'id' | 'title'>;
   onClose: () => void;
   showToast: ShowToast;
+  /** Re-reads whatever shows the title: the task in the shell, the list on the start screen. */
+  onRenamed: () => Promise<void>;
 };
 
 /**
  * *Renomear*: one field, one `PATCH /admin/tasks/{id}` whose body is the
  * title alone — nothing else of the task can change from here — then a
- * re-read, so the shell shows the new title. An unchanged title closes
- * without a request.
+ * re-read (`onRenamed`), so the caller shows the new title. An unchanged
+ * title closes without a request.
  */
-export function RenameTaskDialog({ task, onClose, showToast }: RenameTaskDialogProps) {
+export function RenameTaskDialog({ task, onClose, showToast, onRenamed }: RenameTaskDialogProps) {
   const client = useApiClient();
-  const { refresh } = useAdminTask();
   const dict = useDict();
   const d = dict.admin.tasks;
 
@@ -46,7 +46,7 @@ export function RenameTaskDialog({ task, onClose, showToast }: RenameTaskDialogP
     setSaving(true);
     try {
       await client.adminTasks.update(task.id, { title: next });
-      await refresh();
+      await onRenamed();
       showToast(d.actions.taskRenamed, 'success');
       onClose();
     } catch {
