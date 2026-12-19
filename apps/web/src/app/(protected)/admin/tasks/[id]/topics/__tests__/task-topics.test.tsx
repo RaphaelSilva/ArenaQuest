@@ -258,7 +258,7 @@ describe('Tópicos — nothing dropped, refusals shown', () => {
     await waitFor(() => expect(sentIds()).toEqual(['oi']));
   });
 
-  it('shows today\'s message on a LINKED_TOPIC_NOT_PUBLISHED refusal and puts the saved chips back', async () => {
+  it('parity #6 — shows today\'s message on a LINKED_TOPIC_NOT_PUBLISHED refusal and puts the saved chips back', async () => {
     const user = userEvent.setup();
     mocks.client.adminTasks.setTaskTopics.mockRejectedValue(
       new AdminTasksApiError('LINKED_TOPIC_NOT_PUBLISHED', 409, { unpublished: ['chudan'] }),

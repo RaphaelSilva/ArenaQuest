@@ -59,7 +59,7 @@ describe('admin tasks start screen', () => {
     expect(screen.getByRole('heading', { level: 2, name: d.start.archivedHeading })).toBeInTheDocument();
   });
 
-  it('parity #16 — a row shows the title as a link to /admin/tasks/{id}, the translated status and the last update', async () => {
+  it('parity #1 · parity #16 — a row shows the title as a link to /admin/tasks/{id}, the translated status and the last update', async () => {
     mocks.client.adminTasks.list.mockResolvedValue([
       { ...CHUDAN, updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000 - 60_000).toISOString() },
     ]);
@@ -85,7 +85,7 @@ describe('admin tasks start screen', () => {
     expect(mocks.client.adminTasks.getById).not.toHaveBeenCalled();
   });
 
-  it('search ignores case and accents and sends no request per keystroke', async () => {
+  it('parity #1 — search ignores case and accents and sends no request per keystroke', async () => {
     const user = userEvent.setup();
     renderStart();
     await loaded();
@@ -110,7 +110,7 @@ describe('admin tasks start screen', () => {
     expect(screen.getByTestId('tasks-start-no-match')).toHaveTextContent(d.start.noMatch);
   });
 
-  it('the status filter lists only tasks in that status, without a request', async () => {
+  it('parity #1 — the status filter lists only tasks in that status, without a request', async () => {
     const user = userEvent.setup();
     renderStart();
     await loaded();
