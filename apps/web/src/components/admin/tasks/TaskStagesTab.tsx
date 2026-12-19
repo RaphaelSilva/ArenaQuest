@@ -13,8 +13,8 @@ import { useStageReorder } from './use-stage-reorder';
 /**
  * The *Etapas* tab: the task's stages in order — position, label and the
  * number of topics linked to each, read from the task the shell already
- * loaded — with *Nova etapa* and a row menu that renames, moves up or down
- * and deletes; on a desktop a stage can also be dragged. Every change is
+ * loaded — with *Nova etapa* and a row menu that renames, moves up or down,
+ * opens *Tópicos da etapa…* and deletes; on a desktop a stage can also be dragged. Every change is
  * saved at once: the tab holds no typed state outside its dialogs.
  */
 export function TaskStagesTab() {
@@ -37,6 +37,7 @@ export function TaskStagesTab() {
     ...(reorder.canMoveDown(stage)
       ? [{ key: 'move-down', label: d.moveDown, onSelect: () => reorder.moveDown(stage) }]
       : []),
+    { key: 'topics', label: d.stageTopics, onSelect: () => actions.editTopics(stage) },
     { key: 'delete', label: d.deleteButton, danger: true, disabled: deleteLocked, onSelect: () => actions.remove(stage) },
   ];
 

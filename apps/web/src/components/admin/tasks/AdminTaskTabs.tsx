@@ -22,7 +22,7 @@ export type AdminTaskTab = {
 export const ADMIN_TASK_TABS: readonly AdminTaskTab[] = [
   { key: 'content', segment: null, routeExists: true },
   { key: 'stages', segment: 'stages', routeExists: true },
-  { key: 'topics', segment: 'topics', routeExists: false },
+  { key: 'topics', segment: 'topics', routeExists: true },
   { key: 'settings', segment: 'settings', routeExists: true },
 ];
 

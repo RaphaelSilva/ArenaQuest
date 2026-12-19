@@ -8,14 +8,21 @@ import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import { AdminTasksApiError, type TaskStage } from '@web/lib/admin-tasks-api';
 import { StageLabelDialog } from './StageLabelDialog';
+import { StageTopicsDialog } from './StageTopicsDialog';
 
-type OpenDialog = { kind: 'create' } | { kind: 'rename'; stage: TaskStage } | { kind: 'delete'; stage: TaskStage };
+type OpenDialog =
+  | { kind: 'create' }
+  | { kind: 'rename'; stage: TaskStage }
+  | { kind: 'delete'; stage: TaskStage }
+  | { kind: 'topics'; stage: TaskStage };
 
 export type StageActions = {
   /** Opens *Nova etapa*. */
   create: () => void;
   /** Opens *Renomear* for a stage. */
   rename: (stage: TaskStage) => void;
+  /** Opens *Tópicos da etapa…* for a stage. */
+  editTopics: (stage: TaskStage) => void;
   /** Asks before deleting a stage. */
   remove: (stage: TaskStage) => void;
   /** The open dialog, if any; the tab renders it. */
@@ -26,8 +33,8 @@ export type StageActions = {
  * The stage writes that go through a dialog: *Nova etapa* (one
  * `POST …/stages` with the typed label — the API appends it), *Renomear* (one
  * `PATCH …/stages/{id}`) and *Excluir* (asks, naming the stage, then one
- * `DELETE`). Each success re-reads the task, so the shell and the other tabs
- * follow.
+ * `DELETE`) — and *Tópicos da etapa…*, whose dialog saves each change itself.
+ * Each success re-reads the task, so the shell and the other tabs follow.
  */
 export function useStageActions(showToast: ShowToast): StageActions {
   const client = useApiClient();
@@ -85,11 +92,14 @@ export function useStageActions(showToast: ShowToast): StageActions {
     dialogs = (
       <ConfirmDialog message={d.deleteConfirm(stage.label)} onConfirm={() => void deleteStage(stage)} onCancel={close} />
     );
+  } else if (open?.kind === 'topics') {
+    dialogs = <StageTopicsDialog key={open.stage.id} stage={open.stage} onClose={close} />;
   }
 
   return {
     create: () => setOpen({ kind: 'create' }),
     rename: (stage) => setOpen({ kind: 'rename', stage }),
+    editTopics: (stage) => setOpen({ kind: 'topics', stage }),
     remove: (stage) => setOpen({ kind: 'delete', stage }),
     dialogs,
   };

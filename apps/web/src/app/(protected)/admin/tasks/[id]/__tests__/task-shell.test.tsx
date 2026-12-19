@@ -83,13 +83,14 @@ describe('admin task shell', () => {
     expect(screen.queryByText(status)).not.toBeInTheDocument();
   });
 
-  it('lists only the tabs whose route exists — Conteúdo, active at the base address, with a 44 px target, then Etapas, and Ajustes last', async () => {
+  it('lists only the tabs whose route exists — Conteúdo, active at the base address, with a 44 px target, then Etapas, Tópicos and Ajustes', async () => {
     await renderTaskRoute('kata', <AdminTaskContentPage />);
 
     const tabs = await screen.findByRole('navigation', { name: d.tabs.navLabel });
     expect(hrefs(tabs)).toEqual([
       [d.tabs.content, '/admin/tasks/kata'],
       [d.tabs.stages, '/admin/tasks/kata/stages'],
+      [d.tabs.topics, '/admin/tasks/kata/topics'],
       [d.tabs.settings, '/admin/tasks/kata/settings'],
     ]);
     const link = within(tabs).getByRole('link', { name: d.tabs.content });

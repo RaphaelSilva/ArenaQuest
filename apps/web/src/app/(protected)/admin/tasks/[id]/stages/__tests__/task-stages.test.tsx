@@ -117,7 +117,7 @@ describe('Etapas — the tab', () => {
 
     const tabs = screen.getByRole('navigation', { name: d.tabs.navLabel });
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      d.tabs.content, d.tabs.stages, d.tabs.settings,
+      d.tabs.content, d.tabs.stages, d.tabs.topics, d.tabs.settings,
     ]);
     const link = within(tabs).getByRole('link', { name: d.tabs.stages });
     expect(link).toHaveAttribute('href', '/admin/tasks/kata/stages');
@@ -268,16 +268,16 @@ describe('Etapas — reorder', () => {
     const user = userEvent.setup();
     await openTab();
 
-    expect(await menuItems(user, 'Aquecimento')).toEqual([s.rename, s.moveDown, s.deleteButton]);
-    expect(await menuItems(user, 'Oi Zuki')).toEqual([s.rename, s.moveUp, s.moveDown, s.deleteButton]);
-    expect(await menuItems(user, 'Envio do vídeo')).toEqual([s.rename, s.moveUp, s.deleteButton]);
+    expect(await menuItems(user, 'Aquecimento')).toEqual([s.rename, s.moveDown, s.stageTopics, s.deleteButton]);
+    expect(await menuItems(user, 'Oi Zuki')).toEqual([s.rename, s.moveUp, s.moveDown, s.stageTopics, s.deleteButton]);
+    expect(await menuItems(user, 'Envio do vídeo')).toEqual([s.rename, s.moveUp, s.stageTopics, s.deleteButton]);
   });
 
   it('offers a lone stage neither move, and no drag handle', async () => {
     const user = userEvent.setup();
     await openTab(three([A]));
 
-    expect(await menuItems(user, 'Aquecimento')).toEqual([s.rename, s.deleteButton]);
+    expect(await menuItems(user, 'Aquecimento')).toEqual([s.rename, s.stageTopics, s.deleteButton]);
     expect(screen.queryByTestId('stage-drag-handle')).not.toBeInTheDocument();
   });
 
