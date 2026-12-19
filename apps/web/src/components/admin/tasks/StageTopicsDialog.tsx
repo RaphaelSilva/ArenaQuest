@@ -17,8 +17,9 @@ type StageTopicsDialogProps = {
 /**
  * *Tópicos da etapa…*: the stage's own topics as chips above the topic
  * picker, in the picker's dialog — focus starts in the search field and is
- * trapped, Escape closes, and under 640 px it fills the screen. Only archived
- * topics and the ones already linked to the stage are left out. Each add or
+ * trapped, Escape closes, and under 640 px it fills the screen. It offers the
+ * topics linked to the task (the API refuses any other), minus the archived
+ * ones and the ones already linked to the stage. Each add or
  * remove is one `POST …/stages/{id}/topics` with the full list; the dialog
  * stays open, so several topics can be linked in a row.
  */
@@ -33,6 +34,7 @@ export function StageTopicsDialog({ stage, onClose }: StageTopicsDialogProps) {
     saved: task?.stageTopicIds[stage.id] ?? [],
     topics,
     offerDrafts: true,
+    within: task?.taskTopicIds,
     save: async (ids) => {
       await client.adminTasks.setStageTopics(taskId, stage.id, ids);
       await refresh();
@@ -52,7 +54,7 @@ export function StageTopicsDialog({ stage, onClose }: StageTopicsDialogProps) {
   return (
     <TopicPickerDialog
       heading={d.stageHeading(stage.label)}
-      description={d.stageHelp}
+      description={task.taskTopicIds.length === 0 ? d.stageNoTaskTopics : d.stageHelp}
       label={d.searchLabel}
       topics={topics}
       exclude={linked.exclude}

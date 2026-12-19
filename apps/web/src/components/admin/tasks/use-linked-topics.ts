@@ -13,6 +13,8 @@ type UseLinkedTopicsOptions = {
   topics: readonly TopicNode[];
   /** Whether a draft topic may be offered. An archived one never is. */
   offerDrafts: boolean;
+  /** When given, only these ids may be offered — a stage picks among the task's own topics. */
+  within?: readonly string[];
   /** Sends the **full** new list and re-reads the task; a rejection restores the saved list. */
   save: (ids: string[]) => Promise<void>;
 };
@@ -38,7 +40,7 @@ export type LinkedTopics = {
  * saved ids, unknown ones included, plus or minus one. The new list is shown
  * at once; a refusal puts the saved list back and is reported in `error`.
  */
-export function useLinkedTopics({ saved, topics, offerDrafts, save }: UseLinkedTopicsOptions): LinkedTopics {
+export function useLinkedTopics({ saved, topics, offerDrafts, within, save }: UseLinkedTopicsOptions): LinkedTopics {
   const dict = useDict();
   const d = dict.admin.tasks;
   const [pending, setPending] = useState<string[] | null>(null);
@@ -49,15 +51,20 @@ export function useLinkedTopics({ saved, topics, offerDrafts, save }: UseLinkedT
   const inFlight = useRef(0);
 
   const ids = pending ?? saved;
-  const exclude = useMemo(
-    () => [
+  const exclude = useMemo(() => {
+    const allowed = within ? new Set(within) : null;
+    return [
       ...ids,
       ...topics
-        .filter((topic) => isArchivedTopic(topic) || (!offerDrafts && topic.status !== 'published'))
+        .filter(
+          (topic) =>
+            isArchivedTopic(topic) ||
+            (!offerDrafts && topic.status !== 'published') ||
+            (allowed !== null && !allowed.has(topic.id)),
+        )
         .map((topic) => topic.id),
-    ],
-    [ids, topics, offerDrafts],
-  );
+    ];
+  }, [ids, topics, offerDrafts, within]);
 
   /**
    * Changes made while a request is out are queued, each built on the list

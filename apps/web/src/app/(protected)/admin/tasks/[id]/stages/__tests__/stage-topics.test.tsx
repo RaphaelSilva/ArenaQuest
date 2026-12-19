@@ -96,11 +96,27 @@ describe('Etapas — Tópicos da etapa…', () => {
     expect(mocks.client.adminTasks.setStageTopics).not.toHaveBeenCalled();
   });
 
-  it('leaves out only archived topics and the ones already linked to the stage — a draft is offered even on a published task', async () => {
+  it('parity #11 — offers only topics linked to the task, minus archived ones and the ones already on the stage; a draft is offered', async () => {
     const user = userEvent.setup();
-    const dialog = await openDialog(user, detail({ a: ['chudan'], b: ['oi'] }));
+    const dialog = await openDialog(
+      user,
+      detail({ a: ['chudan'], b: ['oi'] }, { taskTopicIds: ['oi', 'chudan', 'gyaku', 'old'] }),
+    );
 
-    expect(offered(dialog)).toEqual(['Karate Kihon', 'Chūdan Tsuki', 'Gyaku Zuki']);
+    // Karate Kihon is not linked to the task; Kata antigo is archived; Oi Zuki is already on the stage.
+    expect(offered(dialog)).toEqual(['Chūdan Tsuki', 'Gyaku Zuki']);
+    await user.keyboard('kihon');
+    expect(offered(dialog)).toEqual([]);
+    expect(dialog).toHaveTextContent(t.stageHelp);
+  });
+
+  it('points at the Tópicos tab when the task has no linked topic to offer', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog(user, detail({}, { taskTopicIds: [] }));
+
+    expect(dialog).toHaveTextContent(t.stageNoTaskTopics);
+    expect(offered(dialog)).toEqual([]);
+    expect(within(dialog).getByTestId('linked-topics-empty')).toHaveTextContent(t.stageEmpty);
   });
 
   it('parity #11 — adding sends one stage-topics request with the previous ids plus the new one, and the row count follows', async () => {
@@ -148,14 +164,14 @@ describe('Etapas — Tópicos da etapa…', () => {
     );
   });
 
-  it('says why inline when the API refuses a topic outside the task, and shows the saved chips', async () => {
+  it('says why inline when the API still refuses a topic as outside the task, and shows the saved chips', async () => {
     const user = userEvent.setup();
     mocks.client.adminTasks.setStageTopics.mockRejectedValue(
-      new AdminTasksApiError('STAGE_TOPIC_NOT_IN_TASK', 409, { missingTopicIds: ['kihon'] }),
+      new AdminTasksApiError('STAGE_TOPIC_NOT_IN_TASK', 409, { missingTopicIds: ['chudan'] }),
     );
     const dialog = await openDialog(user, detail({ b: ['oi'] }));
 
-    await user.keyboard('kihon{Enter}');
+    await user.keyboard('chudan{Enter}');
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(s.errorTopicNotInTask);
     expect(chips(dialog)).toEqual(['oi']);
