@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@web/components/admin/shared/ConfirmDialog';
 import { SettingsSection } from '@web/components/admin/shared/SettingsSection';
 import type { ShowToast } from '@web/components/admin/shared/Toast';
 import { Button } from '@web/components/design-system';
+import { useAdminTask } from '@web/context/admin-task-context';
 import { useDict } from '@web/context/dict-context';
 import type { TaskDetail } from '@web/lib/admin-tasks-api';
 import { useArchiveTask } from './use-archive-task';
@@ -21,7 +22,8 @@ type TaskArchiveSectionProps = {
 export function TaskArchiveSection({ task, showToast }: TaskArchiveSectionProps) {
   const dict = useDict();
   const d = dict.admin.tasks;
-  const archive = useArchiveTask(showToast);
+  const { refresh } = useAdminTask();
+  const archive = useArchiveTask(showToast, refresh);
 
   return (
     <SettingsSection
