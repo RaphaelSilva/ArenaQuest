@@ -6,7 +6,7 @@ import { readStored, subscribeStored, writeStored } from './device-store';
 /** Where *Continuar editando* keeps its list: topic ids only, most recent first. */
 export const RECENT_TOPICS_KEY = 'aq:admin:topics:recent';
 /** How many topics the list remembers. */
-export const RECENT_TOPICS_MAX = 8;
+export const RECENT_TOPICS_MAX = 4;
 
 function parse(raw: string | null): string[] {
   if (!raw) return [];
