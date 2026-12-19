@@ -1,9 +1,9 @@
 # RFC 0030: Tasks backoffice redesign: one page per task
 
 **Date:** 2026-12-19
-**Status:** Draft
+**Status:** Proposed
 **Author:** raphaelsilva
-**Revised:** 2026-12-19 (RFC 0029 merged and released; the status transitions and the absence of a publish gate checked against `admin-tasks.controller.ts`)
+**Revised:** 2026-12-19 (RFC 0029 merged and released; the status transitions and the absence of a publish gate checked against `admin-tasks.controller.ts`; the six Open Questions answered by the owner — R1–R6; design canvas added)
 **Affected:**
 - `apps/web/src/app/(protected)/admin/tasks/page.tsx` (becomes the *start* screen: search, status filter, the task list, *Nova tarefa*; the list + detail split is removed)
 - `apps/web/src/app/(protected)/admin/tasks/[id]/layout.tsx` (new — the task shell: path, title, status, actions menu, tab bar; loads the task once for every tab)
@@ -16,12 +16,13 @@
 - `apps/web/src/components/tasks/stage-editor.tsx`, `task-topic-picker.tsx` (replaced by the pieces above; their hardcoded English strings go to the dictionaries)
 - `apps/web/src/components/admin/topics/*` (the pieces M33 built that are not topic-specific move to a shared place — §6)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (new strings, identical keys)
+- `docs/architecture/web/design-system-spec.md` (new section: the backoffice *start screen + one page per item* pattern, the rule for the next menus — §6)
 
 ---
 
-> **Draft, to be finished by the owner.** This document carries the principle of RFC 0029 to the
-> *Tarefas* menu and proposes a design. The decisions it still needs are listed in *Open
-> Questions*; nothing here is approved.
+> **Proposed, awaiting the owner's approval.** This document carries the principle of RFC 0029 to
+> the *Tarefas* menu. Its open questions were answered on 2026-12-19 (*Resolved Decisions*); the
+> milestone and the task files are written only after approval.
 >
 > **Builds on RFC 0029 / M33**, merged into `main` (PR #103) and released to production on
 > 2026-12-19. Every component this RFC reuses (`ActionMenu`, `TopicPicker`, the tab bar, the
@@ -102,10 +103,13 @@ principle, with an improved and standardised visual identity.*
   author and dates; `GET /admin/tasks/{id}` adds `stages`, `taskTopicIds`, `stageTopicIds`.
 - **Access** — `admin` and `content_creator`; anyone else is sent to the dashboard. **A content
   creator can publish a task**: neither the admin router nor `AdminTasksController.update` checks
-  the role on the publish transition, unlike topics and events — see *Open Questions*, Q2.
+  the role on the publish transition, unlike topics and events. It stays so (R2).
 - **Tests** — the stage editor and the topic picker have component tests; the two pages have none.
 
 ## Proposed Design
+
+Mock-ups of every screen named below (T1–T6, desktop and 390 px): the design canvas linked in
+*References*.
 
 ### 1. Routes
 
@@ -168,12 +172,22 @@ the *Não é possível publicar* reasons shown inline; **ID da tarefa** with a c
 ### 6. Shared components
 
 RFC 0029 put its pieces under `components/admin/topics/`. The ones that know nothing about a topic
-move to `components/admin/shared/` (name to confirm) and both menus import them from there:
+move to `components/admin/shared/` and both menus import them from there:
 `ConfirmDialog`, `Toast` / `useToast`, `SettingsSection`, the id-copy section, the *Escrever /
 Visualizar* field, the sticky save bar, `ShowArchivedToggle` + `device-store`, the not-found
 state, and a tab bar that takes its tab table as a prop. `ActionMenu`, `TopicPicker` and
 `useUnsavedChangesGuard` are already generic. The move is a rename with no behaviour change and
 is its own first phase, so the topic tests prove it.
+
+**The pattern becomes the rule for the next backoffice menus** (R6). The same phase adds a section
+to `docs/architecture/web/design-system-spec.md` — *Backoffice: start screen + one page per item*
+— stating, with the shared component for each: a start screen with search and a list whose rows
+are a link plus a ⋯ menu; one addressable page per item with path, title, status and actions
+menu; route tabs, the base address always the first tab; a tab that holds typed state has its own
+*Salvar*, the unsaved indicator and the navigation guard, and every other write saves at once and
+says so; archived items dimmed, after the live ones, under one toggle; dialogs full screen under
+640 px; every control at least 44 px on a phone. This RFC applies it to *Tarefas* only; events,
+users and the other menus adopt it through their own RFCs.
 
 ### 7. Capability parity
 
@@ -203,7 +217,7 @@ is its own first phase, so the topic tests prove it.
    0029 already rejected for topics.
 2. **One page per task without tabs** (a single long form, as `[id]/page.tsx` is today). A task
    holds less than a topic, so it fits — but the mixed save model stays (one *Salvar* among
-   sections that save at once) and the phone scroll is long. **Open** — see Q1.
+   sections that save at once) and the phone scroll is long. **Rejected** by the owner (R1).
 3. **A slide-over editor above the list.** Good for quick edits, weak for stages with their own
    topic lists. **Rejected** for the same reasons as RFC 0029, *Alternatives §2*.
 
@@ -211,8 +225,9 @@ is its own first phase, so the topic tests prove it.
 
 About 4 dev days, frontend only. Each phase leaves the screen working.
 
-### Phase 1 — Shared components (~0.5 d)
-Move the non-topic pieces of M33 to the shared folder (§6); no visual change; topic tests green.
+### Phase 1 — Shared components and the written pattern (~0.5 d)
+Move the non-topic pieces of M33 to `components/admin/shared/` (§6); no visual change; topic tests
+green. Add the backoffice pattern section to `design-system-spec.md`.
 
 ### Phase 2 — Task shell, *Conteúdo* and *Ajustes* (~1.5 d)
 `AdminTaskContext`, the `[id]` layout and tab bar, the two tabs, the actions menu. The old list
@@ -229,7 +244,7 @@ are deleted; one test per parity row; a browser run at 390 px and 1280 px.
 
 | Risk | Mitigation |
 |---|---|
-| A task is small; four tabs may feel heavy | Q1 — the tab count is the owner's call before approval |
+| A task is small; four tabs may feel heavy | Decided (R1): the same four-tab shape as a topic, so the two menus read alike |
 | Two save models on one page (*Conteúdo* has *Salvar*; the rest saves at once) | Stated per tab; only *Conteúdo* shows unsaved state and guards navigation |
 | Moving M33's components touches files that were just reviewed | A rename-only phase, proven by the existing topic tests |
 | A parity row is dropped | The parity table is the acceptance list, one named test per row |
@@ -246,25 +261,28 @@ are deleted; one test per parity row; a browser run at 390 px and 1280 px.
 
 ## Open Questions
 
-All owned by the product owner.
+None. The six questions this RFC opened with are answered below.
 
-- **Q1 — Tabs.** Four tabs as proposed, three (*Tópicos* folded into *Etapas* or *Conteúdo*), or
-  one tabless page (*Alternatives §2*)?
-- **Q2 — Who publishes a task.** Topics and events are admin-only to publish; tasks have no such
-  gate, so a content creator publishes them today (checked in the router and the controller).
-  Keep it (this RFC changes nothing), or align with topics — which is an API change and so a
-  separate backend task or RFC?
-- **Q3 — *Continuar editando*.** Should the task start screen also list the last tasks opened on
-  the device, as topics do (4 items)? With a flat, searchable list it may add little.
-- **Q4 — Counts on rows.** Rows show title, status and last update. Stage and linked-topic counts
-  need the list endpoint to return them; worth a backend-first task, or not?
-- **Q5 — Mock-ups.** RFC 0029 had a design canvas. Does this RFC get one before approval, or do
-  the topic screens serve as the visual reference?
-- **Q6 — Shared folder name and scope** (§6): `components/admin/shared/`, and should this RFC also
-  set the rule for the next backoffice menus (events, users)?
+### Resolved Decisions
+
+- **R1 — Four tabs.** *Conteúdo*, *Etapas*, *Tópicos*, *Ajustes*, the same shape as a topic page;
+  the tabless page is rejected (product owner, 2026-12-19).
+- **R2 — Who publishes a task is not changed.** A content creator publishes tasks today and keeps
+  doing so; this RFC stays frontend-only. Aligning tasks with the admin-only publish of topics and
+  events is not planned here (product owner, 2026-12-19).
+- **R3 — No *Continuar editando* on the task start screen.** The list is flat, searchable and
+  filterable (product owner, 2026-12-19).
+- **R4 — Rows show title, status and last update only.** No stage or linked-topic count, so the
+  list endpoint is not touched (product owner, 2026-12-19).
+- **R5 — The RFC carries its own design**, as RFC 0029 did: the canvas in *References*, T1–T6
+  (product owner, 2026-12-19).
+- **R6 — A shared folder, and the pattern as the rule for the next menus.** The non-topic pieces
+  move to `components/admin/shared/`, and the pattern is written into `design-system-spec.md`
+  (§6) (product owner, 2026-12-19).
 
 ## References
 
+- Design canvas (T1–T6, desktop and 390 px): [`docs/architecture/web/wireframe/project/ArenaQuest Admin Tarefas.html`](../../architecture/web/wireframe/project/ArenaQuest%20Admin%20Tarefas.html)
 - Relevant code: `apps/web/src/app/(protected)/admin/tasks/page.tsx`, `admin/tasks/[id]/page.tsx`,
   `apps/web/src/components/tasks/stage-editor.tsx`, `task-topic-picker.tsx`,
   `apps/web/src/lib/admin-tasks-api.ts`, `apps/api/src/routes/admin/tasks.ts`

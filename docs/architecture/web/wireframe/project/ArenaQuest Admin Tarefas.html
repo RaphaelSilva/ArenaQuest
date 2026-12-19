@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArenaQuest — Admin · Tarefas (RFC 0030)</title>
+<style>
+  :root {
+    --aq-bg: #0B0E17; --aq-bg2: #131825; --aq-bg3: #1C2235; --aq-bg4: #232B40;
+    --aq-border: rgba(255,255,255,0.07); --aq-border2: rgba(255,255,255,0.13); --aq-border3: rgba(255,255,255,0.22);
+    --aq-text: #E8EAF0; --aq-text2: #8B92A8; --aq-text3: #5C6480;
+    --aq-accent: oklch(0.74 0.19 52); --aq-accent-glow: oklch(0.74 0.19 52 / 0.18);
+    --aq-accent2: oklch(0.65 0.16 240); --aq-accent3: oklch(0.68 0.17 150); --aq-accent3-glow: oklch(0.68 0.17 150 / 0.18);
+    --aq-error: oklch(0.65 0.22 15); --aq-error-bg: oklch(0.65 0.22 15 / 0.12);
+    --warn: oklch(0.8 0.15 85); --warn-bg: oklch(0.8 0.15 85 / 0.12);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #05070c; color: var(--aq-text); font: 14px/1.45 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  .canvas { padding: 40px 48px 80px; min-width: 1620px; }
+  .canvas > h1 { font: 700 26px 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.5px; margin: 0 0 6px; }
+  .canvas > p.lead { color: var(--aq-text2); max-width: 900px; margin: 0 0 8px; }
+  .legend { display: flex; gap: 18px; color: var(--aq-text3); font-size: 12px; margin-bottom: 36px; flex-wrap: wrap; }
+  .screen { margin-bottom: 64px; }
+  .screen > h2 { font: 700 18px 'Space Grotesk', system-ui, sans-serif; margin: 0 0 4px; }
+  .screen > h2 span { color: var(--aq-accent); margin-right: 8px; }
+  .screen > p { color: var(--aq-text2); margin: 0 0 16px; max-width: 980px; font-size: 13px; }
+  .pair { display: flex; gap: 40px; align-items: flex-start; }
+  .cap { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--aq-text3); margin-bottom: 8px; }
+
+  /* frames */
+  .desk { width: 1100px; height: 720px; background: var(--aq-bg); border: 1px solid var(--aq-border2); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .phone { width: 390px; height: 760px; background: var(--aq-bg); border: 1px solid var(--aq-border2); border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .top { height: 48px; flex: none; background: #17181c; border-bottom: 1px solid var(--aq-border); display: flex; align-items: center; gap: 18px; padding: 0 20px; color: var(--aq-text2); font-size: 13px; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--aq-text); }
+  .logo i { width: 22px; height: 22px; border-radius: 6px; background: var(--aq-accent); color: #111; font: 700 9px/22px system-ui; text-align: center; font-style: normal; }
+  .logo b { color: var(--aq-accent); font-weight: 700; }
+  .burger { width: 18px; height: 2px; background: var(--aq-text2); box-shadow: 0 6px var(--aq-text2), 0 -6px var(--aq-text2); }
+  .row { display: flex; flex: 1; min-height: 0; }
+  .side { width: 170px; flex: none; background: #17181c; border-right: 1px solid var(--aq-border); padding: 16px 12px; font-size: 13px; color: var(--aq-text2); }
+  .side h6 { margin: 4px 8px 12px; font-size: 11px; letter-spacing: .1em; color: var(--aq-text3); }
+  .side div { padding: 7px 10px; border-radius: 8px; }
+  .side .on { background: var(--aq-bg4); color: #8ea2ff; font-weight: 600; }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .body { flex: 1; min-height: 0; overflow: hidden; padding: 20px 24px; }
+  .phone .body { padding: 16px; }
+
+  /* shell */
+  .head { padding: 14px 24px 0; border-bottom: 1px solid var(--aq-border); flex: none; }
+  .phone .head { padding: 12px 16px 0; }
+  .path { color: var(--aq-text2); font-size: 12.5px; margin-bottom: 6px; }
+  .path b { color: var(--aq-text); font-weight: 600; }
+  .titlerow { display: flex; align-items: center; gap: 12px; }
+  .titlerow h3 { font: 700 24px 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.5px; margin: 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone .titlerow h3 { font-size: 19px; }
+  .sp { flex: 1; }
+  .tabs { display: flex; gap: 4px; margin-top: 10px; overflow: hidden; }
+  .tabs a { min-height: 44px; display: flex; align-items: center; padding: 0 14px; color: var(--aq-text2); font-weight: 600; font-size: 13.5px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .tabs a.on { color: var(--aq-accent); border-color: var(--aq-accent); }
+  .pagehead { display: flex; align-items: center; padding: 18px 24px; border-bottom: 1px solid var(--aq-border); flex: none; gap: 16px; }
+  .pagehead h3 { font: 700 24px 'Space Grotesk', system-ui, sans-serif; letter-spacing: -.5px; margin: 0; }
+  .pagehead p { margin: 2px 0 0; color: var(--aq-text2); font-size: 13px; }
+  .phone .pagehead { flex-direction: column; align-items: flex-start; padding: 16px; gap: 12px; }
+
+  /* atoms */
+  .badge { font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 8px; white-space: nowrap; }
+  .b-pub { color: var(--aq-accent3); background: var(--aq-accent3-glow); }
+  .b-draft { color: var(--aq-text2); background: var(--aq-bg4); }
+  .b-arch { color: var(--aq-text3); background: var(--aq-bg3); }
+  .btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--aq-border2); background: transparent; color: var(--aq-text); font: 600 13.5px inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+  .btn.pri { background: var(--aq-accent); border-color: transparent; color: #161006; box-shadow: 0 0 18px var(--aq-accent-glow); }
+  .btn.danger { color: var(--aq-error); border-color: oklch(0.65 0.22 15 / .4); }
+  .btn.ghost { color: var(--aq-text2); }
+  .icon { width: 44px; min-height: 44px; padding: 0; border-radius: 10px; border: 1px solid var(--aq-border2); display: inline-flex; align-items: center; justify-content: center; color: var(--aq-text2); font-weight: 700; letter-spacing: 1px; flex: none; }
+  .field { display: block; margin-bottom: 16px; }
+  .field > span { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .input { min-height: 44px; border: 1px solid var(--aq-border2); background: var(--aq-bg3); border-radius: 8px; padding: 10px 12px; color: var(--aq-text); display: flex; align-items: center; }
+  .input.ph { color: var(--aq-text3); }
+  .area { min-height: 210px; align-items: flex-start; font: 13px/1.6 ui-monospace, Menlo, monospace; white-space: pre-line; }
+  .seg { display: inline-flex; border: 1px solid var(--aq-border2); border-radius: 10px; padding: 3px; }
+  .seg a { min-height: 38px; padding: 0 14px; display: flex; align-items: center; border-radius: 8px; color: var(--aq-text2); font-weight: 600; font-size: 13px; }
+  .seg a.on { background: var(--aq-accent-glow); color: var(--aq-accent); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--aq-border2); color: var(--aq-text2); display: inline-flex; align-items: center; font-weight: 600; font-size: 13px; }
+  .chip.on { color: var(--aq-accent); border-color: var(--aq-accent); background: var(--aq-accent-glow); }
+  .list { border-top: 1px solid var(--aq-border); }
+  .li { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid var(--aq-border); }
+  .li .n { width: 22px; text-align: right; color: var(--aq-text3); font-size: 12px; flex: none; }
+  .li .grip { color: var(--aq-text3); letter-spacing: -2px; flex: none; }
+  .li .t { flex: 1; min-width: 0; }
+  .li .t b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li .t small { color: var(--aq-text3); font-size: 12px; }
+  .li a.open { color: var(--aq-accent); font-weight: 600; padding: 0 8px; }
+  .dim { opacity: .5; }
+  .group { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--aq-text3); margin: 18px 0 6px; display: flex; align-items: center; }
+  .savebar { flex: none; border-top: 1px solid var(--aq-border); padding: 12px 24px; display: flex; align-items: center; gap: 14px; justify-content: flex-end; background: var(--aq-bg); }
+  .phone .savebar { padding: 10px 16px; }
+  .unsaved { color: var(--warn); font-size: 12.5px; font-weight: 600; margin-right: auto; }
+  .sec { padding: 18px 0; border-bottom: 1px solid var(--aq-border); }
+  .sec:first-child { padding-top: 0; }
+  .sec h4 { margin: 0 0 4px; font-size: 14.5px; }
+  .sec p { margin: 0 0 12px; color: var(--aq-text3); font-size: 12.5px; }
+  .note { border-radius: 8px; padding: 10px 12px; font-size: 12.5px; margin-top: 12px; }
+  .note.warn { background: var(--warn-bg); color: var(--warn); }
+  .note ul { margin: 4px 0 0; padding-left: 18px; }
+  .pchip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px 0 14px; border: 1px solid var(--aq-border2); border-radius: 12px; background: var(--aq-bg2); margin: 0 8px 8px 0; }
+  .pchip small { color: var(--aq-text3); display: block; font-size: 11.5px; }
+  .pchip .x { width: 32px; height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--aq-text3); }
+  .mono { font: 12.5px ui-monospace, Menlo, monospace; color: var(--aq-text2); }
+
+  /* overlays */
+  .scrim { position: absolute; inset: 0; background: rgba(3,5,10,.62); }
+  .dialog { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); width: 480px; background: var(--aq-bg2); border: 1px solid var(--aq-border2); border-radius: 14px; padding: 22px; }
+  .dialog h4, .sheet h4 { margin: 0 0 14px; font-size: 16px; }
+  .dialog .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  .phone .dialog { inset: 0; transform: none; width: auto; border-radius: 0; border: 0; display: flex; flex-direction: column; }
+  .phone .dialog .actions { margin-top: auto; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--aq-bg2); border-top: 1px solid var(--aq-border2); border-radius: 18px 18px 0 0; padding: 10px 8px 16px; }
+  .sheet a, .pop a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; font-weight: 500; }
+  .sheet a.red, .pop a.red { color: var(--aq-error); }
+  .sheet .bar { width: 36px; height: 4px; border-radius: 2px; background: var(--aq-border3); margin: 0 auto 8px; }
+  .pop { position: absolute; width: 220px; background: var(--aq-bg2); border: 1px solid var(--aq-border2); border-radius: 12px; padding: 6px; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .pop a.hi { background: var(--aq-bg3); }
+  .res { border: 1px solid var(--aq-border); border-radius: 10px; margin-top: 10px; }
+  .res .li { padding: 6px 12px; }
+  .res .li:last-child { border-bottom: 0; }
+  .radio { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--aq-border3); flex: none; }
+  .radio.on { background: var(--aq-accent); border-color: var(--aq-accent); }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <h1>Admin · Tarefas — uma página por tarefa</h1>
+  <p class="lead">Design canvas for RFC 0030. The same shell, tabs, menus, dialogs and save bar as the topic pages of RFC 0029 (in production), applied to the Tarefas menu. Each screen is shown at desktop width and at 390 px.</p>
+  <div class="legend"><span>T1 Start screen</span><span>T2 Conteúdo</span><span>T3 Etapas</span><span>T4 Tópicos</span><span>T5 Ajustes</span><span>T6 Dialogs</span><span>· every control ≥ 44 px on a phone · labels in PT (the default build)</span></div>
+  <div id="screens"></div>
+</div>
+
+<script>
+const side = `<div class="side"><h6>ADMIN</h6><div>Usuários</div><div>Tópicos</div><div class="on">Tarefas</div><div>Eventos</div><div>Conquistas</div><div>Desafios</div><div>Missões</div><div>Níveis</div><div>Jogadores</div><div>Grupos</div><div>Armazenamento</div></div>`;
+const topD = `<div class="top"><span class="logo"><i>AQ</i><span>Arena<b>Quest</b></span></span><span>Dashboard</span><span>Catálogo</span><span>Missões</span><span>Eventos</span><span>Tarefas</span><span>Admin</span></div>`;
+const topP = `<div class="top"><span class="burger"></span><span class="logo"><i>AQ</i><span>Arena<b>Quest</b></span></span></div>`;
+const desk = (inner, overlay = '') => `<div><div class="cap">Desktop</div><div class="desk">${topD}<div class="row">${side}<div class="main">${inner}</div></div>${overlay}</div></div>`;
+const phone = (inner, overlay = '') => `<div><div class="cap">390 px</div><div class="phone">${topP}<div class="main">${inner}</div>${overlay}</div></div>`;
+const tabs = (on) => `<div class="tabs">${['Conteúdo', 'Etapas', 'Tópicos', 'Ajustes'].map((t) => `<a class="${t === on ? 'on' : ''}">${t}</a>`).join('')}</div>`;
+const shell = (on, mobile, status = 'b-draft', label = 'Rascunho') => `<div class="head">
+  <div class="path">${mobile ? '‹ Voltar para Tarefas' : 'Tarefas / <b>Kihon — sequência do 9º Kyu</b>'}</div>
+  <div class="titlerow"><h3>Kihon — sequência do 9º Kyu</h3><span class="badge ${status}">${label}</span><span class="sp"></span><span class="icon">···</span></div>
+  ${tabs(on)}</div>`;
+const screen = (id, title, text, a, b) => `<section class="screen"><h2><span>${id}</span>${title}</h2><p>${text}</p><div class="pair">${a}${b}</div></section>`;
+
+/* T1 — start */
+const filter = `<div class="chips"><span class="chip on">Todas</span><span class="chip">Rascunho</span><span class="chip">Publicada</span><span class="chip">Arquivada</span></div>`;
+const taskRow = (t, upd, cls, lbl, mobile, dim = '') => `<div class="li ${dim}"><div class="t"><b>${t}</b><small>Atualizada ${upd}</small></div><span class="badge ${cls}">${lbl}</span>${mobile ? '' : '<a class="open">Abrir</a>'}<span class="icon">···</span></div>`;
+const startBody = (m) => `<label class="field"><span style="color:var(--aq-text2);font-weight:500">Buscar tarefa</span><div class="input ph">Buscar por título…</div></label>${filter}
+  <div class="list" style="margin-top:14px">${taskRow('Kihon — sequência do 9º Kyu', 'há 2 dias', 'b-draft', 'Rascunho', m)}${taskRow('Kata Heian Shodan', 'há 5 dias', 'b-pub', 'Publicada', m)}${taskRow('Demonstração de Chūdan Tsuki', 'há 3 semanas', 'b-pub', 'Publicada', m)}</div>
+  <div class="group">Arquivadas<span class="sp"></span><span style="text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--aq-text2)">☑ Mostrar arquivadas</span></div>
+  <div class="list">${taskRow('Aquecimento 2025', 'há 4 meses', 'b-arch', 'Arquivada', m, 'dim')}</div>`;
+const startD = desk(`<div class="pagehead"><div><h3>Tarefas</h3><p>Escolha uma tarefa para editar ou crie uma nova.</p></div><span class="sp"></span><span class="btn pri">Nova tarefa</span></div><div class="body">${startBody(false)}</div>`,
+  `<div class="pop" style="right:22px;top:330px"><a class="hi">Renomear</a><a class="red">Arquivar</a></div>`);
+const startP = phone(`<div class="pagehead"><div><h3>Tarefas</h3><p>Escolha uma tarefa para editar ou crie uma nova.</p></div><span class="btn pri">Nova tarefa</span></div><div class="body">${startBody(true)}</div>`);
+
+/* T2 — content */
+const md = `## Objetivo\nExecutar a sequência de kihon do 9º Kyu com postura estável.\n\n- Aquecimento articular\n- **Oi Zuki** em Zenkutsu Dachi\n- Envie um vídeo de cada etapa`;
+const contentBody = `<label class="field"><span>Título</span><div class="input">Kihon — sequência do 9º Kyu</div></label>
+  <div style="display:flex;align-items:center;margin-bottom:6px"><b style="font-size:13px">Descrição (Markdown)</b><span class="sp"></span><span class="seg"><a class="on">Escrever</a><a>Visualizar</a></span></div>
+  <div class="input area">${md}</div>`;
+const save = `<div class="savebar"><span class="unsaved">● Alterações não salvas</span><span class="btn pri">Salvar</span></div>`;
+const contentD = desk(`${shell('Conteúdo', false)}<div class="body">${contentBody}</div>${save}`);
+const contentP = phone(`${shell('Conteúdo', true)}<div class="body">${contentBody}</div>${save}`);
+
+/* T3 — stages */
+const stage = (n, t, c, m) => `<div class="li">${m ? '' : '<span class="grip">⋮⋮</span>'}<span class="n">${n}</span><div class="t"><b>${t}</b><small>${c}</small></div><span class="icon">···</span></div>`;
+const stagesBody = (m) => `<div style="display:flex;align-items:center;margin-bottom:12px"><b>Etapas (3)</b><span class="sp"></span><span class="btn pri">Nova etapa</span></div>
+  <div class="list">${stage(1, 'Aquecimento', '1 tópico vinculado', m)}${stage(2, 'Oi Zuki em Zenkutsu Dachi', '2 tópicos vinculados', m)}${stage(3, 'Envio do vídeo', 'Sem tópicos', m)}</div>
+  <p style="color:var(--aq-text3);font-size:12.5px;margin-top:14px">Cada alteração é salva na hora. ${m ? '' : 'Arraste para reordenar.'}</p>`;
+const stageMenu = `<a>Renomear</a><a>Mover para cima</a><a>Mover para baixo</a><a>Tópicos da etapa…</a><a class="red">Excluir</a>`;
+const stagesD = desk(`${shell('Etapas', false)}<div class="body">${stagesBody(false)}</div>`, `<div class="pop" style="right:22px;top:318px">${stageMenu}</div>`);
+const stagesP = phone(`${shell('Etapas', true)}<div class="body">${stagesBody(true)}</div>`, `<div class="scrim"></div><div class="sheet"><div class="bar"></div>${stageMenu}</div>`);
+
+/* T4 — topics */
+const pchip = (t, p) => `<span class="pchip"><span><b style="font-weight:600">${t}</b><small>${p}</small></span><span class="x">✕</span></span>`;
+const topicsBody = `<div style="display:flex;align-items:center;margin-bottom:6px"><b>Tópicos vinculados (3)</b><span class="sp"></span><span class="btn">Adicionar tópico</span></div>
+  <p style="color:var(--aq-text3);font-size:12.5px;margin:0 0 14px">O aluno encontra esta tarefa a partir destes tópicos. Rascunhos só podem ser vinculados enquanto a tarefa é rascunho.</p>
+  <div>${pchip('Oi Zuki', 'Karate Kihon')}${pchip('Chūdan Tsuki', 'Karate Kihon')}${pchip('9º Kyu', 'Graduação')}</div>
+  <p style="color:var(--aq-text3);font-size:12.5px;margin-top:10px">Cada alteração é salva na hora.</p>`;
+const topicsD = desk(`${shell('Tópicos', false)}<div class="body">${topicsBody}</div>`);
+const topicsP = phone(`${shell('Tópicos', true)}<div class="body">${topicsBody}</div>`);
+
+/* T5 — settings */
+const settingsBody = `<div class="sec"><h4>Status</h4><p>Uma tarefa publicada volta a rascunho passando por arquivada.</p>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="badge b-draft">Rascunho</span><span class="btn pri">Publicar</span></div>
+    <div class="note warn"><b>Não é possível publicar</b><ul><li>A tarefa precisa de pelo menos uma etapa.</li><li>Um tópico vinculado ainda não está publicado.</li></ul></div></div>
+  <div class="sec"><h4>ID da tarefa</h4><p>O identificador desta tarefa em links e ferramentas.</p><div style="display:flex;gap:10px;align-items:center"><span class="mono" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">7d2f1c0e-4b8a-4f1e-9a55-0c9e6f2b71aa</span><span class="btn">Copiar ID</span></div></div>
+  <div class="sec" style="border:0"><h4>Arquivar</h4><p>Tira a tarefa do catálogo dos alunos. Ela pode voltar a rascunho depois.</p><span class="btn danger">Arquivar</span></div>`;
+const settingsD = desk(`${shell('Ajustes', false)}<div class="body">${settingsBody}</div>`);
+const settingsP = phone(`${shell('Ajustes', true)}<div class="body">${settingsBody}</div>`);
+
+/* T6 — dialogs */
+const newTask = `<div class="scrim"></div><div class="dialog"><h4>Nova tarefa</h4><label class="field"><span>Título</span><div class="input ph">Ex.: Kata Heian Nidan</div></label><div class="actions"><span class="btn ghost">Cancelar</span><span class="btn pri">Criar</span></div></div>`;
+const res = (t, p, on, cls = 'b-pub', lbl = 'Publicado') => `<div class="li"><span class="radio ${on ? 'on' : ''}"></span><div class="t"><b>${t}</b><small>${p}</small></div><span class="badge ${cls}">${lbl}</span></div>`;
+const picker = `<div class="scrim"></div><div class="dialog"><h4>Tópicos da etapa “Oi Zuki em Zenkutsu Dachi”</h4><label class="field" style="margin:0"><span style="color:var(--aq-text2);font-weight:500">Buscar tópico</span><div class="input">zuki</div></label>
+  <div class="res">${res('Oi Zuki', 'Karate Kihon', true)}${res('Chūdan Tsuki', 'Karate Kihon', true)}${res('Gyaku Zuki', 'Karate Kihon', false, 'b-draft', 'Rascunho')}</div><div class="actions"><span class="btn">Fechar</span></div></div>`;
+const dlgD = desk(`<div class="pagehead"><div><h3>Tarefas</h3><p>Escolha uma tarefa para editar ou crie uma nova.</p></div><span class="sp"></span><span class="btn pri">Nova tarefa</span></div><div class="body">${startBody(false)}</div>`, newTask);
+const dlgP = phone(`${shell('Etapas', true)}<div class="body">${stagesBody(true)}</div>`, picker);
+
+document.getElementById('screens').innerHTML = [
+  screen('T1', 'Tela inicial — /admin/tasks', 'Search by title (case and accents ignored), a status filter, one row per task with a ⋯ menu (Renomear, Arquivar) and Nova tarefa. Archived tasks are dimmed, after the live ones, under the Mostrar arquivadas toggle. No list + editor split at any width.', startD, startP),
+  screen('T2', 'Conteúdo — /admin/tasks/{id}', 'Path (one back link on a phone), title, translated status badge, actions menu (Renomear, Arquivar, Copiar ID) and the tab bar. Conteúdo holds the title and the Markdown description with Escrever / Visualizar; it is the only tab with a Salvar and the unsaved-changes guard.', contentD, contentP),
+  screen('T3', 'Etapas — /admin/tasks/{id}/stages', 'The ordered stage list: position, label, linked-topic count and a ⋯ menu — a popover on a desktop, a sheet on a phone. Drag reorders on a desktop; Mover para cima / baixo is the touch and keyboard path. Nova etapa asks for the label.', stagesD, stagesP),
+  screen('T4', 'Tópicos — /admin/tasks/{id}/topics', 'Linked topics as chips with their path and a remove control; Adicionar tópico opens the shared topic picker. Replaces the grid of checkboxes.', topicsD, topicsP),
+  screen('T5', 'Ajustes — /admin/tasks/{id}/settings', 'Sections, as in the topic page. Status offers only the transition the API accepts from the current one, and shows the reasons of a refused publish inline; then the task id with a copy button, and Arquivar.', settingsD, settingsP),
+  screen('T6', 'Diálogos', 'Nova tarefa asks for the title before creating (no more “Untitled task”). Tópicos da etapa… is the same topic picker in a dialog — full screen on a phone — with search by title or tag and the path under each result.', dlgD, dlgP),
+].join('');
+</script>
+</body>
+</html>
