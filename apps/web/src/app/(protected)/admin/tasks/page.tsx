@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ROLES } from '@arenaquest/shared/constants/roles';
 import { useHasRole, useAuth } from '@web/hooks/use-auth';
 import { useApiClient } from '@web/context/auth-context';
@@ -307,6 +308,15 @@ export default function AdminTasksPage() {
                           {task.title}
                         </button>
                       )}
+
+                      <Link
+                        href={`/admin/tasks/${task.id}`}
+                        aria-label={dict.admin.tasks.openTask(task.title)}
+                        onClick={(e) => e.stopPropagation()}
+                        className="-my-2 flex min-h-11 flex-shrink-0 items-center px-2 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+                      >
+                        {dict.admin.tasks.openTaskShort}
+                      </Link>
 
                       <Badge status={task.status as 'draft' | 'published' | 'archived'} size="sm">
                         {task.status}
