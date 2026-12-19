@@ -196,7 +196,7 @@ Out of scope (explicit, from RFC 0030 Non-Goals):
 | 01 | [Shared backoffice components and the written pattern](./01-shared-backoffice-components-and-pattern.task.md) | 1 | Frontend | ✅ Done |
 | 02 | [Task shell, tab routes and the Conteúdo tab](./02-task-shell-tab-routes-and-content-tab.task.md) | 2 | Frontend | ✅ Done |
 | 03 | [Ajustes tab and the task actions menu](./03-settings-tab-and-actions-menu.task.md) | 2 | Frontend | ✅ Done |
-| 04 | [Etapas tab](./04-stages-tab.task.md) | 3 | Frontend | ☐ Open |
+| 04 | [Etapas tab](./04-stages-tab.task.md) | 3 | Frontend | ✅ Done |
 | 05 | [Tópicos tab and the stage topics picker](./05-topics-tab-and-stage-topics-picker.task.md) | 3 | Frontend | ☐ Open |
 | 06 | [Start screen; the list and detail split is removed](./06-start-screen-replaces-the-list.task.md) | 4 | Frontend | ☐ Open |
 | 07 | [Parity pass](./07-parity-pass.task.md) | 4 | Frontend | ☐ Open |
