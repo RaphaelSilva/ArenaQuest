@@ -5,7 +5,7 @@
 **Author:** raphaelsilva
 **Affected:**
 - `apps/web/src/app/(protected)/profile/page.tsx` (new — the profile page at `/profile`: photo, personal data, *Sobre mim*, the *Financeiro* and *Senha* cards)
-- `apps/web/src/app/(protected)/settings/page.tsx` (reduced to a redirect to `/profile`; its password form moves into the dialog)
+- `apps/web/src/app/(protected)/settings/page.tsx` (removed — its password form moves into the dialog and nothing replaces the page; `/settings` no longer resolves)
 - `apps/web/src/app/(protected)/settings/billing/page.tsx` (its back link points to `/profile`; the page and its address are unchanged)
 - `apps/web/src/app/robots.ts` (`/profile` joins the disallowed paths)
 - `apps/web/src/components/profile/ProfileForm.tsx`, `AvatarField.tsx`, `AccountCards.tsx`, `ChangePasswordDialog.tsx` (new — the page's four blocks; the dialog carries today's password form unchanged)
@@ -64,7 +64,8 @@ the design, not an afterthought** (owner requirement, 2026-12-19).
 **Goals**
 - One page, at **`/profile`**, titled *Perfil*, holding: profile photo, name, phone, e-mail,
   *Sobre mim*, access to *Financeiro*, access to the password change. The address says what the
-  page is; `/settings` redirects to it so no existing link breaks.
+  page is. The old `/settings` page is removed, with **no redirect**: every link the product itself
+  renders is updated, and an old bookmark is not worth a compatibility route.
 - The page works at 390 px exactly as designed: one column, 44 px touch targets, a full-width save
   button, the password dialog inside the viewport.
 - The caller reads and writes **only their own** profile. No route in this RFC takes a user id.
@@ -400,7 +401,7 @@ CREATE INDEX IF NOT EXISTS idx_email_change_requests_user_id ON email_change_req
 2. **Keeping the page at `/settings`.** The first draft did, to avoid touching anything that names
    that address. Rejected by the product owner (2026-12-19): a page titled *Perfil* should live at
    `/profile`, in the app and in the code (`(protected)/profile/page.tsx`). The cost is small — the
-   nav link, one back link, `robots.ts` and a redirect — because nothing outside the web links to
+   nav link, one back link and `robots.ts`, with no redirect — because nothing outside the web links to
    `/settings` itself; the e-mails and the payment return link to `/settings/billing`, which does
    not move.
 3. **Password change as its own page (`/profile/password`).** A real address and a back button.
@@ -430,7 +431,7 @@ are written after this RFC is approved (`write-feature`, `write-tasks`).
 
 Migration 0035, the port and its D1 adapter, `GET` / `PATCH /v1/me/profile` (`avatarUrl` and
 `pendingEmail` always `null`), the shared limits and `normalizePhone`. On the web: the new
-`/profile` route with the page layout at every width, the `/settings` redirect, the billing back
+`/profile` route with the page layout at every width, the removal of `settings/page.tsx`, the billing back
 link, `ProfileForm`, `AccountCards`, `ChangePasswordDialog` (moving the existing form),
 `ProfileContext`, the nav chip with initials, the dictionary keys. The photo row shows initials with
 no buttons; *E-mail* is read-only.
@@ -459,7 +460,7 @@ limiter. On the web: the editable field with its password prompt, the pending st
 | The profile fetch adds one request to every session start | One small `no-store` request, made once per session, that also replaces the missing name. |
 | A user changes their name to impersonate staff | Same exposure as today's registration, which already accepts any name. Out of scope; noted. |
 | E-mail change depends on outbound mail | Same dependency as password reset. On an environment whose `MAIL_DRIVER` is not `resend` the link is only printed by the console adapter, which is correct for local and wrong for a deployed label — `infra-check` already reports `RESEND_API_KEY` by name. |
-| A bookmark, an old tab or a missed link still points at `/settings` | `/settings` stays as a redirect to `/profile`; it is not removed. `/settings/billing` is a separate route and is unaffected. |
+| A bookmark or an old tab still points at `/settings` and now gets the not-found page | Accepted by the product owner: no redirect is kept. Every link the product renders — the nav, the drawer, the billing back link — is updated in the same change, and no e-mail or API response links to `/settings` itself. `/settings/billing` is a separate route and is unaffected. |
 | Renaming `layout.nav.settings` breaks a test or a missed reference | The i18n coverage script and the type checker both fail on a missing key. |
 | An avatar object outlives its row | It cannot through the API (soft delete only); if it ever does, the storage audit reports it under the `avatars/` prefix with its owner id. |
 
@@ -471,8 +472,9 @@ limiter. On the web: the editable field with its password prompt, the pending st
 - `PATCH /v1/me/profile` with `{ "email": "x@y.z" }` is `400` and changes nothing.
 - A phone of 9 digits or 16 digits is `400`; `+55 (11) 98765-4321` is stored as `5511987654321`.
 - A 281-character bio is `400`; a bio containing `<b>` is stored and rendered as those characters.
-- The page is served at `/profile`; opening `/settings` lands on `/profile`; `/settings/billing`
-  still opens billing, including with a `?checkout=` query, and its back link returns to `/profile`.
+- The page is served at `/profile`. `/settings` has no page and no redirect, and no link rendered
+  by the web or built by the API points to it. `/settings/billing` still opens billing, including
+  with a `?checkout=` query, and its back link returns to `/profile`.
 - After a page reload the nav chip shows the user's first name and initials.
 - At 390 px: no horizontal scroll, every control at least 44 px tall, *Salvar alterações* full
   width, and the password dialog fully inside the viewport — checked against the two phone
@@ -524,7 +526,9 @@ limiter. On the web: the editable field with its password prompt, the pending st
 ### Resolved Decisions
 
 - **The profile lives at `/profile`** (`apps/web/src/app/(protected)/profile/page.tsx`), not at
-  `/settings`, which becomes a redirect. — product owner, 2026-12-19.
+  `/settings`. — product owner, 2026-12-19.
+- **No redirect from `/settings` to `/profile`**, for bookmarks, old tabs or any other reason; the
+  old page is simply removed. — product owner, 2026-12-19.
 - **The phone layout is part of the design.** The canvas carries the page and the password dialog at
   390 px. — product owner, 2026-12-19.
 - **The canvas is the design base** for this RFC. — product owner, 2026-12-19.
