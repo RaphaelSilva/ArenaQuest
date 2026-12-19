@@ -6,12 +6,13 @@ import { Spinner } from '@web/components/spinner';
 import { useAdminTask } from '@web/context/admin-task-context';
 import { useDict } from '@web/context/dict-context';
 import { AdminTaskTabs } from './AdminTaskTabs';
+import { TaskActionsMenu } from './TaskActionsMenu';
 import { TaskNotFound } from './TaskNotFound';
 import { TaskPath } from './TaskPath';
 
 /**
  * The frame every tab of `/admin/tasks/{id}` shares: the path, the title with
- * its status in the build's language, the tab bar and the active tab's route.
+ * its status in the build's language and the actions menu, the tab bar and the active tab's route.
  * It reads the task `AdminTaskProvider` loaded, and renders the tab only once
  * the task is known: a tab never sees a missing task.
  */
@@ -49,6 +50,7 @@ export function TaskShell({ children }: { children: ReactNode }) {
           <Badge status={task.status} className="flex-shrink-0">
             {d.status[task.status]}
           </Badge>
+          <TaskActionsMenu task={task} />
         </div>
         <AdminTaskTabs taskId={task.id} />
       </header>

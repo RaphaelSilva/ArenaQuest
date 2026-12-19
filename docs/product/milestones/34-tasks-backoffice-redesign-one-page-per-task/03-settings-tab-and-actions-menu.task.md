@@ -1,6 +1,6 @@
 # Task 03 — Frontend: Ajustes tab and the task actions menu (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -53,17 +53,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/tasks/{id}/settings` opens the tab after a reload, and the tab bar shows it last.
-- [ ] A draft offers *Publicar* and no *Mover para rascunho*; an archived task offers *Mover para rascunho*; a published task offers neither and explains the path through archived.
-- [ ] *Publicar* sends `PATCH` with `status: 'published'`, for an `admin` and for a `content_creator` alike.
-- [ ] A `409 TASK_NOT_PUBLISHABLE` shows each returned reason inline and the status shown stays *Rascunho*.
-- [ ] The copy button, in the tab and in the actions menu, puts the task id on the clipboard and confirms it.
-- [ ] *Arquivar*, from the tab and from the actions menu, asks for confirmation, calls `DELETE /admin/tasks/{id}` once on confirm, and the task then shows as archived; an archived task is not offered *Arquivar*.
-- [ ] *Renomear* sends a `PATCH` whose body has only `title`, and the shell shows the new title.
-- [ ] The tab and the menu are usable at 390 px and by keyboard alone.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/tasks/{id}/settings` opens the tab after a reload, and the tab bar shows it last.
+- [x] A draft offers *Publicar* and no *Mover para rascunho*; an archived task offers *Mover para rascunho*; a published task offers neither and explains the path through archived.
+- [x] *Publicar* sends `PATCH` with `status: 'published'`, for an `admin` and for a `content_creator` alike.
+- [x] A `409 TASK_NOT_PUBLISHABLE` shows each returned reason inline and the status shown stays *Rascunho*.
+- [x] The copy button, in the tab and in the actions menu, puts the task id on the clipboard and confirms it.
+- [x] *Arquivar*, from the tab and from the actions menu, asks for confirmation, calls `DELETE /admin/tasks/{id}` once on confirm, and the task then shows as archived; an archived task is not offered *Arquivar*.
+- [x] *Renomear* sends a `PATCH` whose body has only `title`, and the shell shows the new title.
+- [x] The tab and the menu are usable at 390 px and by keyboard alone.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
