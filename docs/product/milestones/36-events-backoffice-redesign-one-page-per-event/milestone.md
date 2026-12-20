@@ -151,45 +151,45 @@ Out of scope (explicit, from RFC 0032 Non-Goals):
 
 ## 3. Acceptance Criteria
 
-- [ ] Each of the 23 rows of RFC 0032 *Capability parity* is covered by at least one web test
+- [x] Each of the 23 rows of RFC 0032 *Capability parity* is covered by at least one web test
       whose name carries the row number, and all of them pass.
-- [ ] With 120 events stubbed, the start screen issues `GET /admin/events?limit=100&offset=0`
+- [x] With 120 events stubbed, the start screen issues `GET /admin/events?limit=100&offset=0`
       and `…offset=100`, lists 120 rows and shows a count of 120.
-- [ ] `/admin/events/{id}`, `…/audience`, `…/flyer`, `…/settings` and (as `admin`)
+- [x] `/admin/events/{id}`, `…/audience`, `…/flyer`, `…/settings` and (as `admin`)
       `…/charges` each open on the right event and tab after a reload.
-- [ ] Switching between tabs issues no request; saving *Conteúdo* does not page the list again.
-- [ ] Saving *Conteúdo* sends a `PATCH` whose body has only `title`, `summary`, `content`,
+- [x] Switching between tabs issues no request; saving *Conteúdo* does not page the list again.
+- [x] Saving *Conteúdo* sends a `PATCH` whose body has only `title`, `summary`, `content`,
       `location`, `startsAt`, `endsAt` and `timezone`; saving *Público* sends only `audience`,
       `whatsappNumber`, `whatsappMessage`, `contactLabel`, then `PUT …/audience` only when
       `restricted`.
-- [ ] The create dialog sends `POST /admin/events` with the typed title, start and timezone, the
+- [x] The create dialog sends `POST /admin/events` with the typed title, start and timezone, the
       derived slug, audience `restricted` and the same WhatsApp prefills as the old form, and
       lands on `/admin/events/{newId}`; `/admin/events/new` opens the dialog.
-- [ ] As a `content_creator`: the tab bar lists four tabs, `…/charges` shows not-found,
+- [x] As a `content_creator`: the tab bar lists four tabs, `…/charges` shows not-found,
       *Publicar* is disabled with its reason, and no `adminBilling` call is made.
-- [ ] At 390 px the content creator's tab bar shows its four tabs with no sideways scroll.
-- [ ] *Arquivar* and *Remover flyer* send nothing until confirmed; `window.confirm` no longer
+- [x] At 390 px the content creator's tab bar shows its four tabs with no sideways scroll.
+- [x] *Arquivar* and *Remover flyer* send nothing until confirmed; `window.confirm` no longer
       appears under `admin/events`.
-- [ ] The row menu has no *Publicar*; *Abrir no mural* appears only on a published event and
+- [x] The row menu has no *Publicar*; *Abrir no mural* appears only on a published event and
       targets `/events/{slug}`.
-- [ ] A past event carries *Realizado* and a future one does not, for an event with and without
+- [x] A past event carries *Realizado* and a future one does not, for an event with and without
       `endsAt`.
-- [ ] With unsaved edits in *Conteúdo*, following the *Flyer* tab link asks before leaving, and
+- [x] With unsaved edits in *Conteúdo*, following the *Flyer* tab link asks before leaving, and
       declining keeps the typed text.
 - [ ] At 390 px: creating an event, setting its date, restricting it to a group, uploading a
       flyer and archiving it are each completed with no horizontal page scroll and every control
       used at least 44 px in both dimensions.
-- [ ] The storage browser and billing charge dialog links to `/admin/events/{id}` open the
+- [x] The storage browser and billing charge dialog links to `/admin/events/{id}` open the
       event's *Conteúdo* tab, with their own tests unchanged.
-- [ ] The topic and task screens pass their existing tests, with no change to their assertions.
-- [ ] `EventForm.tsx`, `PublishControls.tsx` and the old list and edit pages no longer exist.
-- [ ] No source file under `apps/web/src/app/(protected)/admin/events/` or
+- [x] The topic and task screens pass their existing tests, with no change to their assertions.
+- [x] `EventForm.tsx`, `PublishControls.tsx` and the old list and edit pages no longer exist.
+- [x] No source file under `apps/web/src/app/(protected)/admin/events/` or
       `apps/web/src/components/admin/events/` exceeds about 300 lines, tests excluded.
-- [ ] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
-- [ ] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and
+- [x] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
+- [x] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and
       `apps/web/src/lib/api-types.gen.ts` are unchanged.
-- [ ] `make lint`, `make test-api` and `make test-web` pass.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] `make lint`, `make test-api` and `make test-web` pass.
+- [x] No diff outside the scope declared in the guardrail.
 
 ---
 
@@ -222,12 +222,12 @@ are on `main` (M34, PR #106).
 
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | [Event shell, tab routes and the Conteúdo tab](./01-event-shell-tab-routes-and-content-tab.task.md) | 1 | Frontend | ☐ Open |
-| 02 | [Público tab](./02-audience-tab.task.md) | 2 | Frontend | ☐ Open |
-| 03 | [Flyer and Cobranças tabs](./03-flyer-and-charges-tabs.task.md) | 2 | Frontend | ☐ Open |
-| 04 | [Ajustes tab and the event actions menu](./04-settings-tab-and-actions-menu.task.md) | 3 | Frontend | ☐ Open |
-| 05 | [Start screen and create dialog; the old screens are removed](./05-start-screen-and-create-dialog.task.md) | 4 | Frontend | ☐ Open |
-| 06 | [Parity pass](./06-parity-pass.task.md) | 4 | Frontend | ☐ Open |
+| 01 | [Event shell, tab routes and the Conteúdo tab](./01-event-shell-tab-routes-and-content-tab.task.md) | 1 | Frontend | ✅ Done |
+| 02 | [Público tab](./02-audience-tab.task.md) | 2 | Frontend | ✅ Done |
+| 03 | [Flyer and Cobranças tabs](./03-flyer-and-charges-tabs.task.md) | 2 | Frontend | ✅ Done |
+| 04 | [Ajustes tab and the event actions menu](./04-settings-tab-and-actions-menu.task.md) | 3 | Frontend | ✅ Done |
+| 05 | [Start screen and create dialog; the old screens are removed](./05-start-screen-and-create-dialog.task.md) | 4 | Frontend | ✅ Done |
+| 06 | [Parity pass](./06-parity-pass.task.md) | 4 | Frontend | ✅ Done |
 
 Dependency graph:
 
@@ -271,8 +271,8 @@ Each task is intended to land as an independent PR with `make lint`, `make test-
 
 - [ ] All tasks marked Done with every acceptance box checked.
 - [ ] All milestone-level acceptance criteria in §3 pass.
-- [ ] `make lint`, `make test-api`, and `make test-web` pass green.
+- [x] `make lint`, `make test-api`, and `make test-web` pass green.
 - [ ] Closeout note written at `./closeout-analysis.md`.
 - [ ] RFC 0032 status set to `Implemented` in its header and
       `docs/product/RFCs/README.md`; deferred items remain backlog.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] No diff outside the scope declared in the guardrail.

@@ -1,30 +1,21 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ROLES } from '@arenaquest/shared/constants/roles';
-import { useAuth, useHasRole } from '@web/hooks/use-auth';
-import { useDict } from '@web/context/dict-context';
+import { EventsStart } from '@web/components/admin/events/EventsStart';
 import { Spinner } from '@web/components/spinner';
-import { EventForm } from '@web/components/admin/events/EventForm';
+import { useAuth, useHasRole } from '@web/hooks/use-auth';
 
 export const runtime = 'edge';
 
 /**
- * Creating an event.
- *
- * Every event is born a draft — the create route accepts no `status` at all —
- * so there is no publish control here. Publishing is a transition on the saved
- * event, and an `admin`-only one at that.
+ * `/admin/events/new`: the start screen with the create dialog already open.
  */
 export default function NewAdminEventPage() {
   const router = useRouter();
   const { isLoading: authLoading } = useAuth();
   const canAccess = useHasRole(ROLES.ADMIN, ROLES.CONTENT_CREATOR);
-  const canPublish = useHasRole(ROLES.ADMIN);
-  const dict = useDict();
-  const d = dict.admin.events;
 
   useEffect(() => {
     if (!authLoading && !canAccess) router.replace('/dashboard');
@@ -38,23 +29,8 @@ export default function NewAdminEventPage() {
     );
   }
 
+  // The list is requested only for a role allowed to read it.
   if (!canAccess) return null;
 
-  return (
-    <main className="mx-auto w-full max-w-3xl flex-1 overflow-y-auto px-6 py-12">
-      <Link href="/admin/events" className="text-sm" style={{ color: 'var(--accent)' }}>
-        {d.form.backToList}
-      </Link>
-      <h1 className="mb-6 mt-2 text-2xl font-bold" style={{ color: 'var(--text)' }}>
-        {d.form.createTitle}
-      </h1>
-
-      <EventForm
-        event={null}
-        canPublish={canPublish}
-        onCreated={(created) => router.push(`/admin/events/${created.id}`)}
-        onReload={() => {}}
-      />
-    </main>
-  );
+  return <EventsStart createOpen />;
 }

@@ -49,7 +49,7 @@ export function SlugField({ slug, onSlugChange, mode, unlocked, onUnlock }: Slug
         readOnly={!editable}
         aria-readonly={!editable}
         maxLength={120}
-        className="w-full rounded-lg border px-3 py-2 font-mono text-sm focus:outline-none disabled:opacity-60"
+        className="min-h-11 w-full rounded-lg border px-3 py-2 font-mono text-sm focus:outline-none disabled:opacity-60"
         style={{
           borderColor: 'var(--border)',
           background: editable ? 'var(--bg)' : 'var(--bg3)',
@@ -77,7 +77,7 @@ export function SlugField({ slug, onSlugChange, mode, unlocked, onUnlock }: Slug
                     setConfirming(false);
                     onUnlock();
                   }}
-                  className="rounded border px-2 py-1 text-xs"
+                  className="min-h-11 rounded border px-3 py-1 text-xs"
                   style={{ borderColor: 'var(--error)', color: 'var(--error)' }}
                 >
                   {d.overrideConfirm}
@@ -85,7 +85,7 @@ export function SlugField({ slug, onSlugChange, mode, unlocked, onUnlock }: Slug
                 <button
                   type="button"
                   onClick={() => setConfirming(false)}
-                  className="rounded border px-2 py-1 text-xs"
+                  className="min-h-11 rounded border px-3 py-1 text-xs"
                   style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
                 >
                   {d.overrideCancel}
@@ -96,7 +96,7 @@ export function SlugField({ slug, onSlugChange, mode, unlocked, onUnlock }: Slug
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="rounded border px-2 py-1 text-xs"
+              className="min-h-11 rounded border px-3 py-1 text-xs"
               style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
             >
               {d.overrideButton}

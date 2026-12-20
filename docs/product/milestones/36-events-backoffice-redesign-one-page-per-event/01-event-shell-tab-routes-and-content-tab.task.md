@@ -1,6 +1,6 @@
 # Task 01 — Frontend: Event shell, tab routes and the Conteúdo tab (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [36 — Events backoffice redesign: one page per event](./milestone.md)
 **RFC:** [RFC 0032](../../RFCs/0032-events-backoffice-redesign-one-page-per-event.md)
 **Team:** Frontend Web
@@ -54,19 +54,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/events/{id}` shows the shell and *Conteúdo*; a reload lands on the same event.
-- [ ] Opening the page pages `GET /admin/events` until the event is found and no further request is made while the page stays open without a write.
-- [ ] Saving *Conteúdo* sends one `PATCH /admin/events/{id}` whose body has only `title`, `summary`, `content`, `location`, `startsAt`, `endsAt` and `timezone`, and does not search the list again.
-- [ ] An empty title, an empty start, or an end before the start blocks the save with today's message.
-- [ ] *Visualizar* renders the Markdown as the catalog does; *Escrever* returns to the text unchanged.
-- [ ] With an edited title and a stored message that contains the stored title, the note appears and links to the contact section; it does not appear when the message lacks the title.
-- [ ] With unsaved edits, following an in-app link asks before leaving, and declining keeps the text; *Alterações não salvas* shows while edited.
-- [ ] An unknown id shows the not-found state with a link to `/admin/events`.
-- [ ] The audience, contact, flyer, status and charges sections below *Conteúdo* still work as before.
-- [ ] Usable at 390 px with no horizontal scroll; the save bar stays in view on a phone.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/events/{id}` shows the shell and *Conteúdo*; a reload lands on the same event.
+- [x] Opening the page pages `GET /admin/events` until the event is found and no further request is made while the page stays open without a write.
+- [x] Saving *Conteúdo* sends one `PATCH /admin/events/{id}` whose body has only `title`, `summary`, `content`, `location`, `startsAt`, `endsAt` and `timezone`, and does not search the list again.
+- [x] An empty title, an empty start, or an end before the start blocks the save with today's message.
+- [x] *Visualizar* renders the Markdown as the catalog does; *Escrever* returns to the text unchanged.
+- [x] With an edited title and a stored message that contains the stored title, the note appears and links to the contact section; it does not appear when the message lacks the title.
+- [x] With unsaved edits, following an in-app link asks before leaving, and declining keeps the text; *Alterações não salvas* shows while edited.
+- [x] An unknown id shows the not-found state with a link to `/admin/events`.
+- [x] The audience, contact, flyer, status and charges sections below *Conteúdo* still work as before.
+- [x] Usable at 390 px with no horizontal scroll; the save bar stays in view on a phone.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

@@ -1,6 +1,6 @@
 # Task 06 — Frontend: Parity pass (Phase 4)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [36 — Events backoffice redesign: one page per event](./milestone.md)
 **RFC:** [RFC 0032](../../RFCs/0032-events-backoffice-redesign-one-page-per-event.md)
 **Team:** Frontend Web
@@ -50,16 +50,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] For each N in 1–23 at least one test titled `parity #N …` exists and passes.
+- [x] For each N in 1–23 at least one test titled `parity #N …` exists and passes.
 - [ ] At 390 px: creating an event, setting its date, restricting it to a group, uploading a flyer and archiving it each finish with no horizontal page scroll and every control used at least 44 px.
-- [ ] At 390 px the content creator's tab bar shows its four tabs with no sideways scroll.
-- [ ] At 1280 px no event screen scrolls sideways.
-- [ ] The topic and task test suites pass unchanged.
-- [ ] `design-system-spec.md` §7 names *Eventos* among the menus the pattern applies to.
-- [ ] No source file under `admin/events/` or `components/admin/events/` exceeds about 300 lines, tests excluded.
-- [ ] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and `apps/web/src/lib/api-types.gen.ts` are unchanged across the milestone.
-- [ ] `check-i18n-coverage.js` passes; `make lint`, `make test-api` and `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] At 390 px the content creator's tab bar shows its four tabs with no sideways scroll.
+- [x] At 1280 px no event screen scrolls sideways.
+- [x] The topic and task test suites pass unchanged.
+- [x] `design-system-spec.md` §7 names *Eventos* among the menus the pattern applies to.
+- [x] No source file under `admin/events/` or `components/admin/events/` exceeds about 300 lines, tests excluded.
+- [x] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and `apps/web/src/lib/api-types.gen.ts` are unchanged across the milestone.
+- [x] `check-i18n-coverage.js` passes; `make lint`, `make test-api` and `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

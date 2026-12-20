@@ -8,7 +8,7 @@ import {
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { MediaUploadTarget } from '@web/components/admin/media-upload-target';
-import { AdminEventsApiError } from '@web/lib/admin-events-api';
+import { AdminEventsApiError, type AdminEvent } from '@web/lib/admin-events-api';
 
 /** The flyer ceiling, read from the shared table rather than re-declared. */
 export const FLYER_MAX_BYTES = MEDIA_SIZE_LIMIT_BYTES['image/jpeg'];
@@ -26,7 +26,10 @@ const FLYER_ACCEPT = IMAGE_MEDIA_TYPES.join(',');
  * `multiple` is false: a second file would race the first for the one flyer
  * slot, and the loser's bytes would sit in the bucket unreferenced.
  */
-export function useEventFlyerTarget(eventId: string): MediaUploadTarget {
+export function useEventFlyerTarget(
+  eventId: string,
+  onFinalized?: (event: AdminEvent) => void,
+): MediaUploadTarget {
   const client = useApiClient();
   const dict = useDict();
   const labels = dict.admin.events.flyer;
@@ -51,13 +54,14 @@ export function useEventFlyerTarget(eventId: string): MediaUploadTarget {
       },
       async finalize() {
         try {
-          await client.adminEvents.finalizeFlyer(eventId);
+          const event = await client.adminEvents.finalizeFlyer(eventId);
+          onFinalized?.(event);
         } catch (error) {
           throw translateFlyerError(error, labels);
         }
       },
     }),
-    [client, eventId, labels],
+    [client, eventId, labels, onFinalized],
   );
 }
 
