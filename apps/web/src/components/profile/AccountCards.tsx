@@ -2,14 +2,12 @@
 
 import { useState, type CSSProperties } from 'react';
 import Link from 'next/link';
+import { WEB_BILLING_PATH } from '@arenaquest/shared/domain/billing/web-path';
 import { useDict } from '@web/context/dict-context';
 import { ChangePasswordDialog, PasswordChangedToast } from './ChangePasswordDialog';
 
 const FONT_BODY = 'var(--font-dm-sans), DM Sans, sans-serif';
 const FONT_TITLE = 'var(--font-space-grotesk), Space Grotesk, sans-serif';
-
-/** Where billing is served today; Task 06 of milestone 35 moves it to `/billing`. */
-const BILLING_HREF = '/settings/billing';
 
 const CARD_PADDING = 'clamp(20px, calc(20px + (100vw - 560px) * 0.1), 28px)';
 
@@ -37,7 +35,7 @@ export function AccountCards({ hasPassword }: AccountCardsProps) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
-      <Link href={BILLING_HREF} style={s.card} className="transition-colors hover:border-[var(--aq-border3)]">
+      <Link href={WEB_BILLING_PATH} style={s.card} className="transition-colors hover:border-[var(--aq-border3)]">
         <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <h2 style={s.h2}>{billing.title}</h2>
           <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1, color: 'var(--aq-text2)' }}>›</span>

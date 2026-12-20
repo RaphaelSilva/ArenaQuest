@@ -27,7 +27,7 @@ describe('AccountCards — Billing', () => {
   it('is one whole-card link to the billing address, with the existing subtitle', () => {
     renderWithDict(<AccountCards hasPassword />);
     const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/settings/billing');
+    expect(link).toHaveAttribute('href', '/billing');
     expect(link).toHaveTextContent(billing.title);
     expect(link).toHaveTextContent(billing.subtitle);
   });

@@ -1,6 +1,6 @@
 # Task 06 — Frontend: Billing at /billing and settings removed (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Frontend Web
@@ -50,16 +50,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/billing` serves the statement; with `?checkout=…` and no session, signing in returns to it.
-- [ ] Billing's back link goes to `/profile` and reads *Voltar para o perfil* / its English twin.
-- [ ] The *Financeiro* card, the standing banner and the dashboard payment card all link to `/billing`.
-- [ ] `/settings` and `/settings/billing` render the not-found page.
-- [ ] `apps/web/src/app/(protected)/settings/` does not exist.
-- [ ] `grep -rn "settings/billing"` over the repository finds nothing outside `docs/product/RFCs` and `docs/product/milestones`.
-- [ ] `robots.txt` disallows `/profile` and `/billing` and no longer names `/settings`.
-- [ ] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green for the affected component tests.
-- [ ] No diff outside the scope guardrail.
+- [x] `/billing` serves the statement; with `?checkout=…` and no session, signing in returns to it.
+- [x] Billing's back link goes to `/profile` and reads *Voltar para o perfil* / its English twin.
+- [x] The *Financeiro* card, the standing banner and the dashboard payment card all link to `/billing`.
+- [x] `/settings` and `/settings/billing` render the not-found page.
+- [x] `apps/web/src/app/(protected)/settings/` does not exist.
+- [x] `grep -rn "settings/billing"` over the repository finds nothing outside `docs/product/RFCs` and `docs/product/milestones`.
+- [x] `robots.txt` disallows `/profile` and `/billing` and no longer names `/settings`.
+- [x] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green for the affected component tests.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

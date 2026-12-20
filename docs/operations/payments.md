@@ -208,8 +208,8 @@ Consequences:
 
 ### Web origin (`WEB_BASE_URL`)
 
-The return URLs of a checkout are `${WEB_BASE_URL}/settings/billing?checkout=<id>&outcome=success|cancel`
-and the reminder e-mails link to `${WEB_BASE_URL}/settings/billing`. `WEB_BASE_URL` must be the
+The return URLs of a checkout are `${WEB_BASE_URL}/billing?checkout=<id>&outcome=success|cancel`
+and the reminder e-mails link to `${WEB_BASE_URL}/billing`. `WEB_BASE_URL` must be the
 label's real web origin in that environment; an unset var would send payers and mail readers to
 `http://localhost:3000`.
 
@@ -254,7 +254,7 @@ secrets are absent makes every payment route answer `500 PAYMENTS_CONFIG_INVALID
    reconcile now*. *Reconcile finished* with *Declared key mode: test|live* means the
    configuration is valid; *Online payments are misconfigured* means it is not — read the
    reason in `GET /v1/admin/ops/job-runs?job=reconcile_payments` (`error`). A student with an
-   open invoice now sees *Pay* on `/settings/billing` and the *payment due* card on
+   open invoice now sees *Pay* on `/billing` and the *payment due* card on
    `/dashboard`.
 
 ---
@@ -505,7 +505,7 @@ The four billing reminders (contract and extras, due date and grace lapsed) carr
 while a bound provider offers a method that settles the receivable's currency:
 
 ```text
-You can pay online from your statement: <WEB_BASE_URL>/settings/billing
+You can pay online from your statement: <WEB_BASE_URL>/billing
 ```
 
 The link is the statement page — login required, never a checkout, never a provider URL. The
@@ -653,7 +653,7 @@ Local development runs with `PAYMENTS_PROVIDERS = none` unless you opt in. To tr
    PAYMENTS_MERCADOPAGO_WEBHOOK_SECRET=<its webhook secret, or any non-empty placeholder>
    ```
 
-3. `make dev`, log in as a seeded student with an open invoice, open `/settings/billing`,
+3. `make dev`, log in as a seeded student with an open invoice, open `/billing`,
    press *Pay*, and pay on the hosted page **in a browser logged in as a test buyer**.
 4. **No notification reaches loopback.** The adapter does not send a `notification_url` for a
    local origin, so the payment lands through the reconcile run: as an admin press *Run
@@ -693,9 +693,9 @@ e-mail or a real person's amount; check screenshots for them.
 | # | Step | Expect | Settles |
 |---|---|---|---|
 | 1 | Admin: *Payment exceptions* → *Run reconcile now* | *Reconcile finished*, *Declared key mode: test* | configuration valid |
-| 2 | Student, 390 px: `/dashboard` and `/settings/billing` | *payment due* card and *Pay* on the open invoice | S5 |
+| 2 | Student, 390 px: `/dashboard` and `/billing` | *payment due* card and *Pay* on the open invoice | S5 |
 | 3 | *Pay* → hosted page opens in a new tab | the page loads for a test buyer; note which methods it offers — **is Pix there?** | preference with `notification_url` accepted; Pix |
-| 4 | Pay by Pix if offered, otherwise by card (approved test card) | return to `/settings/billing`: *Confirming your payment…* → *Paid online* without a reload; the dashboard card is gone | S5, webhook |
+| 4 | Pay by Pix if offered, otherwise by card (approved test card) | return to `/billing`: *Confirming your payment…* → *Paid online* without a reload; the dashboard card is gone | S5, webhook |
 | 5 | `wrangler tail --env budo-staging` during step 4 | a `payments.webhook_event` line with `applied`. A `payments.webhook_rejected` line instead means **deliveries to a per-checkout URL are not verifiable with this secret** — register the URL in the panel and repeat | signing of per-preference deliveries |
 | 6 | Admin ledger | the row reads *Online · \<label\>*, recorded by the system actor, with the provider id (no link for Mercado Pago); the student statement shows no label | ledger |
 | 7 | Pay the **event charge** by card | lands on the extras rail | card |

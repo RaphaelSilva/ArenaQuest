@@ -149,7 +149,7 @@ describe('PaymentDueCard — what it shows', () => {
     expect(within(card).getByRole('button', { name: pay.action })).toBeEnabled();
     expect(within(card).getByRole('link', { name: d.statementLink })).toHaveAttribute(
       'href',
-      '/settings/billing',
+      '/billing',
     );
   });
 

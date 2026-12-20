@@ -73,7 +73,7 @@ const extrasRegion = async () =>
 let tab: { closed: boolean; opener: unknown; close: () => void; location: { replace: ReturnType<typeof vi.fn> } } | null;
 
 beforeEach(() => {
-  window.history.replaceState(null, '', '/settings/billing');
+  window.history.replaceState(null, '', '/billing');
   tab = { closed: false, opener: {}, close: vi.fn(), location: { replace: vi.fn() } };
   vi.spyOn(window, 'open').mockImplementation(() => tab as unknown as Window);
 });
@@ -349,7 +349,7 @@ describe('Student statement — returning from the hosted page', () => {
     });
 
   async function arrive(query: string, handlers: Omit<Handlers, 'statement'> & Partial<Handlers>) {
-    window.history.replaceState(null, '', `/settings/billing${query}`);
+    window.history.replaceState(null, '', `/billing${query}`);
     const view = mount({ statement: () => payable(), ...handlers });
     await advance(0);
     return view;
@@ -377,7 +377,7 @@ describe('Student statement — returning from the hosted page', () => {
   it('removes the hint from the URL once read, keeping the rest', async () => {
     await arrive('?checkout=co1&outcome=success&tab=x#top', { getCheckout: open });
     expect(`${window.location.pathname}${window.location.search}${window.location.hash}`).toBe(
-      '/settings/billing?tab=x#top',
+      '/billing?tab=x#top',
     );
   });
 

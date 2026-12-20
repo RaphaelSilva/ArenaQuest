@@ -16,7 +16,7 @@ import type {
 import { useCheckoutReturn } from './use-checkout-return';
 
 /**
- * `/settings/billing` — the student's own side of the ledger.
+ * `/billing` — the student's own side of the ledger.
  *
  * A statement of what the API returned: the contract terms, every invoice with
  * its due date and balance, the payments and adjustments against them, and the
@@ -32,7 +32,7 @@ import { useCheckoutReturn } from './use-checkout-return';
  * starts a bounded poll — see `use-checkout-return.ts`. What is shown always
  * comes from the status route and the statement.
  *
- * This is a sibling of `/settings`, so it follows that page's idiom: inline
+ * It follows the profile page's idiom: inline
  * style objects over the `--aq-*` custom properties, not the Tailwind utility
  * classes the admin console uses.
  *
@@ -323,7 +323,7 @@ export default function StudentBillingPage() {
       <div style={s.page}>
         <h1 style={s.h1}>{d.title}</h1>
         <p style={s.subtitle}>{d.subtitle}</p>
-        <Link href="/settings" style={s.backLink}>
+        <Link href="/profile" style={s.backLink}>
           {d.backLink}
         </Link>
 

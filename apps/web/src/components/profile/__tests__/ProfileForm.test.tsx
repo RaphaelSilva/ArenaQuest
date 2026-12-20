@@ -43,7 +43,9 @@ describe('ProfileForm — the loaded profile', () => {
   it('shows the saved name, phone, marks and e-mail', () => {
     renderForm();
     expect(nameInput()).toHaveValue('Marina Tavares');
-    expect(phoneInput()).toHaveValue('5511987654321');
+    expect(phoneInput()).toHaveValue('+55 (11) 98765-4321');
+    // The formatted value is the saved number: nothing to save yet.
+    expect(saveButton()).toBeDisabled();
     expect(whatsapp()).toBeChecked();
     expect(telegram()).not.toBeChecked();
     expect(screen.getByLabelText(copy.personal.emailLabel)).toHaveValue('marina@example.com');

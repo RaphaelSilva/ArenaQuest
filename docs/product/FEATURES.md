@@ -520,7 +520,7 @@ own filter, so "is the monthly fee late?" and "did an extra slip through?" are
 separate questions. Reports keep the rails apart: movement adds an `extras`
 block beside the unchanged contract figures, aging takes `?rail=contract|extras`
 (default `contract`), and each event has its own summary, also shown read-only on
-the admin event page. The student's `/settings/billing` — and the admin
+the admin event page. The student's `/billing` — and the admin
 statement — gains an *Extras* section with its own standing badge and one row per
 charge. The daily run writes nothing on this rail; it reads it to send the same
 two reminders as a monthly fee (due date, grace lapsed), worded for the event,
@@ -537,7 +537,7 @@ blocks and never writes an audience row. There is no self-service checkout, no
 payment gateway and no automatic charging on RSVP; payments are recorded by an
 administrator as in RFC 0013.
 
-**Code:** `packages/shared/domain/billing/receivable.ts`, `packages/shared/ports/i-event-charge-repository.ts`, `apps/api/migrations/0028_create_event_charges.sql`, `apps/api/src/adapters/db/d1-event-charge-repository.ts`, `apps/api/src/core/billing/{event-charge-service,billing-service,accounting-service}.ts`, `apps/api/src/routes/{admin,me}/billing.ts`, `apps/web/src/app/(protected)/admin/billing/{extras-tab,charge-dialog}.tsx`, `apps/web/src/app/(protected)/admin/events/[eventId]/event-charges-panel.tsx`, `apps/web/src/app/(protected)/settings/billing/`
+**Code:** `packages/shared/domain/billing/receivable.ts`, `packages/shared/ports/i-event-charge-repository.ts`, `apps/api/migrations/0028_create_event_charges.sql`, `apps/api/src/adapters/db/d1-event-charge-repository.ts`, `apps/api/src/core/billing/{event-charge-service,billing-service,accounting-service}.ts`, `apps/api/src/routes/{admin,me}/billing.ts`, `apps/web/src/app/(protected)/admin/billing/{extras-tab,charge-dialog}.tsx`, `apps/web/src/app/(protected)/admin/events/[eventId]/event-charges-panel.tsx`, `apps/web/src/app/(protected)/billing/`
 → [M22 Event extras](./milestones/22-event-extras-one-off-charges/milestone.md) · [RFC 0015](./RFCs/0015-event-extras-one-off-charges-for-events.md) · ✅
 _Builds on the billing ledger of [RFC 0013](./RFCs/0013-student-billing-contracts-and-receivables-accounting.md).
 The staging walkthrough and the production migration are pending (deploy deferred

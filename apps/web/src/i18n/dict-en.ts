@@ -3012,12 +3012,9 @@ export const dictEn = {
     errorRevoke: 'Failed to revoke access.',
   },
   settings: {
-    title: 'Settings',
-    subtitle: 'Manage your account preferences.',
     billingLink: {
       title: 'Billing',
       subtitle: 'Your contract, your invoices month by month and the payments on record.',
-      open: 'Open my billing',
     },
     changePassword: {
       title: 'Change password',
@@ -3049,7 +3046,7 @@ export const dictEn = {
       loading: 'Loading your statement…',
       loadError: 'Your statement could not be loaded. Please try again.',
       retry: 'Try again',
-      backLink: 'Back to settings',
+      backLink: 'Back to profile',
       none: '—',
       outstandingLabel: 'Outstanding',
       studentSinceLabel: 'Student since',
