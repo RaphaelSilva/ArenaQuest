@@ -8,6 +8,7 @@ import type {
   UpdateUserInput,
 } from '@arenaquest/shared/ports';
 import { PROFILE_BIO_MAX, PROFILE_NAME_MAX } from '@arenaquest/shared/domain/profile/limits';
+import { ROLES } from '@arenaquest/shared/constants/roles';
 import type { ControllerResult } from '@api/core/result';
 
 // ---------------------------------------------------------------------------
@@ -74,6 +75,9 @@ function makeDeps(initial: Partial<Stored> | null = {}) {
         state.phoneTelegram = false;
       }
     },
+    // The read-only view has its own fixture, `makeViewDeps`, below.
+    getPublic: async () => null,
+    getContact: async () => null,
   };
 
   const users = {
@@ -341,5 +345,126 @@ describe('ProfileController.updateOwn — several fields', () => {
     expect(profile).toMatchObject({ name: 'Ana S.', phone: '11987654321', phoneWhatsapp: true, phoneTelegram: false, bio: 'oi' });
     expect(nameUpdates).toEqual([{ name: 'Ana S.' }]);
     expect(upserts).toEqual([{ phone: '11987654321', phoneWhatsapp: true, bio: 'oi' }]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// viewUser — the read-only view (RFC 0031 section 10)
+// ---------------------------------------------------------------------------
+
+const TARGET_ID = 'view-target';
+const OTHER_ID = 'view-caller';
+
+/**
+ * A store with one visible user. `calls` records which port methods ran, in
+ * order: the privacy rule is that `getContact` is absent from it, not that its
+ * result was dropped.
+ */
+function makeViewDeps(opts: { visible?: boolean; contactGone?: boolean } = {}) {
+  const calls: string[] = [];
+  const profiles = {
+    get: async () => {
+      calls.push('get');
+      return null;
+    },
+    upsert: async () => {
+      calls.push('upsert');
+    },
+    getPublic: async (userId: string) => {
+      calls.push(`getPublic:${userId}`);
+      if (opts.visible === false || userId !== TARGET_ID) return null;
+      return { userId, name: 'Ana Souza', bio: 'Faixa preta, **2º dan**.', avatar: null };
+    },
+    getContact: async (userId: string) => {
+      calls.push(`getContact:${userId}`);
+      if (opts.contactGone || userId !== TARGET_ID) return null;
+      return { email: 'ana@example.com', phone: '5511987654321', phoneWhatsapp: true, phoneTelegram: false };
+    },
+  } satisfies IUserProfileRepository;
+  const controller = new ProfileController(profiles, {} as unknown as IUserRepository);
+  return { controller, calls };
+}
+
+const PUBLIC_HALF = { id: TARGET_ID, name: 'Ana Souza', bio: 'Faixa preta, **2º dan**.', avatarUrl: null };
+const CONTACT = { email: 'ana@example.com', phone: '5511987654321', phoneWhatsapp: true, phoneTelegram: false };
+
+describe('ProfileController.viewUser', () => {
+  for (const role of [ROLES.STUDENT, ROLES.TUTOR]) {
+    it(`gives a ${role} contact: null and never reads the contact data`, async () => {
+      const { controller, calls } = makeViewDeps();
+      const view = data(await controller.viewUser(OTHER_ID, [role], TARGET_ID));
+      expect(view).toEqual({ ...PUBLIC_HALF, contact: null });
+      expect(calls).toEqual([`getPublic:${TARGET_ID}`]);
+    });
+  }
+
+  for (const role of [ROLES.ADMIN, ROLES.CONTENT_CREATOR]) {
+    it(`gives a ${role} the contact block`, async () => {
+      const { controller, calls } = makeViewDeps();
+      const view = data(await controller.viewUser(OTHER_ID, [role], TARGET_ID));
+      expect(view).toEqual({ ...PUBLIC_HALF, contact: CONTACT });
+      expect(calls).toEqual([`getPublic:${TARGET_ID}`, `getContact:${TARGET_ID}`]);
+    });
+  }
+
+  it('gives the owner the contact block, whatever their role', async () => {
+    const { controller } = makeViewDeps();
+    const view = data(await controller.viewUser(TARGET_ID, [ROLES.STUDENT], TARGET_ID));
+    expect(view.contact).toEqual(CONTACT);
+  });
+
+  it('reads contact for a caller holding a staff role among others', async () => {
+    const { controller } = makeViewDeps();
+    const view = data(await controller.viewUser(OTHER_ID, [ROLES.STUDENT, ROLES.CONTENT_CREATOR], TARGET_ID));
+    expect(view.contact).toEqual(CONTACT);
+  });
+
+  it('gives a caller with no role, or an unknown one, contact: null', async () => {
+    for (const roles of [[], ['superuser'], ['ADMIN']]) {
+      const { controller, calls } = makeViewDeps();
+      const view = data(await controller.viewUser(OTHER_ID, roles, TARGET_ID));
+      expect(view.contact).toBeNull();
+      expect(calls).toEqual([`getPublic:${TARGET_ID}`]);
+    }
+  });
+
+  it('carries exactly id, name, bio, avatarUrl and contact', async () => {
+    const { controller } = makeViewDeps();
+    for (const roles of [[ROLES.STUDENT], [ROLES.ADMIN]]) {
+      const view = data(await controller.viewUser(OTHER_ID, roles, TARGET_ID));
+      expect(Object.keys(view).sort()).toEqual(['avatarUrl', 'bio', 'contact', 'id', 'name']);
+    }
+    const view = data(await controller.viewUser(OTHER_ID, [ROLES.ADMIN], TARGET_ID));
+    expect(Object.keys(view.contact ?? {}).sort()).toEqual(['email', 'phone', 'phoneTelegram', 'phoneWhatsapp']);
+  });
+
+  it('is the same 404 for every caller when the store has no visible user, and reads no contact', async () => {
+    const results: unknown[] = [];
+    for (const [callerId, roles] of [
+      [OTHER_ID, [ROLES.STUDENT]],
+      [OTHER_ID, [ROLES.ADMIN]],
+      [TARGET_ID, [ROLES.STUDENT]], // an owner whose own account is no longer active
+    ] as const) {
+      const { controller, calls } = makeViewDeps({ visible: false });
+      results.push(await controller.viewUser(callerId, roles, TARGET_ID));
+      expect(calls).toEqual([`getPublic:${TARGET_ID}`]);
+    }
+    for (const result of results) expect(result).toEqual({ ok: false, status: 404, error: 'NotFound' });
+  });
+
+  it('is the same 404 when the user vanishes between the two reads', async () => {
+    const { controller } = makeViewDeps({ contactGone: true });
+    expect(await controller.viewUser(OTHER_ID, [ROLES.ADMIN], TARGET_ID)).toEqual({
+      ok: false,
+      status: 404,
+      error: 'NotFound',
+    });
+  });
+
+  it('never reads the own-profile record or writes', async () => {
+    const { controller, calls } = makeViewDeps();
+    await controller.viewUser(OTHER_ID, [ROLES.ADMIN], TARGET_ID);
+    expect(calls).not.toContain('get');
+    expect(calls).not.toContain('upsert');
   });
 });

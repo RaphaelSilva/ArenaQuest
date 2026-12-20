@@ -2,11 +2,35 @@ import { D1Database } from '@cloudflare/workers-types';
 import type {
   IUserProfileRepository,
   OwnProfileRecord,
+  ProfileContactRecord,
+  PublicProfileRecord,
   UpsertUserProfileInput,
 } from '@arenaquest/shared/ports';
 
 /** A `status = 'system'` row is a machine actor (RFC 0026 R8), never a profile owner. */
 const NOT_SYSTEM = `u.status <> 'system'`;
+
+/**
+ * The read-only view answers for active users only (RFC 0031 section 10): an
+ * inactive, pending, banned or `system` row reads exactly like no row at all.
+ */
+const ACTIVE = `u.status = 'active'`;
+
+type PublicProfileRow = {
+  id: string;
+  name: string;
+  bio: string | null;
+  avatar_key: string | null;
+  avatar_type: string | null;
+  avatar_size_bytes: number | null;
+};
+
+type ProfileContactRow = {
+  email: string;
+  phone: string | null;
+  phone_whatsapp: number | null;
+  phone_telegram: number | null;
+};
 
 type OwnProfileRow = {
   id: string;
@@ -127,5 +151,59 @@ export class D1UserProfileRepository implements IUserProfileRepository {
         ...setValues,
       )
       .run();
+  }
+
+  /**
+   * The public half of the read-only view. The column list is the privacy
+   * rule: no `email`, no `phone`, no mark is selected here, so nothing mapped
+   * from this row can carry one.
+   */
+  async getPublic(userId: string): Promise<PublicProfileRecord | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT u.id, u.name,
+                p.bio, p.avatar_key, p.avatar_type, p.avatar_size_bytes
+           FROM users u
+           LEFT JOIN user_profiles p ON p.user_id = u.id
+          WHERE u.id = ? AND ${ACTIVE}`,
+      )
+      .bind(userId)
+      .first<PublicProfileRow>();
+    if (!row) return null;
+
+    return {
+      userId: row.id,
+      name: row.name,
+      bio: row.bio ?? '',
+      avatar:
+        row.avatar_key !== null
+          ? { key: row.avatar_key, type: row.avatar_type ?? '', sizeBytes: row.avatar_size_bytes ?? 0 }
+          : null,
+    };
+  }
+
+  /**
+   * The contact half, a statement of its own: it runs only when the controller
+   * decided the caller may see it. It repeats the status filter rather than
+   * trusting that `getPublic` ran first.
+   */
+  async getContact(userId: string): Promise<ProfileContactRecord | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT u.email, p.phone, p.phone_whatsapp, p.phone_telegram
+           FROM users u
+           LEFT JOIN user_profiles p ON p.user_id = u.id
+          WHERE u.id = ? AND ${ACTIVE}`,
+      )
+      .bind(userId)
+      .first<ProfileContactRow>();
+    if (!row) return null;
+
+    return {
+      email: row.email,
+      phone: row.phone,
+      phoneWhatsapp: row.phone_whatsapp === 1,
+      phoneTelegram: row.phone_telegram === 1,
+    };
   }
 }

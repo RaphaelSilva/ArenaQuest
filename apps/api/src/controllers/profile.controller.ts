@@ -5,6 +5,7 @@ import type {
   OwnProfileRecord,
   UpsertUserProfileInput,
 } from '@arenaquest/shared/ports';
+import { ROLES } from '@arenaquest/shared/constants/roles';
 import { normalizePhone } from '@arenaquest/shared/domain/contact/phone';
 import { sanitizeProfileBio } from '@arenaquest/shared/domain/profile/bio';
 import {
@@ -34,6 +35,31 @@ export interface OwnProfile {
   /** Always `null` until the e-mail change exists (Task 09). */
   pendingEmail: string | null;
 }
+
+/**
+ * Someone's profile as another signed-in user reads it:
+ * `GET /v1/users/{id}/profile` (RFC 0031 section 10). No `hasPassword`, no
+ * `pendingEmail`, no role, status or timestamp, for any caller.
+ */
+export interface UserProfileView {
+  id: string;
+  name: string;
+  /** Markdown source, already sanitised. */
+  bio: string;
+  /** Always `null` until the photo routes exist (Task 07). */
+  avatarUrl: string | null;
+  /** `null` unless the caller is the profile's owner, an admin or a content creator. */
+  contact: {
+    email: string;
+    /** Digits, or `null`. */
+    phone: string | null;
+    phoneWhatsapp: boolean;
+    phoneTelegram: boolean;
+  } | null;
+}
+
+/** The roles that read contact data on someone else's profile. A tutor sees what a student sees. */
+const CONTACT_READER_ROLES: readonly string[] = [ROLES.ADMIN, ROLES.CONTENT_CREATOR];
 
 /** The fields a profile write may carry — and the only values of `meta.field`. */
 export const PROFILE_FIELDS = ['name', 'phone', 'phoneWhatsapp', 'phoneTelegram', 'bio'] as const;
@@ -170,5 +196,43 @@ export class ProfileController {
     const updated = await this.profiles.get(userId);
     if (!updated) return NOT_FOUND;
     return { ok: true, data: toOwnProfile(updated) };
+  }
+
+  /**
+   * The read-only view of `targetId` for the caller. Any miss — an unknown id,
+   * a user who is not active — is the one `404`; this method never answers
+   * `403`, so it says nothing about which ids exist.
+   *
+   * Contact data is **not read** unless the caller is the owner or holds a
+   * staff role: the decision is taken before `getContact`, never by trimming
+   * its result.
+   */
+  async viewUser(
+    callerId: string,
+    callerRoles: readonly string[],
+    targetId: string,
+  ): Promise<ControllerResult<UserProfileView>> {
+    const pub = await this.profiles.getPublic(targetId);
+    if (!pub) return NOT_FOUND;
+
+    const mayReadContact =
+      callerId === pub.userId || callerRoles.some((role) => CONTACT_READER_ROLES.includes(role));
+    let contact: UserProfileView['contact'] = null;
+    if (mayReadContact) {
+      const record = await this.profiles.getContact(pub.userId);
+      // Gone between the two reads (deactivated, deleted): the same miss.
+      if (!record) return NOT_FOUND;
+      contact = {
+        email: record.email,
+        phone: record.phone,
+        phoneWhatsapp: record.phoneWhatsapp,
+        phoneTelegram: record.phoneTelegram,
+      };
+    }
+
+    return {
+      ok: true,
+      data: { id: pub.userId, name: pub.name, bio: pub.bio, avatarUrl: null, contact },
+    };
   }
 }

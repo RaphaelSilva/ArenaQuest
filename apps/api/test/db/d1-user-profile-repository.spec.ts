@@ -208,3 +208,105 @@ describe('D1UserProfileRepository', () => {
     });
   });
 });
+
+/**
+ * The read-only view's two statements (RFC 0031 section 10). What is pinned
+ * here is the split itself: the public read has no contact column to leak, and
+ * both reads answer for active users only.
+ */
+describe('D1UserProfileRepository — read-only view', () => {
+  let repo: D1UserProfileRepository;
+  let userId: string;
+
+  const NOT_ACTIVE = ['inactive', 'pending', 'banned'] as const;
+
+  async function setStatus(id: string, status: string): Promise<void> {
+    await env.DB.prepare('UPDATE users SET status = ? WHERE id = ?').bind(status, id).run();
+  }
+
+  beforeAll(async () => {
+    await applyMigrations(env.DB);
+    repo = new D1UserProfileRepository(env.DB);
+  });
+
+  beforeEach(async () => {
+    await env.DB.prepare('DELETE FROM user_profiles').run();
+    userId = crypto.randomUUID();
+    await insertUser(userId, { name: 'Ana' });
+  });
+
+  describe('getPublic', () => {
+    it('reads a user with no profile row as the empty public profile, and creates none', async () => {
+      expect(await repo.getPublic(userId)).toEqual({ userId, name: 'Ana', bio: '', avatar: null });
+      expect(await rowCount()).toBe(0);
+    });
+
+    it('returns name, bio and the avatar columns — and no contact field at all', async () => {
+      await repo.upsert(userId, { phone: '5511987654321', phoneWhatsapp: true, phoneTelegram: true, bio: 'Olá' });
+      await env.DB
+        .prepare('UPDATE user_profiles SET avatar_key = ?, avatar_type = ?, avatar_size_bytes = ? WHERE user_id = ?')
+        .bind('avatars/x/y.webp', 'image/webp', 1234, userId)
+        .run();
+
+      const pub = await repo.getPublic(userId);
+      expect(pub).toEqual({
+        userId,
+        name: 'Ana',
+        bio: 'Olá',
+        avatar: { key: 'avatars/x/y.webp', type: 'image/webp', sizeBytes: 1234 },
+      });
+      expect(Object.keys(pub ?? {}).sort()).toEqual(['avatar', 'bio', 'name', 'userId']);
+      // Nothing in the record, at any depth, is the e-mail or the phone.
+      const serialised = JSON.stringify(pub);
+      expect(serialised).not.toContain('5511987654321');
+      expect(serialised).not.toContain(`u-${userId}@example.com`);
+    });
+
+    it('is null for an unknown id', async () => {
+      expect(await repo.getPublic(crypto.randomUUID())).toBeNull();
+    });
+
+    it.each(NOT_ACTIVE)('is null for a user whose status is %s', async (status) => {
+      await repo.upsert(userId, { bio: 'Olá' });
+      await setStatus(userId, status);
+      expect(await repo.getPublic(userId)).toBeNull();
+    });
+
+    it('is null for the system actor', async () => {
+      expect(await repo.getPublic(SYSTEM_ACTOR_ID)).toBeNull();
+    });
+  });
+
+  describe('getContact', () => {
+    it('reads a user with no profile row as e-mail only', async () => {
+      expect(await repo.getContact(userId)).toEqual({
+        email: `u-${userId}@example.com`,
+        phone: null,
+        phoneWhatsapp: false,
+        phoneTelegram: false,
+      });
+      expect(await rowCount()).toBe(0);
+    });
+
+    it('returns the e-mail, the digits and both marks', async () => {
+      await repo.upsert(userId, { phone: '5511987654321', phoneWhatsapp: true, phoneTelegram: false });
+      expect(await repo.getContact(userId)).toEqual({
+        email: `u-${userId}@example.com`,
+        phone: '5511987654321',
+        phoneWhatsapp: true,
+        phoneTelegram: false,
+      });
+    });
+
+    it('is null for an unknown id and for the system actor', async () => {
+      expect(await repo.getContact(crypto.randomUUID())).toBeNull();
+      expect(await repo.getContact(SYSTEM_ACTOR_ID)).toBeNull();
+    });
+
+    it.each(NOT_ACTIVE)('is null for a user whose status is %s', async (status) => {
+      await repo.upsert(userId, { phone: '5511987654321' });
+      await setStatus(userId, status);
+      expect(await repo.getContact(userId)).toBeNull();
+    });
+  });
+});
