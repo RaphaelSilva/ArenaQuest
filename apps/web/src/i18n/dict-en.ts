@@ -277,6 +277,9 @@ export const dictEn = {
        */
       flyerPlaceholderAlt: (title: string) => `No flyer for ${title}`,
       openEvent: (title: string) => `See details for ${title}`,
+      flyerExpand: (title: string) => `View the full flyer for ${title}`,
+      flyerDialogLabel: (title: string) => `Full flyer for ${title}`,
+      flyerClose: 'Close',
     },
     audience: {
       members: 'Members',

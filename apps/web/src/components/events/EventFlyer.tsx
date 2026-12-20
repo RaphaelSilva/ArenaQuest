@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useDict } from '@web/context/dict-context';
 import { eventFlyerUrl } from '@web/lib/events-api';
+import { EventFlyerModal } from './EventFlyerModal';
 
 /**
  * The flyer, or a deliberate stand-in for it.
@@ -34,6 +35,12 @@ export function EventFlyer({
 }) {
   const dict = useDict();
   const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  }, []);
 
   const shape =
     variant === 'card'
@@ -41,7 +48,7 @@ export function EventFlyer({
       : 'aspect-[16/9] w-full rounded-[14px] object-cover sm:aspect-[3/2]';
 
   if (hasFlyer && !failed) {
-    return (
+    const image = (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
         src={eventFlyerUrl(slug)}
@@ -51,6 +58,44 @@ export function EventFlyer({
         style={variant === 'detail' ? { border: '1px solid var(--aq-border)' } : undefined}
         onError={() => setFailed(true)}
       />
+    );
+
+    if (variant !== 'detail') return image;
+
+    return (
+      <>
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={dict.events.board.flyerExpand(title)}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          className="relative block w-full cursor-pointer rounded-[14px] p-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+          style={{ outlineColor: 'var(--aq-accent)' }}
+        >
+          {image}
+          <span
+            aria-hidden="true"
+            data-flyer-expand-badge
+            className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-[8px]"
+            style={{ background: 'rgba(0, 0, 0, 0.55)', color: '#fff' }}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+            </svg>
+          </span>
+        </button>
+        {open && <EventFlyerModal slug={slug} title={title} onClose={close} />}
+      </>
     );
   }
 

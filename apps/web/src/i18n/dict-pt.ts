@@ -276,6 +276,9 @@ export const dictPt = {
        */
       flyerPlaceholderAlt: (title: string) => `Sem cartaz para ${title}`,
       openEvent: (title: string) => `Ver detalhes de ${title}`,
+      flyerExpand: (title: string) => `Ver o cartaz completo de ${title}`,
+      flyerDialogLabel: (title: string) => `Cartaz completo de ${title}`,
+      flyerClose: 'Fechar',
     },
     audience: {
       members: 'Alunos',
