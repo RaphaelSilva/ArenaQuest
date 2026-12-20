@@ -3347,6 +3347,29 @@ export const dictPt = {
     subtitle: 'Seus dados, sua foto e o acesso à sua conta.',
     loading: 'Carregando seu perfil…',
     loadError: 'Não foi possível carregar seu perfil. Tente novamente.',
+    photo: {
+      change: 'Trocar foto',
+      remove: 'Remover',
+      inputLabel: 'Escolher uma foto de perfil',
+      helper: 'JPG, PNG ou WebP.',
+      progress: {
+        preparing: 'Preparando a foto…',
+        uploading: 'Enviando…',
+        finishing: 'Quase lá…',
+        removing: 'Removendo a foto…',
+      },
+      done: {
+        updated: 'Foto atualizada',
+        removed: 'Foto removida',
+      },
+      errors: {
+        type: 'Escolha uma imagem JPG, PNG ou WebP.',
+        decode: 'Não foi possível ler este arquivo como imagem. Escolha outro.',
+        rateLimited: 'Muitas tentativas. Aguarde um pouco antes de tentar de novo.',
+        upload: 'Não foi possível enviar a foto. Sua foto atual foi mantida. Tente novamente.',
+        remove: 'Não foi possível remover a foto. Tente novamente.',
+      },
+    },
     personal: {
       title: 'Dados pessoais',
       audience: 'Seu nome aparece para todos. Telefone e e-mail, só para você e para a equipe.',
