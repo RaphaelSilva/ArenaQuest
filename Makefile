@@ -36,6 +36,7 @@
         deploy-preview-staging preview-delete-staging \
         deploy-prod deploy-api-prod deploy-web-prod \
         drive-login import-media-staging import-media-prod \
+        migrate-drive-links-staging migrate-drive-links-prod \
         r2-cors-staging r2-cors-prod \
         create-db-staging create-db-prod create-kv-staging create-kv-prod \
         list-kv-staging list-kv-prod cf-info-staging cf-info-prod \
@@ -173,6 +174,7 @@ test-scripts: ## Run the operational script unit tests (node:test — no network
 		scripts/cloudflare/provision-label.test.mjs \
 		scripts/content/import-media.test.mjs \
 		scripts/content/drive-source.test.mjs \
+		scripts/content/migrate-drive-links.test.mjs \
 		scripts/media/convert-skipped.test.mjs \
 		scripts/git/worktree.test.mjs \
 		scripts/demo/ids.test.mjs \
@@ -365,6 +367,14 @@ db-reset-staging: ## Wipe LABEL's REMOTE staging D1 in place, re-migrate, re-see
 r2-cors-staging: ## Apply the profile-derived CORS rules to the staging bucket
 	node scripts/cloudflare/provision-label.mjs $(DEPLOY_LABEL) --only cors
 
+migrate-drive-links-staging: ## Replace Drive links in topic Markdown with media markers on staging (LABEL=x; TOPIC=uuid, DRY_RUN=1, REPORT=path, SNAPSHOT=path, ROLLBACK=snapshot)
+	node scripts/content/migrate-drive-links.mjs --label $(or $(LABEL),$(DEPLOY_LABEL)) -e staging \
+		$(if $(TOPIC),--topic $(TOPIC),) \
+		$(if $(REPORT),--report $(REPORT),) \
+		$(if $(SNAPSHOT),--snapshot $(SNAPSHOT),) \
+		$(if $(ROLLBACK),--rollback $(ROLLBACK),) \
+		$(if $(filter 1,$(DRY_RUN)),--dry-run,)
+
 import-media-staging: ## Import a media tree into staging (LABEL=x, SOURCE=path | DRIVE_FOLDER=id; MANIFEST=path, DRY_RUN=1, LIMIT=n, SKIP_INVALID=1, ROOT_TOPIC=uuid, SKIPPED_REPORT=path)
 	@test -n "$(SOURCE)$(DRIVE_FOLDER)" || { printf "$(RED)  ✖  SOURCE or DRIVE_FOLDER is required — e.g. make import-media-staging SOURCE=./content$(RESET)\n"; exit 1; }
 	@test -z "$(SOURCE)" -o -z "$(DRIVE_FOLDER)" || { printf "$(RED)  ✖  Pass SOURCE or DRIVE_FOLDER, not both$(RESET)\n"; exit 1; }
@@ -472,6 +482,15 @@ import-media-prod: ## Import a media tree into production (LABEL=x, SOURCE=path 
 		$(if $(ROOT_TOPIC),--root-topic $(ROOT_TOPIC),) \
 		$(if $(LIMIT),--limit $(LIMIT),) \
 		$(if $(filter 1,$(SKIP_INVALID)),--skip-invalid,) \
+		$(if $(filter 1,$(CONFIRM)),--yes,) \
+		$(if $(filter 1,$(DRY_RUN)),--dry-run,)
+
+migrate-drive-links-prod: ## Replace Drive links in topic Markdown with media markers on production (LABEL=x; CLI confirms; TOPIC=uuid, DRY_RUN=1, REPORT=path, SNAPSHOT=path, ROLLBACK=snapshot)
+	node scripts/content/migrate-drive-links.mjs --label $(or $(LABEL),$(DEPLOY_LABEL)) -e production \
+		$(if $(TOPIC),--topic $(TOPIC),) \
+		$(if $(REPORT),--report $(REPORT),) \
+		$(if $(SNAPSHOT),--snapshot $(SNAPSHOT),) \
+		$(if $(ROLLBACK),--rollback $(ROLLBACK),) \
 		$(if $(filter 1,$(CONFIRM)),--yes,) \
 		$(if $(filter 1,$(DRY_RUN)),--dry-run,)
 

@@ -253,6 +253,22 @@ environment only, never argv, and the account needs role `admin` or
 `content_creator`. `AQ_API_BASE_URL` overrides the target for local development
 but is rejected unless it points at loopback.
 
+**Migrating Drive links to media markers (one-off):**
+```bash
+make migrate-drive-links-staging LABEL=budo DRY_RUN=1 REPORT=.arenaquest/drive-report.json
+make migrate-drive-links-prod    LABEL=budo            # confirms; CONFIRM=1 bypasses
+make migrate-drive-links-staging LABEL=budo ROLLBACK=.arenaquest/drive-migration-snapshot-<...>.json
+```
+Both forward to `scripts/content/migrate-drive-links.mjs`, which replaces `drive.google.com`
+links in topic Markdown with `[<label>](media:<mediaId>)` through the public admin API only
+(`GET /v1/admin/topics`, `…/{id}/media`, `PATCH` with `{ content }` alone); it never contacts
+Google Drive. A label matches only the `ready` media of the *same topic*, by normalised stem
+(case, diacritics, hyphens/spaces and extension folded; a `.docx` label also matches a `.pdf`).
+Unmatched and ambiguous links are left intact and reported. A re-run writes nothing. A live run
+writes `.arenaquest/drive-migration-snapshot-<label>-<env>-<ts>.json` before the first `PATCH`;
+`--rollback` restores each topic whose content still differs from `previousContent`. Credentials
+come from `AQ_ADMIN_EMAIL` / `AQ_ADMIN_PASSWORD` only.
+
 **Rescuing what the import skipped (`.mov` → `.mp4`, `.docx` → `.pdf`):**
 ```bash
 make convert-skipped REPORT=.arenaquest/skipped-budo-production.jsonl \
