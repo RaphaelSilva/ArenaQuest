@@ -18,9 +18,7 @@ Gives a profile its photo, on the upload lifecycle the product already uses for 
 
 - **Scope guardrail:** changes restricted to:
   - `packages/shared/ports/i-user-profile-repository.ts` — `setPendingAvatar`, `promotePendingAvatar`, `clearAvatar`, `listStalePending`.
-  - `packages/shared/ports/i-storage-reference-repository.ts` — the `avatar` and `avatar-pending` kinds.
-  - `packages/shared/domain/storage/key-owners.ts` — the two key columns and the `avatars/` prefix.
-  - `apps/api/src/adapters/db/d1-user-profile-repository.ts`, `apps/api/src/adapters/db/d1-storage-reference-repository.ts`.
+  - `apps/api/src/adapters/db/d1-user-profile-repository.ts`. The storage key registry and its reference readers already cover the avatar columns (Task 01); touch them only if the audit needs a correction.
   - `apps/api/src/controllers/profile.controller.ts`, `apps/api/src/routes/me/profile.ts`, `apps/api/src/container.ts` (the `rl:avatar:` limiter).
   - `apps/api/src/jobs/sweep-pending-avatars.ts` (new) and its single call in the daily branch of `scheduled()` in `apps/api/src/index.ts`.
   - `apps/api/src/openapi/**` for the three routes; `apps/api/test/**`.
@@ -39,7 +37,7 @@ Gives a profile its photo, on the upload lifecycle the product already uses for 
 In:
 - The three routes with their error branches and the per-user rate limit (10 per hour).
 - `avatarUrl` in `GET /v1/me/profile` and in the read-only view.
-- Registry entries and reference resolution so the storage audit reports owner id and name.
+- A check that the storage audit, with real avatar objects, reports owner id and name through the registry entries Task 01 added.
 - The sweep: pending keys older than 24 h, batches of 100, counts only in the log.
 - Specs for each branch, the registry, and the sweep.
 
