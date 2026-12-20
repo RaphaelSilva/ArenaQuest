@@ -10,13 +10,11 @@ import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import { useUnsavedChangesGuard } from '@web/hooks/use-unsaved-changes-guard';
 import type { AdminEvent } from '@web/lib/admin-events-api';
+import { adminEventTabHref } from './AdminEventTabs';
 import { DEFAULT_EVENT_TIMEZONE, instantToWallTime, wallTimeToInstant } from './event-datetime';
 
 const LABEL_CLASS = 'mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300';
 const HINT_CLASS = 'mt-1 text-xs text-zinc-500 dark:text-zinc-400';
-
-/** The element id the contact section carries, so the title-change note can link to it. */
-export const CONTACT_SECTION_ID = 'event-contact-section';
 
 /** What the tab owns and saves: nothing else ever travels in its `PATCH`, `slug` included. */
 type ContentValues = {
@@ -133,7 +131,7 @@ function ContentFields({ event }: { event: AdminEvent }) {
         {titleNote && (
           <p className="mt-2 text-xs" style={{ color: 'var(--aq-error)' }} data-testid="event-title-note">
             {d.content.titleChangedNote}{' '}
-            <Link href={`#${CONTACT_SECTION_ID}`} className="inline-flex min-h-11 items-center font-semibold underline">
+            <Link href={adminEventTabHref(event.id, 'audience')} className="inline-flex min-h-11 items-center font-semibold underline">
               {d.content.titleChangedLink}
             </Link>
           </p>

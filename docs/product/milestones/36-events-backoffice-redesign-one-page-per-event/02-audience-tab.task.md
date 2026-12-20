@@ -1,6 +1,6 @@
 # Task 02 — Frontend: Público tab (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [36 — Events backoffice redesign: one page per event](./milestone.md)
 **RFC:** [RFC 0032](../../RFCs/0032-events-backoffice-redesign-one-page-per-event.md)
 **Team:** Frontend Web
@@ -51,17 +51,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/events/{id}/audience` opens the tab after a reload; the tab bar shows *Conteúdo*, *Público*.
-- [ ] *Salvar* sends one `PATCH` whose body has only `audience`, `whatsappNumber`, `whatsappMessage` and `contactLabel`; for `restricted` it then sends `PUT /admin/events/{id}/audience` with the picked ids; for `public` and `members` it does not.
-- [ ] A failed grants call after a successful `PATCH` shows the grants message and the new audience is shown as saved.
-- [ ] Choosing `public` shows the warning; the pickers appear only for `restricted`.
-- [ ] Opening a saved event leaves its stored message untouched; *Usar sugestão* fills it from the stored title and date.
-- [ ] The note in *Conteúdo* links to this tab.
-- [ ] With unsaved edits, leaving the tab asks first.
-- [ ] Usable at 390 px with no horizontal scroll.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/events/{id}/audience` opens the tab after a reload; the tab bar shows *Conteúdo*, *Público*.
+- [x] *Salvar* sends one `PATCH` whose body has only `audience`, `whatsappNumber`, `whatsappMessage` and `contactLabel`; for `restricted` it then sends `PUT /admin/events/{id}/audience` with the picked ids; for `public` and `members` it does not.
+- [x] A failed grants call after a successful `PATCH` shows the grants message and the new audience is shown as saved.
+- [x] Choosing `public` shows the warning; the pickers appear only for `restricted`.
+- [x] Opening a saved event leaves its stored message untouched; *Usar sugestão* fills it from the stored title and date.
+- [x] The note in *Conteúdo* links to this tab.
+- [x] With unsaved edits, leaving the tab asks first.
+- [x] Usable at 390 px with no horizontal scroll.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

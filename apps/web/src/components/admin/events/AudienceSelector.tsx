@@ -103,7 +103,7 @@ export function AudienceSelector({
         {AUDIENCES.map((level) => (
           <label
             key={level}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border px-4 py-3"
+            className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-4 py-3"
             style={{
               borderColor: audience === level ? 'var(--accent)' : 'var(--border)',
               background: 'var(--bg2)',
@@ -170,7 +170,7 @@ export function AudienceSelector({
                   <ul className="max-h-48 space-y-1 overflow-y-auto">
                     {groups.map((group) => (
                       <li key={group.id}>
-                        <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--text)' }}>
+                        <label className="flex min-h-11 items-center gap-2 text-sm" style={{ color: 'var(--text)' }}>
                           <input
                             type="checkbox"
                             checked={grants.groupIds.includes(group.id)}
@@ -196,7 +196,7 @@ export function AudienceSelector({
                   <ul className="max-h-48 space-y-1 overflow-y-auto">
                     {users.map((user) => (
                       <li key={user.id}>
-                        <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--text)' }}>
+                        <label className="flex min-h-11 items-center gap-2 text-sm" style={{ color: 'var(--text)' }}>
                           <input
                             type="checkbox"
                             checked={grants.userIds.includes(user.id)}

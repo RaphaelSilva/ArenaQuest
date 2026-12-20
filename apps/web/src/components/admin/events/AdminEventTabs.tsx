@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { TabBar, activeTabKey, type TabBarTab } from '@web/components/admin/shared/TabBar';
 import { useDict } from '@web/context/dict-context';
 
-export type AdminEventTabKey = 'content';
+export type AdminEventTabKey = 'content' | 'audience';
 
 export type AdminEventTab = {
   key: AdminEventTabKey;
@@ -21,6 +21,7 @@ export type AdminEventTab = {
  */
 export const ADMIN_EVENT_TABS: readonly AdminEventTab[] = [
   { key: 'content', segment: null, routeExists: true },
+  { key: 'audience', segment: 'audience', routeExists: true },
 ];
 
 /** The address of an event's page; the start screen for no id. */

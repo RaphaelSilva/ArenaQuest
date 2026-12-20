@@ -1,36 +1,24 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useAdminEvent } from '@web/context/admin-event-context';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
-import { formatEventWhen } from '@web/components/events/event-format';
-import { brand } from '@web/lib/brand';
 import {
   AdminEventsApiError,
   type AdminEvent,
-  type AdminEventAudience,
-  type AdminEventAudienceGrants,
   type AdminEventStatus,
   type UpdateEventInput,
 } from '@web/lib/admin-events-api';
-import { AudienceSelector } from './AudienceSelector';
-import { CONTACT_SECTION_ID } from './EventContentForm';
 import { FlyerSection } from './FlyerSection';
 import { PublishControls } from './PublishControls';
 import { SlugField } from './SlugField';
-import { WhatsappFields } from './WhatsappFields';
-
-const EMPTY_GRANTS: AdminEventAudienceGrants = { groupIds: [], userIds: [] };
-
-/** The audience call failed after the event itself was written. */
-class GrantsFailed extends Error {}
 
 /**
- * The sections that have no tab of their own yet — public link, audience,
- * contact, flyer and status — rendered below *Conteúdo* with the behaviour
+ * The sections that have no tab of their own yet — public link, flyer and
+ * status — rendered below *Conteúdo* with the behaviour
  * they had in the single form. They save on their own button and never send
- * a *Conteúdo* field. Tasks 02–04 move each of them into a tab.
+ * a *Conteúdo* field. Tasks 03–04 move each of them into a tab.
  */
 export function EventLegacySections({ canPublish }: { canPublish: boolean }) {
   const { event } = useAdminEvent();
@@ -46,22 +34,11 @@ function LegacyFields({ event, canPublish }: { event: AdminEvent; canPublish: bo
 
   const [slug, setSlug] = useState(event.slug);
   const [slugUnlocked, setSlugUnlocked] = useState(false);
-  const [audience, setAudience] = useState<AdminEventAudience>(event.audience);
-  const [grants, setGrants] = useState<AdminEventAudienceGrants>(event.audienceGrants ?? EMPTY_GRANTS);
-  const [whatsappNumber, setWhatsappNumber] = useState(event.whatsappNumber ?? brand.whatsapp);
-  const [whatsappMessage, setWhatsappMessage] = useState(event.whatsappMessage ?? '');
-  const [contactLabel, setContactLabel] = useState(event.contactLabel ?? '');
-
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState('');
   const [transition, setTransition] = useState<AdminEventStatus | null>(null);
   const [transitionError, setTransitionError] = useState('');
-
-  const suggestedMessage = useMemo(
-    () => d.contact.messageTemplate(event.title.trim(), formatEventWhen(event, dict.events.locale).date),
-    [d, dict.events.locale, event],
-  );
 
   const handleSubmit = async (submitEvent: FormEvent) => {
     submitEvent.preventDefault();
@@ -69,21 +46,12 @@ function LegacyFields({ event, canPublish }: { event: AdminEvent; canPublish: bo
     setSaved(false);
     setFormError('');
     try {
-      const payload: UpdateEventInput = { audience, whatsappNumber: whatsappNumber.trim(), whatsappMessage, contactLabel: contactLabel.trim() };
+      const payload: UpdateEventInput = {};
       if (slugUnlocked && slug.trim() !== '' && slug.trim() !== event.slug) payload.slug = slug.trim();
-      const updated = await client.adminEvents.update(event.id, payload);
-      if (audience === 'restricted') {
-        try {
-          await client.adminEvents.replaceAudience(event.id, grants);
-        } catch {
-          throw new GrantsFailed();
-        }
-      }
-      replace(audience === 'restricted' ? { ...updated, audienceGrants: grants } : updated);
+      if (Object.keys(payload).length > 0) replace(await client.adminEvents.update(event.id, payload));
       setSaved(true);
     } catch (error) {
-      if (error instanceof GrantsFailed) setFormError(d.audience.errorSavingGrants);
-      else if (error instanceof AdminEventsApiError && error.code === 'SlugConflict') setFormError(d.form.errorSlugConflict);
+      if (error instanceof AdminEventsApiError && error.code === 'SlugConflict') setFormError(d.form.errorSlugConflict);
       else setFormError(d.form.errorSaving);
     } finally {
       setSaving(false);
@@ -113,22 +81,6 @@ function LegacyFields({ event, canPublish }: { event: AdminEvent; canPublish: bo
         unlocked={slugUnlocked}
         onUnlock={() => setSlugUnlocked(true)}
       />
-
-      <AudienceSelector audience={audience} onAudienceChange={setAudience} grants={grants} onGrantsChange={setGrants} />
-
-      <div id={CONTACT_SECTION_ID}>
-        <WhatsappFields
-          number={whatsappNumber}
-          onNumberChange={setWhatsappNumber}
-          message={whatsappMessage}
-          onMessageChange={setWhatsappMessage}
-          contactLabel={contactLabel}
-          onContactLabelChange={setContactLabel}
-          suggestedMessage={suggestedMessage}
-          onUseSuggestion={() => setWhatsappMessage(suggestedMessage)}
-          titleChanged={false}
-        />
-      </div>
 
       <FlyerSection eventId={event.id} flyer={event.flyer} onFlyerChanged={() => void refresh()} />
 

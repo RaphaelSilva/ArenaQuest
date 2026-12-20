@@ -77,7 +77,7 @@ export function WhatsappFields({
           onChange={(event) => onNumberChange(event.target.value)}
           placeholder={d.numberPlaceholder}
           maxLength={32}
-          className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
+          className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
           style={fieldStyle}
         />
         <p className="mt-1 text-xs" style={{ color: 'var(--text3)' }}>
@@ -95,7 +95,7 @@ export function WhatsappFields({
           onChange={(event) => onMessageChange(event.target.value)}
           rows={3}
           maxLength={1000}
-          className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
+          className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
           style={fieldStyle}
         />
         <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
@@ -106,7 +106,7 @@ export function WhatsappFields({
             type="button"
             onClick={onUseSuggestion}
             disabled={message === suggestedMessage}
-            className="rounded border px-2 py-1 text-xs disabled:opacity-50"
+            className="min-h-11 rounded border px-3 py-1 text-xs disabled:opacity-50"
             style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
           >
             {d.useSuggestion}
@@ -134,7 +134,7 @@ export function WhatsappFields({
           onChange={(event) => onContactLabelChange(event.target.value)}
           placeholder={d.labelPlaceholder}
           maxLength={80}
-          className="w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
+          className="min-h-11 w-full rounded-lg border px-3 py-2 text-sm focus:outline-none"
           style={fieldStyle}
         />
         <p className="mt-1 text-xs" style={{ color: 'var(--text3)' }}>
