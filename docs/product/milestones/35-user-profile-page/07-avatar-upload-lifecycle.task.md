@@ -1,6 +1,6 @@
 # Task 07 — Backend: Avatar upload lifecycle (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Backend API
@@ -48,18 +48,18 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Presign with a non-image type or a size over the ceiling is `400`; the eleventh presign in an hour is `429`.
-- [ ] A second presign deletes the earlier pending object.
-- [ ] Finalize with nothing pending is `409 AVATAR_NOT_PENDING`.
-- [ ] An object whose bytes are not an image ends in `422 UPLOAD_MISMATCH`, leaves no object and no pending columns, and the previous `avatarUrl` still resolves.
-- [ ] After a successful replace exactly one object exists under `avatars/{userId}/`.
-- [ ] `DELETE` leaves no object and is `200` when there was no photo.
-- [ ] `avatarUrl` is a presigned GET in both profile responses, `null` without a photo.
-- [ ] The storage audit lists an avatar object with its owner; no avatar key is reported as an orphan.
-- [ ] A pending upload older than 24 h is removed by the sweep with its object; a younger one is kept.
-- [ ] No provider-specific (D1/R2) import leaks into a port or controller.
-- [ ] Changed files lint clean; `make test-api` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] Presign with a non-image type or a size over the ceiling is `400`; the eleventh presign in an hour is `429`.
+- [x] A second presign deletes the earlier pending object.
+- [x] Finalize with nothing pending is `409 AVATAR_NOT_PENDING`.
+- [x] An object whose bytes are not an image ends in `422 UPLOAD_MISMATCH`, leaves no object and no pending columns, and the previous `avatarUrl` still resolves.
+- [x] After a successful replace exactly one object exists under `avatars/{userId}/`.
+- [x] `DELETE` leaves no object and is `200` when there was no photo.
+- [x] `avatarUrl` is a presigned GET in both profile responses, `null` without a photo.
+- [x] The storage audit lists an avatar object with its owner; no avatar key is reported as an orphan.
+- [x] A pending upload older than 24 h is removed by the sweep with its object; a younger one is kept.
+- [x] No provider-specific (D1/R2) import leaks into a port or controller.
+- [x] Changed files lint clean; `make test-api` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
