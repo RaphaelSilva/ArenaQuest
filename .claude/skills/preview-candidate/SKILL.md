@@ -51,7 +51,9 @@ so — the PR is most likely merged and the next step is teardown (§7).
    `AQ_PREVIEW_<NAME>` found in the shell. Check whether `AQ_PREVIEW_R2_ACCESS_KEY_ID`,
    `AQ_PREVIEW_R2_SECRET_ACCESS_KEY` and `AQ_PREVIEW_GOOGLE_CLIENT_SECRET` are set.
    - Missing R2 pair → presigned **upload and download are off** in the preview. If the
-     candidate's feature is media (uploads, viewers), say so and ask before deploying.
+     candidate's feature is media (uploads, viewers), say so and ask before deploying —
+     unless the `developer` skill invoked this one: then deploy and state the limitation
+     in the report and the PR (the owner's standing decision, 2026-12-20).
    - Missing Google secret → Google sign-in is off; password login still works.
 4. **Dry run.** `make deploy-preview-staging LABEL=<l> CANDIDATE=<c> DRY_RUN=1` must plan
    every step (migration lint, bookmark, migrate, API preview, web build, Pages deploy,

@@ -41,7 +41,7 @@ Never invent topology. Compute it from the task's source folder.
   There is no `develop`: every branch is cut from `main` and returns to it through a
   reviewed PR. **Never commit, merge or push on `main`** — switch away first. A merge
   into `main` deploys staging and then queues production behind the environment
-  approval, so this skill always stops at the PR.
+  approval, so this skill always stops at an **open** PR — it never merges one.
 - **Branch naming** (slashes literal; `<task_slug>` = filename minus `.task.md`):
   - **Milestone:** candidate `feature/m<N>/candidate` (one per milestone, cut from `main`); task `feature/m<N>/<task_slug>.task` (cut from candidate).
   - **Backlog (single task):** task `feature/backlog/<topic>/<task_slug>.task` (cut from `main`, no candidate).
@@ -58,8 +58,12 @@ Never invent topology. Compute it from the task's source folder.
   as a preview of staging (the `preview-candidate` skill, or Actions → *Preview
   Candidate* from the branch) — it never replaces live staging. Staging itself follows
   `main` (*Deploy Staging*, after a green CI) and production is released by hand.
-- **PR creation requires explicit user confirmation.** The PR targets `main` and is the
-  only path into it. (No PRs at all in chained mode.)
+- **A run is delivered as an open PR plus a preview — without asking.** The owner's
+  standing decision (2026-12-20): invoking this skill *is* the authorization to open the
+  PR to `main` and to deploy the candidate's staging preview (§4 step 8). Do not ask
+  "should I open the PR?" or "should I deploy the preview?". The PR targets `main` and
+  is the only path into it; merging it stays a human act. (No PRs and no preview in
+  chained mode.)
 
 ### Worktree per feature (the working model)
 
@@ -201,12 +205,12 @@ Every step below runs **inside the feature worktree**:
 6. **Push & merge (parent).** Single `git push -u origin <task_branch>`. Then per mode:
    - **Milestone/Epic:** `git checkout <candidate>` → `git merge --no-ff <task_branch>` → `git push origin <candidate>`. (Loop: auto-merge; single-task: confirm first.)
    - **Backlog (single task):** there is no local merge target — the pushed task branch
-     *is* the unit of review. Stop there and offer the PR to `main` (§2).
+     *is* the unit of review. Deliver it (step 8).
    - **Backlog candidate:** same as milestone — merge `--no-ff` into the backlog candidate,
-     push it, and offer **one** PR from the candidate to `main`.
+     push it, and deliver **one** PR from the candidate to `main` (step 8).
    - **Chained:** no per-task merge — only the final fast-forward (§3).
    Offer to delete the local task branch after merge. **`main` is never a merge target
-   here:** the candidate/subject/backlog branch reaches it only through a confirmed PR.
+   here:** the candidate/subject/backlog branch reaches it only through a PR.
 7. **Leave the worktree in place; the sweep removes it after the merge.** Do not
    remove it yourself when the PR opens: the worktree stays on disk while the PR is under review, so requested changes are
    made right there. Once the PR is **merged into `main`**, the sweep removes it: the
@@ -216,6 +220,24 @@ Every step below runs **inside the feature worktree**:
    (they carry a marker), and skips any that is dirty, has commits the PR does not, or
    holds the current session.
    Never touch a worktree this feature did not open.
+8. **Deliver: open the PR and deploy the preview (parent, no confirmation).** Runs once
+   per delivery unit, after its last push: after a single task, after the last task of a
+   loop (milestone/epic/backlog candidate), or after a standalone backlog task. Skipped in
+   chained mode.
+   1. **PR.** If no PR exists for the branch (`gh pr list --head <branch>`), open one to
+      `main` (`gh pr create --base main`), mirroring `.github/pull_request_template.md`
+      when one exists: *Summary* (task(s) delivered, what changed) and *Verification*
+      (what was run and its result, including anything **not** verified). If a PR is
+      already open (a later task of the same candidate), update its body instead.
+   2. **Preview.** Invoke the `preview-candidate` skill from the feature worktree with
+      the reference label (`arenaquest`) and the candidate name: `m<N>` for a milestone,
+      the epic name for an epic, and for backlog a short `[a-z0-9-]{1,20}` name from the
+      topic and task number (e.g. `ux13-flyer`). It writes the `## Preview` section of the
+      PR body. A missing optional secret (e.g. `AQ_PREVIEW_R2_*`, so media cannot load)
+      does **not** stop the deploy: it is a **Limitations** line in the report and in the
+      PR, stated plainly, never silently dropped. Only a **NO-GO** preflight or a failed
+      deploy step stops the preview — then the PR still stands, and the failure is reported.
+   3. **Report** the PR URL and the preview report (§7).
 
 ## 5. Failure handling in a loop
 
@@ -239,14 +261,17 @@ If a task fails after 2 repairs or its subagent emits `BLOCKED:`:
 - **One worktree per feature; the root checkout stays on `main`.** All branch hops,
   commits and merges happen inside `.worktrees/<name>`. Never touch a worktree this
   feature did not open.
-- **`main` is PR-only.** Never commit, merge or push to `main`; a run ends at the
-  candidate/subject/task branch and, on explicit confirmation, at a PR targeting `main`.
+- **`main` is PR-only.** Never commit, merge or push to `main`; a run ends at an open
+  PR targeting `main` and a staging preview — never at a merge.
 - **BLOCKED protocol.** A subagent `BLOCKED:` line halts the loop before any commit/merge; surface it and wait.
 - **Differential healing before escalating to the user**, max 2 attempts.
-- **PR creation only on explicit user confirmation** (never in chained mode).
+- **Deliver without asking:** open the PR and deploy the preview at the end of every
+  non-chained run (§4 step 8). Merging the PR and tearing the preview down stay with the
+  owner.
 
 ## 7. Final output
 
-After a single task: end with the relative path to its `.plan.md` on the last line,
+Always include the PR URL and the `preview-candidate` report (or the reason the
+preview did not deploy). After a single task: end with the relative path to its `.plan.md` on the last line,
 nothing after it. After a loop: print a summary table (task | branch | status) preceded by the feature worktree path, with a
 "Cut from" column and a trailing fast-forward row in chained mode.
