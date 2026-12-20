@@ -130,7 +130,7 @@ describe('admin task shell', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
 
-  it('issues exactly one GET /admin/tasks/{id} and one GET /admin/topics to open the shell', async () => {
+  it('parity #16 — opens the task named in the address with exactly one GET /admin/tasks/{id} and one GET /admin/topics', async () => {
     await renderTaskRoute('kata', <AdminTaskContentPage />);
 
     await screen.findByLabelText(d.detail.titleLabel);

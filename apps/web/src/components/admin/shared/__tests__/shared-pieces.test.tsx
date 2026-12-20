@@ -36,6 +36,54 @@ describe('ConfirmDialog', () => {
     await user.click(screen.getByRole('button', { name: dictPt.admin.topics.confirm.confirmButton }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
+
+  it('is named by its question, in the build language, not by a fixed English label', () => {
+    render(withDict(<ConfirmDialog message="Arquivar esta tarefa?" onConfirm={vi.fn()} onCancel={vi.fn()} />));
+
+    expect(screen.getByRole('dialog', { name: 'Arquivar esta tarefa?' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-label');
+  });
+
+  function Opener({ onCancel }: { onCancel?: () => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>excluir</button>
+        {open && (
+          <ConfirmDialog
+            message="Excluir a etapa?"
+            onConfirm={() => setOpen(false)}
+            onCancel={() => { onCancel?.(); setOpen(false); }}
+          />
+        )}
+      </>
+    );
+  }
+
+  it('takes the keyboard when it opens — on Cancelar, the safe answer — so Enter cannot reach the control behind it', async () => {
+    const user = userEvent.setup();
+    render(withDict(<Opener />));
+
+    const opener = screen.getByRole('button', { name: 'excluir' });
+    await user.click(opener);
+
+    expect(screen.getByRole('button', { name: dictPt.admin.topics.confirm.cancelButton })).toHaveFocus();
+    expect(opener).not.toHaveFocus();
+  });
+
+  it('cancels on Escape and hands the keyboard back to the control that opened it', async () => {
+    const onCancel = vi.fn();
+    const user = userEvent.setup();
+    render(withDict(<Opener onCancel={onCancel} />));
+
+    const opener = screen.getByRole('button', { name: 'excluir' });
+    await user.click(opener);
+    await user.keyboard('{Escape}');
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(opener).toHaveFocus();
+  });
 });
 
 describe('Toast / useToast', () => {
@@ -44,6 +92,7 @@ describe('Toast / useToast', () => {
     return (
       <>
         <button type="button" onClick={() => showToast('Salvo', 'success')}>mostrar</button>
+        <button type="button" onClick={() => showToast('Excluído', 'success')}>outro</button>
         {toast && <Toast toast={toast} />}
       </>
     );
@@ -58,6 +107,41 @@ describe('Toast / useToast', () => {
 
     act(() => { vi.advanceTimersByTime(4000); });
     expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('gives a second message its own four seconds: the first one\'s timer does not clear it early', () => {
+    vi.useFakeTimers();
+    render(<Host />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'mostrar' }));
+    act(() => { vi.advanceTimersByTime(3000); });
+    fireEvent.click(screen.getByRole('button', { name: 'outro' }));
+    expect(screen.getByRole('status')).toHaveTextContent('Excluído');
+
+    // Four seconds after the first message: the second is one second old and stays.
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.getByRole('status')).toHaveTextContent('Excluído');
+
+    act(() => { vi.advanceTimersByTime(2999); });
+    expect(screen.getByRole('status')).toHaveTextContent('Excluído');
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('takes no pointer events, so a tap on what it covers reaches the control underneath', () => {
+    render(<Toast toast={{ message: 'Ordem salva', kind: 'success' }} />);
+
+    expect(screen.getByRole('status')).toHaveClass('pointer-events-none');
+  });
+
+  it('leaves no timer behind when the screen goes away', () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<Host />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'mostrar' }));
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
