@@ -151,3 +151,24 @@ describe('/events/[slug] — an event with no flyer', () => {
     ).toBeNull();
   });
 });
+
+describe('/events/[slug] — the flyer lightbox trigger', () => {
+  it('renders the expand trigger around the flyer and no dialog until opened', async () => {
+    const event = detail();
+    const { container } = await renderDetail(event);
+
+    const trigger = screen.getByRole('button', { name: dictPt.events.board.flyerExpand(event.title) });
+    expect(trigger.querySelector('img')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(container.querySelector('img')).not.toBeNull();
+  });
+
+  it('offers no trigger when the event has no flyer', async () => {
+    const event = detail({ hasFlyer: false });
+    await renderDetail(event);
+
+    expect(
+      screen.queryByRole('button', { name: dictPt.events.board.flyerExpand(event.title) }),
+    ).not.toBeInTheDocument();
+  });
+});
