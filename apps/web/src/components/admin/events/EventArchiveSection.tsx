@@ -4,6 +4,7 @@ import { ConfirmDialog } from '@web/components/admin/shared/ConfirmDialog';
 import { SettingsSection } from '@web/components/admin/shared/SettingsSection';
 import type { ShowToast } from '@web/components/admin/shared/Toast';
 import { Button } from '@web/components/design-system';
+import { useAdminEvent } from '@web/context/admin-event-context';
 import { useDict } from '@web/context/dict-context';
 import type { AdminEvent } from '@web/lib/admin-events-api';
 import { useArchiveEvent } from './use-archive-event';
@@ -15,7 +16,8 @@ import { useArchiveEvent } from './use-archive-event';
 export function EventArchiveSection({ event, showToast }: { event: AdminEvent; showToast: ShowToast }) {
   const dict = useDict();
   const d = dict.admin.events;
-  const archive = useArchiveEvent(showToast);
+  const { replace } = useAdminEvent();
+  const archive = useArchiveEvent(showToast, replace);
 
   return (
     <SettingsSection headingId="evs-archive-heading" heading={d.settings.archiveHeading} description={d.settings.archiveHelp}>

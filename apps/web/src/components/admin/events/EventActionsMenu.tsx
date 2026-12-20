@@ -23,7 +23,7 @@ export function EventActionsMenu({ event }: { event: AdminEvent }) {
   const dict = useDict();
   const d = dict.admin.events;
   const { toast, showToast } = useToast();
-  const archive = useArchiveEvent(showToast);
+  const archive = useArchiveEvent(showToast, replace);
   const [renaming, setRenaming] = useState(false);
 
   async function copyId() {
@@ -64,7 +64,7 @@ export function EventActionsMenu({ event }: { event: AdminEvent }) {
   return (
     <>
       <ActionMenu label={d.actions.menuLabel} items={items} className="ml-auto flex-shrink-0" />
-      {renaming && <RenameEventDialog event={event} onClose={() => setRenaming(false)} showToast={showToast} />}
+      {renaming && <RenameEventDialog event={event} onClose={() => setRenaming(false)} showToast={showToast} onRenamed={replace} />}
       {archive.target && (
         <ConfirmDialog message={archive.message} onConfirm={archive.confirm} onCancel={archive.cancel} />
       )}
