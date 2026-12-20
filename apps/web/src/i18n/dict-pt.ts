@@ -3018,12 +3018,9 @@ export const dictPt = {
     errorRevoke: 'Falha ao revogar acesso.',
   },
   settings: {
-    title: 'Configurações',
-    subtitle: 'Gerencie suas preferências de conta.',
     billingLink: {
       title: 'Financeiro',
       subtitle: 'Seu contrato, suas faturas mês a mês e os pagamentos registrados.',
-      open: 'Ver meu financeiro',
     },
     changePassword: {
       title: 'Alterar senha',
@@ -3055,7 +3052,7 @@ export const dictPt = {
       loading: 'Carregando seu extrato…',
       loadError: 'Não foi possível carregar seu extrato. Tente novamente.',
       retry: 'Tentar novamente',
-      backLink: 'Voltar para configurações',
+      backLink: 'Voltar para o perfil',
       none: '—',
       outstandingLabel: 'Em aberto',
       studentSinceLabel: 'Aluno desde',

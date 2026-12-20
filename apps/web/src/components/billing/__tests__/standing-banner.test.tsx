@@ -77,7 +77,7 @@ describe('StandingBanner — what it is allowed to do', () => {
   it('links to the student own statement', async () => {
     mountAt('due');
     await screen.findByRole('status');
-    expect(screen.getByRole('link', { name: d.link })).toHaveAttribute('href', '/settings/billing');
+    expect(screen.getByRole('link', { name: d.link })).toHaveAttribute('href', '/billing');
   });
 
   it('offers a keyboard-reachable dismiss control', async () => {

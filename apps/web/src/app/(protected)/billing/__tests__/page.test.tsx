@@ -145,10 +145,10 @@ describe('Student statement — money', () => {
 describe('Student statement — the back link', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('returns to settings', async () => {
+  it('returns to the profile page', async () => {
     mount(() => statementWith('good'));
     const link = await screen.findByRole('link', { name: d.backLink });
-    expect(link).toHaveAttribute('href', '/settings');
+    expect(link).toHaveAttribute('href', '/profile');
   });
 });
 

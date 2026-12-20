@@ -48,7 +48,7 @@ vi.mock('@web/context/auth-context', async () => {
 });
 
 import ProtectedLayout from '../layout';
-import StudentBillingPage from '../settings/billing/page';
+import StudentBillingPage from '../billing/page';
 import { PaymentDueCard } from '@web/components/dashboard/PaymentDueCard';
 
 const banner = dictEn.layout.standingBanner;
@@ -117,7 +117,7 @@ describe('A delinquent standing withholds nothing', () => {
     // And the only thing the delinquent render adds is the notice itself.
     const added = delinquentAffordances.filter((a) => !goodAffordances.includes(a));
     expect(added).toEqual(
-      [`a|/settings/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
+      [`a|/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
     );
   });
 
@@ -198,7 +198,7 @@ describe('Online payment withholds nothing', () => {
     }
     const added = delinquentAffordances.filter((a) => !goodAffordances.includes(a));
     expect(added).toEqual(
-      [`a|/settings/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
+      [`a|/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
     );
   });
 
@@ -264,7 +264,7 @@ describe('The payment due card withholds nothing', () => {
     const goodAffordances = affordances(good.view);
     expect(goodAffordances).toContain(`button||${pay.action}`);
     expect(goodAffordances).toContain(`button||${pay.openAgain}`);
-    expect(goodAffordances).toContain(`a|/settings/billing|${card.statementLink}`);
+    expect(goodAffordances).toContain(`a|/billing|${card.statementLink}`);
     good.view.unmount();
 
     const delinquent = await renderDashboardAt('delinquent');
@@ -275,7 +275,7 @@ describe('The payment due card withholds nothing', () => {
     }
     const added = delinquentAffordances.filter((a) => !goodAffordances.includes(a));
     expect(added).toEqual(
-      [`a|/settings/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
+      [`a|/billing|${banner.link}`, `button||${banner.dismiss}`].sort(),
     );
   });
 

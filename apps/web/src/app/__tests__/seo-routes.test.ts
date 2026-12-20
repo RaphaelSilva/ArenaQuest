@@ -101,6 +101,9 @@ describe('robots.txt', () => {
     expect(rule?.allow).toContain('/events');
     expect(rule?.disallow).toContain('/admin');
     expect(rule?.disallow).toContain('/dashboard');
+    expect(rule?.disallow).toContain('/profile');
+    expect(rule?.disallow).toContain('/billing');
+    expect(rule?.disallow).not.toContain('/settings');
     expect(rules.sitemap).toMatch(/\/sitemap\.xml$/);
   });
 });

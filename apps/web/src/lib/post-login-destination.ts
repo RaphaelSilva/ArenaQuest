@@ -3,7 +3,7 @@
  *
  * A payer who comes back from the hosted checkout in a tab that has no session
  * (another browser profile, a blocked cross-site cookie, an expired refresh
- * token) lands on `/settings/billing?checkout=…`, is redirected to the login
+ * token) lands on `/billing?checkout=…`, is redirected to the login
  * page, and used to be dropped on the dashboard after signing in — the
  * confirmation of the payment they had just made was never shown.
  *
