@@ -3,10 +3,12 @@ import type { MiddlewareHandler } from 'hono';
 import type { ProfileController } from '@api/controllers/profile.controller';
 import { ProfileSchema } from '@api/openapi/components/entities';
 import { ErrorBody } from '@api/openapi/components/errors';
-import { respondWith } from '@api/routes/_shared/envelope';
+import { respondNoContent, respondWith } from '@api/routes/_shared/envelope';
 
 /**
- * The caller's own profile (RFC 0031 §5) and its photo (§6). Mounted under `/v1/me`, whose sub-app
+ * The caller's own profile (RFC 0031 §5), its photo (§6) and the request to
+ * change its e-mail (§8; the confirmation is anonymous and lives under
+ * `/auth`). Mounted under `/v1/me`, whose sub-app
  * already applies `authGuard`; any role may call it and the subject is always
  * the token's `sub` — nothing in the path, the query or the body names a user.
  */
@@ -139,6 +141,46 @@ export const deleteMyAvatarRoute = createRoute({
   },
 });
 
+/** Documented like the profile write: the controller's strict schema is the one validator. */
+const RequestEmailChangeBodySchema = z
+  .object({
+    newEmail: z.unknown().openapi({ type: 'string', format: 'email', description: 'The address to sign in with from now on. Trimmed and lower-cased; at most 254 characters; not the current one', example: 'ana.nova@example.com' }),
+    currentPassword: z.unknown().openapi({ type: 'string', description: 'The account\'s current password', example: 'password123' }),
+  })
+  .passthrough()
+  .openapi('RequestEmailChangeBody', { additionalProperties: false });
+
+export const requestMyEmailChangeRoute = createRoute({
+  method: 'post',
+  path: '/email-change',
+  summary: 'Ask to change my e-mail',
+  description:
+    'Starts a change of the e-mail the caller signs in with. Nothing changes yet: a link, good for one hour and usable once, is mailed to the **new** address, and `POST /v1/auth/confirm-email-change` applies it. A new request replaces the earlier one, whose link stops working; until it is confirmed, cancelled or expired, `GET /v1/me/profile` reports the address as `pendingEmail`. The body is **strict**. The answer is `202` with no body whether or not the address already belongs to another account — in that case no mail is sent. Limited to 3 per hour per user; every attempt that reaches the password check counts, a wrong password included. Sent with `Cache-Control: private, no-store`.',
+  tags: TAGS,
+  security: SECURITY,
+  request: { body: { ...json(RequestEmailChangeBodySchema), required: true } },
+  responses: {
+    202: { description: 'Accepted — no body. The link was mailed to the new address, unless another account holds it' },
+    400: error('`InvalidCurrentPassword` — the password does not match; nothing stored, no mail. `BadRequest` — `field` is `newEmail` or `currentPassword` when there is one; `detail` is `Invalid`, `UnknownField` or `SameEmail` (the address is already the account\'s)'),
+    404: notFound,
+    409: error('`EMAIL_CHANGE_UNAVAILABLE` — the account has no password (it signs in through Google), so its e-mail cannot be changed here'),
+    429: error('`TooManyRequests` — over 3 requests in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again'),
+  },
+});
+
+export const cancelMyEmailChangeRoute = createRoute({
+  method: 'delete',
+  path: '/email-change',
+  summary: 'Cancel my pending e-mail change',
+  description:
+    'Forgets the pending request: its link stops working and `pendingEmail` goes back to `null`. Idempotent: with nothing pending it is still a `204`. Sent with `Cache-Control: private, no-store`.',
+  tags: TAGS,
+  security: SECURITY,
+  responses: {
+    204: { description: 'No pending e-mail change — no body' },
+  },
+});
+
 /** Set after the handler, so a refusal — a `400`, a `404` — carries it too. */
 const privateNoStore: MiddlewareHandler = async (c, next) => {
   await next();
@@ -156,6 +198,7 @@ export function buildMeProfileRouter(deps: { controller: ProfileController }): O
 
   router.use('/profile', privateNoStore);
   router.use('/profile/*', privateNoStore);
+  router.use('/email-change', privateNoStore);
 
   router.openapi(getMyProfileRoute, async (c) => {
     const result = await controller.getOwn(c.get('user').sub);
@@ -183,6 +226,20 @@ export function buildMeProfileRouter(deps: { controller: ProfileController }): O
   router.openapi(deleteMyAvatarRoute, async (c) => {
     const result = await controller.deleteAvatar(c.get('user').sub);
     return respondWith(c, result) as any;
+  });
+
+  router.openapi(requestMyEmailChangeRoute, async (c) => {
+    const result = await controller.requestEmailChange(c.get('user').sub, c.req.valid('json'));
+    if (result.ok) return c.body(null, 202) as any;
+    if (result.status === 429) {
+      c.header('Retry-After', String(result.meta?.retryAfterSeconds ?? 1));
+    }
+    return respondWith(c, result) as any;
+  });
+
+  router.openapi(cancelMyEmailChangeRoute, async (c) => {
+    const result = await controller.cancelEmailChange(c.get('user').sub);
+    return respondNoContent(c, result) as any;
   });
 
   return router;

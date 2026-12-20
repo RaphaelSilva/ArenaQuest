@@ -10,6 +10,7 @@ import { D1TaskStageRepository } from '@api/adapters/db/d1-task-stage-repository
 import { D1TaskLinkingRepository } from '@api/adapters/db/d1-task-linking-repository';
 import { D1ActivationTokenRepository } from '@api/adapters/db/d1-activation-token-repository';
 import { D1PasswordResetTokenRepository } from '@api/adapters/db/d1-password-reset-token-repository';
+import { D1EmailChangeRepository } from '@api/adapters/db/d1-email-change-repository';
 import { D1OAuthAccountRepository } from '@api/adapters/db/d1-oauth-account-repository';
 import { D1ProgressRepository } from '@api/adapters/db/d1-progress-repository';
 import { D1EnrollmentRepository } from '@api/adapters/db/d1-enrollment-repository';
@@ -226,6 +227,8 @@ export interface InfraContext {
     register: IRateLimiter;
     activate: IRateLimiter;
     forgotPassword: IRateLimiter;
+    /** The e-mail change confirmation (RFC 0031 §8), keyed on `CF-Connecting-IP`: `activate`'s budget. */
+    confirmEmailChange: IRateLimiter;
     /** The anonymous events board, keyed on `CF-Connecting-IP`. */
     events: IRateLimiter;
     /** The payment webhook (RFC 0026 §4), keyed on `CF-Connecting-IP`: 120 a minute. */
@@ -356,6 +359,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
   const tokens = new D1RefreshTokenRepository(env.DB);
   const activationTokens = new D1ActivationTokenRepository(env.DB, users);
   const passwordResetTokens = new D1PasswordResetTokenRepository(env.DB);
+  const emailChangeRequests = new D1EmailChangeRepository(env.DB);
   const oauthAccounts = new D1OAuthAccountRepository(env.DB);
   const authService = new AuthService(auth, users, tokens);
 
@@ -562,6 +566,22 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     prefix: 'rl:avatar:',
   });
 
+  // E-mail change (RFC 0031 §8). The request is keyed by user id, 3 an hour;
+  // the anonymous confirmation is keyed by IP with `activate`'s budget, under
+  // its own prefix so the two routes never share a bucket.
+  const emailChangeRateLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 60 * 60_000,
+    maxAttempts: 3,
+    lockoutMs: 60 * 60_000,
+    prefix: 'rl:email-change:',
+  });
+  const confirmEmailChangeLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 15 * 60_000,
+    maxAttempts: 20,
+    lockoutMs: 15 * 60_000,
+    prefix: 'rl:email-change-confirm:',
+  });
+
   // Controllers
   const registrationEmitter = buildRegistrationMailHandler({
     users,
@@ -580,7 +600,14 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     env.WEB_BASE_URL || 'http://localhost:3000',
   );
   const accountController = new AccountController(auth, users, tokens);
-  const profileController = new ProfileController(userProfiles, users, storage, avatarRateLimiter);
+  const profileController = new ProfileController(userProfiles, users, storage, avatarRateLimiter, {
+    requests: emailChangeRequests,
+    auth,
+    refreshTokens: tokens,
+    mailer,
+    webBaseUrl: env.WEB_BASE_URL || 'http://localhost:3000',
+    rateLimiter: emailChangeRateLimiter,
+  });
   const googleOAuthController = new GoogleOAuthController(
     {
       clientId: env.GOOGLE_CLIENT_ID,
@@ -629,7 +656,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     infra: {
       auth,
       mailer,
-      rateLimiters: { login: loginLimiter, register: registerLimiter, activate: activateLimiter, forgotPassword: forgotPasswordLimiter, events: eventsLimiter, webhooks: webhooksLimiter, checkouts: checkoutsLimiter },
+      rateLimiters: { login: loginLimiter, register: registerLimiter, activate: activateLimiter, forgotPassword: forgotPasswordLimiter, confirmEmailChange: confirmEmailChangeLimiter, events: eventsLimiter, webhooks: webhooksLimiter, checkouts: checkoutsLimiter },
       cors: {
         allowedOrigins: env.ALLOWED_ORIGINS,
         // Enforce strict validation when ALLOWED_ORIGINS is configured; fall

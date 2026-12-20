@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ProfileController } from '@api/controllers/profile.controller';
+import { ProfileController, type EmailChangeDeps } from '@api/controllers/profile.controller';
 import type {
   IRateLimiter,
   IStorageAdapter,
@@ -23,6 +23,11 @@ const USER_ID = 'user-profile-1';
 // this file has a photo, so neither port is ever reached.
 const NO_STORAGE = {} as unknown as IStorageAdapter;
 const NO_LIMITER = {} as unknown as IRateLimiter;
+// The e-mail change has its own spec, `profile-email-change.controller.spec.ts`;
+// here nothing is ever pending.
+const NO_EMAIL_CHANGE = {
+  requests: { findPendingForUser: async () => null },
+} as unknown as EmailChangeDeps;
 const NO_PHOTO_METHODS = {
   setPendingAvatar: async () => null,
   promotePendingAvatar: async () => null,
@@ -103,7 +108,7 @@ function makeDeps(initial: Partial<Stored> | null = {}) {
     },
   } as unknown as IUserRepository;
 
-  return { controller: new ProfileController(profiles, users, NO_STORAGE, NO_LIMITER), upserts, nameUpdates, state };
+  return { controller: new ProfileController(profiles, users, NO_STORAGE, NO_LIMITER, NO_EMAIL_CHANGE), upserts, nameUpdates, state };
 }
 
 function expectBadRequest(result: ControllerResult<unknown>, field?: string): void {
@@ -397,7 +402,7 @@ function makeViewDeps(opts: { visible?: boolean; contactGone?: boolean } = {}) {
     },
     ...NO_PHOTO_METHODS,
   } satisfies IUserProfileRepository;
-  const controller = new ProfileController(profiles, {} as unknown as IUserRepository, NO_STORAGE, NO_LIMITER);
+  const controller = new ProfileController(profiles, {} as unknown as IUserRepository, NO_STORAGE, NO_LIMITER, NO_EMAIL_CHANGE);
   return { controller, calls };
 }
 

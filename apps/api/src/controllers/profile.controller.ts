@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type {
+  IAuthAdapter,
+  IEmailChangeRepository,
+  IMailer,
   IRateLimiter,
+  IRefreshTokenRepository,
   IStorageAdapter,
   IUserProfileRepository,
   IUserRepository,
@@ -17,7 +21,10 @@ import {
   PROFILE_NAME_MAX,
   PROFILE_NAME_MIN,
 } from '@arenaquest/shared/domain/profile/limits';
+import { toMilliseconds } from '@arenaquest/shared/domain/time';
 import { sanitizeFileName } from '@arenaquest/shared/utils/sanitize-file-name';
+import { renderEmailChangeConfirmEmail } from '@api/mail/templates/email-change-confirm-email';
+import { renderEmailChangedNoticeEmail } from '@api/mail/templates/email-changed-notice-email';
 import { matchesSignature, SUBMISSION_SIGNATURE_BYTES } from '@api/controllers/submissions.controller';
 import type { ControllerResult } from '@api/core/result';
 
@@ -44,7 +51,7 @@ export interface OwnProfile {
   /** A presigned GET of the photo, good for one hour, or `null` without one. */
   avatarUrl: string | null;
   hasPassword: boolean;
-  /** Always `null` until the e-mail change exists (Task 09). */
+  /** The address of an e-mail change waiting for its confirmation link, or `null` (RFC 0031 section 8). */
   pendingEmail: string | null;
 }
 
@@ -126,11 +133,64 @@ export interface AvatarUpload {
 const AVATAR_FIELDS = ['fileName', 'contentType', 'sizeBytes'] as const;
 type AvatarField = (typeof AVATAR_FIELDS)[number];
 
+/** Life of an e-mail change link (RFC 0031 section 8): the password-reset token's. */
+export const EMAIL_CHANGE_TOKEN_TTL_MS = toMilliseconds(1, 'hours');
+const EMAIL_CHANGE_TOKEN_BYTES = 32;
+
+/** The longest address a mailbox can have (RFC 5321). */
+const EMAIL_MAX = 254;
+const RAW_PASSWORD_MAX = 1_000;
+const RAW_TOKEN_MAX = 512;
+
+/**
+ * `POST /v1/me/email-change`. **Strict**, like the profile write. The address
+ * is trimmed and lower-cased before it is checked, as registration does.
+ */
+export const RequestEmailChangeSchema = z
+  .object({
+    newEmail: z.string().max(RAW_NAME_MAX).trim().toLowerCase().email().max(EMAIL_MAX),
+    currentPassword: z.string().min(1).max(RAW_PASSWORD_MAX),
+  })
+  .strict();
+
+/** `POST /v1/auth/confirm-email-change`. **Strict**. */
+export const ConfirmEmailChangeSchema = z.object({ token: z.string().min(1).max(RAW_TOKEN_MAX) }).strict();
+
+/** The fields of an e-mail change request — and the only values of its `meta.field`. */
+const EMAIL_CHANGE_FIELDS = ['newEmail', 'currentPassword'] as const;
+type EmailChangeField = (typeof EMAIL_CHANGE_FIELDS)[number];
+
+/** What the e-mail change needs beyond the profile's own ports (RFC 0031 section 8). */
+export interface EmailChangeDeps {
+  requests: IEmailChangeRepository;
+  auth: IAuthAdapter;
+  refreshTokens: IRefreshTokenRepository;
+  mailer: IMailer;
+  /** The web origin the confirmation link points at. */
+  webBaseUrl: string;
+  /** Per-user request budget (`rl:email-change:`, 3 per hour). */
+  rateLimiter: IRateLimiter;
+}
+
+function generateEmailChangeToken(): string {
+  const bytes = new Uint8Array(EMAIL_CHANGE_TOKEN_BYTES);
+  crypto.getRandomValues(bytes);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 type Err = Extract<ControllerResult<never>, { ok: false }>;
 
 const NOT_FOUND = { ok: false, status: 404, error: 'NotFound' } as const;
 const AVATAR_NOT_PENDING: Err = { ok: false, status: 409, error: 'AVATAR_NOT_PENDING' };
 const STORAGE_FAILED: Err = { ok: false, status: 502, error: 'StorageUnavailable' };
+const INVALID_TOKEN: Err = { ok: false, status: 400, error: 'InvalidToken' };
+
+/** An e-mail change `400`. `detail` is a fixed code: no address or password is echoed. */
+function invalidEmailChange(field: EmailChangeField | null, detail: string): Err {
+  return { ok: false, status: 400, error: 'BadRequest', meta: field ? { field, detail } : { detail } };
+}
 
 /** A presign `400`, shaped like every other refusal of this controller. */
 function invalidAvatar(field: AvatarField | null, detail: string, extra: Record<string, unknown> = {}): Err {
@@ -154,7 +214,7 @@ function isProfileField(value: unknown): value is ProfileField {
   return (PROFILE_FIELDS as readonly unknown[]).includes(value);
 }
 
-function toOwnProfile(record: OwnProfileRecord, avatarUrl: string | null): OwnProfile {
+function toOwnProfile(record: OwnProfileRecord, avatarUrl: string | null, pendingEmail: string | null): OwnProfile {
   return {
     id: record.profile.userId,
     name: record.name,
@@ -165,7 +225,7 @@ function toOwnProfile(record: OwnProfileRecord, avatarUrl: string | null): OwnPr
     bio: record.profile.bio,
     avatarUrl,
     hasPassword: record.hasPassword,
-    pendingEmail: null,
+    pendingEmail,
   };
 }
 
@@ -176,6 +236,8 @@ export class ProfileController {
     private readonly storage: IStorageAdapter,
     /** Per-user presign budget (`rl:avatar:`, 10 per hour). */
     private readonly avatarRateLimiter: IRateLimiter,
+    /** The e-mail change (RFC 0031 section 8). */
+    private readonly emailChange: EmailChangeDeps,
   ) {}
 
   /**
@@ -196,7 +258,8 @@ export class ProfileController {
   }
 
   private async ownProfile(record: OwnProfileRecord): Promise<OwnProfile> {
-    return toOwnProfile(record, await this.avatarUrlFor(record.profile.avatar));
+    const pending = await this.emailChange.requests.findPendingForUser(record.profile.userId, new Date());
+    return toOwnProfile(record, await this.avatarUrlFor(record.profile.avatar), pending?.newEmail ?? null);
   }
 
   /** Deletes `key`; `false` when storage refused. Logs the error class only. */
@@ -455,6 +518,148 @@ export class ProfileController {
     const updated = await this.profiles.get(userId);
     if (!updated) return NOT_FOUND;
     return { ok: true, data: await this.ownProfile(updated) };
+  }
+
+  /**
+   * Per-user budget of e-mail change requests. Every attempt that reaches the
+   * password check counts, a wrong password included: the route verifies a
+   * password, so it must not be a place to guess one. Fails open, like the
+   * photo limiter.
+   */
+  private async emailChangeRateLimited(userId: string): Promise<Err | null> {
+    try {
+      const state = await this.emailChange.rateLimiter.peek(userId);
+      if (!state.allowed) {
+        return {
+          ok: false,
+          status: 429,
+          error: 'TooManyRequests',
+          meta: { retryAfterSeconds: state.retryAfterSeconds ?? 1 },
+        };
+      }
+      await this.emailChange.rateLimiter.hit(userId);
+    } catch (error) {
+      console.error(JSON.stringify({ event: 'profile.email_change_limiter_failed', error: errorName(error) }));
+    }
+    return null;
+  }
+
+  /** Sends, and never lets a mail failure change the answer. Logs the error class only. */
+  private async sendMail(message: Parameters<IMailer['send']>[0], event: string): Promise<void> {
+    try {
+      await this.emailChange.mailer.send(message);
+    } catch (error) {
+      console.error(JSON.stringify({ event, error: errorName(error) }));
+    }
+  }
+
+  /**
+   * `POST /v1/me/email-change` — body (400) → no password on the account
+   * (409) → rate limit (429) → current password (400) → the request replaces
+   * any earlier one and the link is mailed to the **new** address. `users.email`
+   * is not touched here.
+   *
+   * An address another account already holds is answered exactly like a free
+   * one: a request is stored — so the profile reports it as pending either
+   * way — but its token is thrown away and no mail leaves, so nothing can ever
+   * confirm it. The route says nothing about which addresses have an account.
+   */
+  async requestEmailChange(userId: string, input: unknown): Promise<ControllerResult<null>> {
+    const parsed = RequestEmailChangeSchema.safeParse(input);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      if (issue?.code === 'unrecognized_keys') return invalidEmailChange(null, 'UnknownField');
+      const field = issue?.path[0];
+      return invalidEmailChange(
+        (EMAIL_CHANGE_FIELDS as readonly unknown[]).includes(field) ? (field as EmailChangeField) : null,
+        'Invalid',
+      );
+    }
+    const { newEmail, currentPassword } = parsed.data;
+
+    const user = await this.users.findById(userId);
+    if (!user) return NOT_FOUND;
+    // The port's one read that carries the password hash.
+    const record = await this.users.findByEmail(user.email);
+    if (!record || record.id !== userId) return NOT_FOUND;
+
+    // Its identity is its provider account: there is no password to prove with.
+    if (record.passwordHash === '') return { ok: false, status: 409, error: 'EMAIL_CHANGE_UNAVAILABLE' };
+    if (newEmail === record.email.trim().toLowerCase()) return invalidEmailChange('newEmail', 'SameEmail');
+
+    const limited = await this.emailChangeRateLimited(userId);
+    if (limited) return limited;
+
+    if (!(await this.emailChange.auth.verifyPassword(currentPassword, record.passwordHash))) {
+      return { ok: false, status: 400, error: 'InvalidCurrentPassword' };
+    }
+
+    const plainToken = generateEmailChangeToken();
+    await this.emailChange.requests.create({
+      plainToken,
+      userId,
+      newEmail,
+      expiresAt: new Date(Date.now() + EMAIL_CHANGE_TOKEN_TTL_MS),
+    });
+
+    const owner = await this.users.findByEmail(newEmail);
+    if (owner === null) {
+      const baseUrl = this.emailChange.webBaseUrl.replace(/\/+$/, '');
+      const confirmUrl = `${baseUrl}/auth/confirm-email?token=${plainToken}`;
+      await this.sendMail(
+        renderEmailChangeConfirmEmail({ to: newEmail, name: record.name, confirmUrl }),
+        'profile.email_change_mail_failed',
+      );
+    }
+
+    return { ok: true, data: null };
+  }
+
+  /** `DELETE /v1/me/email-change` — forgets the pending request, so its link stops working. Idempotent. */
+  async cancelEmailChange(userId: string): Promise<ControllerResult<null>> {
+    await this.emailChange.requests.deleteAllForUser(userId);
+    return { ok: true, data: null };
+  }
+
+  /**
+   * `POST /v1/auth/confirm-email-change` — anonymous: the token is the
+   * credential. The token is consumed first, whatever follows. A valid one
+   * rewrites `users.email`, revokes every refresh token of the user and mails
+   * a notice to the **old** address. An unknown, used or expired token is the
+   * one `400 InvalidToken`; an address taken since the request is
+   * `409 EMAIL_TAKEN`, with the request already spent.
+   */
+  async confirmEmailChange(input: unknown): Promise<ControllerResult<null>> {
+    const parsed = ConfirmEmailChangeSchema.safeParse(input);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return {
+        ok: false,
+        status: 400,
+        error: 'BadRequest',
+        meta: { detail: issue?.code === 'unrecognized_keys' ? 'UnknownField' : 'Invalid' },
+      };
+    }
+
+    const claim = await this.emailChange.requests.consumeByPlainToken(parsed.data.token);
+    if (claim.outcome !== 'consumed') return INVALID_TOKEN;
+
+    const user = await this.users.findById(claim.userId);
+    if (!user) return INVALID_TOKEN;
+
+    const outcome = await this.users.updateEmail(claim.userId, claim.newEmail);
+    if (outcome === 'taken') return { ok: false, status: 409, error: 'EMAIL_TAKEN' };
+    if (outcome !== 'updated') return INVALID_TOKEN;
+
+    // The access token's `email` claim stays stale for at most its own life.
+    await this.emailChange.refreshTokens.deleteAllForUser(claim.userId);
+
+    await this.sendMail(
+      renderEmailChangedNoticeEmail({ to: user.email, name: user.name, newEmail: claim.newEmail }),
+      'profile.email_change_notice_failed',
+    );
+
+    return { ok: true, data: null };
   }
 
   /**
