@@ -83,7 +83,7 @@ export function EventList({ events, query, status, reload }: EventListProps) {
   return (
     <section className="flex min-w-0 flex-col gap-2" data-testid="events-start-list">
       <p className="text-xs" style={{ color: 'var(--aq-text3)' }} data-testid="events-start-count">
-        {d.start.countLabel(events.length)}
+        {d.start.countLabel(live.length + (archivedListed ? archived.length : 0))}
       </p>
       {live.length > 0 && rows(live, d.start.listLabel)}
       {nothingListed && (
