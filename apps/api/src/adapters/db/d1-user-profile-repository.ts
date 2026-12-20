@@ -1,9 +1,12 @@
 import { D1Database } from '@cloudflare/workers-types';
 import type {
+  ClearAvatarScope,
   IUserProfileRepository,
   OwnProfileRecord,
   ProfileContactRecord,
   PublicProfileRecord,
+  SetPendingAvatarInput,
+  StalePendingAvatar,
   UpsertUserProfileInput,
 } from '@arenaquest/shared/ports';
 
@@ -45,8 +48,17 @@ type OwnProfileRow = {
   avatar_key: string | null;
   avatar_type: string | null;
   avatar_size_bytes: number | null;
+  avatar_pending_key: string | null;
+  avatar_pending_type: string | null;
+  avatar_pending_at: string | null;
   updated_at: string | null;
 };
+
+/** The two key slots of one row, as they were before a write in the same batch. */
+type AvatarKeysRow = { avatar_key: string | null; avatar_pending_key: string | null };
+
+/** Rows one sweep batch may ask for, whatever the caller passes. */
+const STALE_PENDING_MAX = 500;
 
 function rowToOwnProfile(row: OwnProfileRow): OwnProfileRecord {
   return {
@@ -65,6 +77,10 @@ function rowToOwnProfile(row: OwnProfileRow): OwnProfileRecord {
     name: row.name,
     email: row.email,
     hasPassword: row.has_password === 1,
+    pendingAvatar:
+      row.avatar_pending_key !== null
+        ? { key: row.avatar_pending_key, type: row.avatar_pending_type ?? '', at: row.avatar_pending_at }
+        : null,
   };
 }
 
@@ -78,7 +94,8 @@ export class D1UserProfileRepository implements IUserProfileRepository {
         `SELECT u.id, u.name, u.email,
                 (u.password_hash <> '') AS has_password,
                 p.phone, p.phone_whatsapp, p.phone_telegram, p.bio,
-                p.avatar_key, p.avatar_type, p.avatar_size_bytes, p.updated_at
+                p.avatar_key, p.avatar_type, p.avatar_size_bytes,
+                p.avatar_pending_key, p.avatar_pending_type, p.avatar_pending_at, p.updated_at
            FROM users u
            LEFT JOIN user_profiles p ON p.user_id = u.id
           WHERE u.id = ? AND ${NOT_SYSTEM}`,
@@ -205,5 +222,129 @@ export class D1UserProfileRepository implements IUserProfileRepository {
       phoneWhatsapp: row.phone_whatsapp === 1,
       phoneTelegram: row.phone_telegram === 1,
     };
+  }
+
+  // ── The photo (RFC 0031 section 6) ─────────────────────────────────────────
+  //
+  // Each method below is one D1 batch — a single transaction — holding the read
+  // of the key about to be displaced and the one statement that writes. The
+  // write decides by its own WHERE clause, never by that read, so two requests
+  // racing on one row cannot both win; the read only names the object to delete.
+
+  /**
+   * The row is inserted from `users`, so an unknown or `system` user inserts
+   * nothing. `updated_at` is left alone: a pending upload changes nothing a
+   * reader of the profile can see.
+   */
+  async setPendingAvatar(
+    userId: string,
+    input: SetPendingAvatarInput,
+  ): Promise<{ replacedPendingKey: string | null } | null> {
+    const [before, write] = await this.db.batch<AvatarKeysRow>([
+      this.db
+        .prepare('SELECT avatar_key, avatar_pending_key FROM user_profiles WHERE user_id = ?')
+        .bind(userId),
+      this.db
+        .prepare(
+          `INSERT INTO user_profiles (user_id, avatar_pending_key, avatar_pending_type, avatar_pending_at)
+           SELECT u.id, ?, ?, datetime('now')
+             FROM users u
+            WHERE u.id = ? AND ${NOT_SYSTEM}
+           ON CONFLICT (user_id) DO UPDATE SET
+             avatar_pending_key = excluded.avatar_pending_key,
+             avatar_pending_type = excluded.avatar_pending_type,
+             avatar_pending_at = excluded.avatar_pending_at`,
+        )
+        .bind(input.key, input.type, userId),
+    ]);
+    if ((write.meta.changes ?? 0) === 0) return null;
+    return { replacedPendingKey: before.results[0]?.avatar_pending_key ?? null };
+  }
+
+  /**
+   * The promotion is the single UPDATE: live slot filled from the pending one,
+   * pending slot emptied, guarded on the pending key still being `pendingKey`.
+   */
+  async promotePendingAvatar(
+    userId: string,
+    pendingKey: string,
+    sizeBytes: number,
+  ): Promise<{ displacedKey: string | null } | null> {
+    const [before, write] = await this.db.batch<AvatarKeysRow>([
+      this.db
+        .prepare(
+          'SELECT avatar_key, avatar_pending_key FROM user_profiles WHERE user_id = ? AND avatar_pending_key = ?',
+        )
+        .bind(userId, pendingKey),
+      this.db
+        .prepare(
+          `UPDATE user_profiles
+              SET avatar_key = avatar_pending_key,
+                  avatar_type = avatar_pending_type,
+                  avatar_size_bytes = ?,
+                  avatar_pending_key = NULL,
+                  avatar_pending_type = NULL,
+                  avatar_pending_at = NULL,
+                  updated_at = datetime('now')
+            WHERE user_id = ? AND avatar_pending_key = ?`,
+        )
+        .bind(sizeBytes, userId, pendingKey),
+    ]);
+    if ((write.meta.changes ?? 0) === 0) return null;
+    return { displacedKey: before.results[0]?.avatar_key ?? null };
+  }
+
+  async clearAvatar(userId: string, scope: ClearAvatarScope): Promise<string[]> {
+    if (scope.scope === 'pending') {
+      const write = await this.db
+        .prepare(
+          `UPDATE user_profiles
+              SET avatar_pending_key = NULL, avatar_pending_type = NULL, avatar_pending_at = NULL
+            WHERE user_id = ? AND avatar_pending_key = ?`,
+        )
+        .bind(userId, scope.key)
+        .run();
+      return (write.meta.changes ?? 0) > 0 ? [scope.key] : [];
+    }
+
+    const [before, write] = await this.db.batch<AvatarKeysRow>([
+      this.db
+        .prepare(
+          `SELECT avatar_key, avatar_pending_key FROM user_profiles
+            WHERE user_id = ? AND (avatar_key IS NOT NULL OR avatar_pending_key IS NOT NULL)`,
+        )
+        .bind(userId),
+      this.db
+        .prepare(
+          `UPDATE user_profiles
+              SET avatar_key = NULL, avatar_type = NULL, avatar_size_bytes = NULL,
+                  avatar_pending_key = NULL, avatar_pending_type = NULL, avatar_pending_at = NULL,
+                  updated_at = datetime('now')
+            WHERE user_id = ? AND (avatar_key IS NOT NULL OR avatar_pending_key IS NOT NULL)`,
+        )
+        .bind(userId),
+    ]);
+    if ((write.meta.changes ?? 0) === 0) return [];
+    const row = before.results[0];
+    return [row?.avatar_key, row?.avatar_pending_key].filter((key): key is string => typeof key === 'string');
+  }
+
+  /** A pending key with no timestamp cannot be aged, so it counts as stale. */
+  async listStalePending(olderThanHours: number, limit: number): Promise<StalePendingAvatar[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT user_id, avatar_pending_key
+           FROM user_profiles
+          WHERE avatar_pending_key IS NOT NULL
+            AND (avatar_pending_at IS NULL OR datetime(avatar_pending_at) < datetime('now', ?))
+          ORDER BY avatar_pending_at ASC, user_id ASC
+          LIMIT ?`,
+      )
+      .bind(
+        `-${Math.max(0, olderThanHours)} hours`,
+        Math.min(Math.max(1, Math.trunc(limit) || 1), STALE_PENDING_MAX),
+      )
+      .all<{ user_id: string; avatar_pending_key: string }>();
+    return results.map((row) => ({ userId: row.user_id, key: row.avatar_pending_key }));
   }
 }

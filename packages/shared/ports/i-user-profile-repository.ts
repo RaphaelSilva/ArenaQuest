@@ -20,7 +20,21 @@ import type { Entities } from '../types/entities';
  *   {@link IUserProfileRepository.getContact} does (RFC 0031 section 10). They
  *   are two reads, never one read trimmed afterwards, so the split survives a
  *   change of store.
+ * - **One photo per user, and a key is never dropped while it is the only
+ *   pointer to its object** (RFC 0031 section 6). The four photo methods move
+ *   keys between the pending and the live slot and hand back every key they
+ *   displaced, so the caller can delete those objects from storage. They never
+ *   touch storage themselves.
  */
+
+/** An upload presigned but not yet finalized. */
+export interface PendingAvatarRecord {
+  key: string;
+  /** The content type declared at presign. */
+  type: string;
+  /** When it was presigned, as the store wrote it (UTC), or `null`. */
+  at: string | null;
+}
 
 /**
  * The caller's own profile together with the three facts of the user record
@@ -32,6 +46,34 @@ export interface OwnProfileRecord {
   email: string;
   /** `false` for an account that holds no password (created through a provider and never given one). */
   hasPassword: boolean;
+  /**
+   * The upload waiting for its finalize, or `null`. Only the owner's own read
+   * carries it: it is not part of the profile anyone else sees.
+   */
+  pendingAvatar: PendingAvatarRecord | null;
+}
+
+/** The key and declared type of an upload about to be presigned. */
+export interface SetPendingAvatarInput {
+  key: string;
+  type: string;
+}
+
+/** Which keys {@link IUserProfileRepository.clearAvatar} lets go of. */
+export type ClearAvatarScope =
+  /** The live photo and the pending upload: the user ends with no photo at all. */
+  | { scope: 'all' }
+  /**
+   * The pending upload only, and only while it is still `key` — a newer
+   * presign is never cleared by a caller holding an older key. The live photo
+   * is untouched.
+   */
+  | { scope: 'pending'; key: string };
+
+/** A pending upload the daily sweep may clear. */
+export interface StalePendingAvatar {
+  userId: string;
+  key: string;
 }
 
 /**
@@ -89,4 +131,40 @@ export interface IUserProfileRepository {
    * see contact data never causes it to be read.
    */
   getContact(userId: string): Promise<ProfileContactRecord | null>;
+
+  /**
+   * Record `input` as the user's pending upload, creating the profile row when
+   * there is none, and stamp it with the current time. Resolves to the pending
+   * key it **replaced** (`null` when there was none) so its object can be
+   * deleted, or to `null` for an unknown or `system` user, for whom nothing is
+   * written. The live photo is untouched.
+   */
+  setPendingAvatar(
+    userId: string,
+    input: SetPendingAvatarInput,
+  ): Promise<{ replacedPendingKey: string | null } | null>;
+  /**
+   * Make the pending upload the live photo, **in one write**: the live slot
+   * takes `pendingKey`, its declared type and `sizeBytes` (the stored length),
+   * and the pending slot empties. It happens only while the pending key still
+   * is `pendingKey`; otherwise nothing is written and the result is `null`.
+   * Resolves to the live key it **displaced** (`null` when there was none),
+   * which the caller deletes from storage only after this resolves.
+   */
+  promotePendingAvatar(
+    userId: string,
+    pendingKey: string,
+    sizeBytes: number,
+  ): Promise<{ displacedKey: string | null } | null>;
+  /**
+   * Empty the slots `scope` names and resolve to the keys that were let go
+   * (possibly none), for the caller to delete from storage. A no-op resolving
+   * to `[]` for a user with no row or nothing to clear.
+   */
+  clearAvatar(userId: string, scope: ClearAvatarScope): Promise<string[]>;
+  /**
+   * Pending uploads presigned more than `olderThanHours` ago, oldest first, at
+   * most `limit`. A live photo is never listed.
+   */
+  listStalePending(olderThanHours: number, limit: number): Promise<StalePendingAvatar[]>;
 }
