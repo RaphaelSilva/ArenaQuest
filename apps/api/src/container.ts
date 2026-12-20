@@ -1,5 +1,6 @@
 import { JwtAuthAdapter } from '@api/adapters/auth';
 import { D1UserRepository } from '@api/adapters/db/d1-user-repository';
+import { D1UserProfileRepository } from '@api/adapters/db/d1-user-profile-repository';
 import { D1RefreshTokenRepository } from '@api/adapters/db/d1-refresh-token-repository';
 import { D1TopicNodeRepository } from '@api/adapters/db/d1-topic-node-repository';
 import { D1TagRepository } from '@api/adapters/db/d1-tag-repository';
@@ -9,6 +10,7 @@ import { D1TaskStageRepository } from '@api/adapters/db/d1-task-stage-repository
 import { D1TaskLinkingRepository } from '@api/adapters/db/d1-task-linking-repository';
 import { D1ActivationTokenRepository } from '@api/adapters/db/d1-activation-token-repository';
 import { D1PasswordResetTokenRepository } from '@api/adapters/db/d1-password-reset-token-repository';
+import { D1EmailChangeRepository } from '@api/adapters/db/d1-email-change-repository';
 import { D1OAuthAccountRepository } from '@api/adapters/db/d1-oauth-account-repository';
 import { D1ProgressRepository } from '@api/adapters/db/d1-progress-repository';
 import { D1EnrollmentRepository } from '@api/adapters/db/d1-enrollment-repository';
@@ -62,6 +64,7 @@ import { EventChargeService } from '@api/core/billing/event-charge-service';
 import { buildRegistrationMailHandler } from '@api/core/registration/registration-mail-handler';
 import { PasswordController } from '@api/controllers/password.controller';
 import { AccountController } from '@api/controllers/account.controller';
+import { ProfileController } from '@api/controllers/profile.controller';
 import { GoogleOAuthController } from '@api/controllers/google-oauth.controller';
 import { RegisterController } from '@api/controllers/register.controller';
 import { ActivateController } from '@api/controllers/activate.controller';
@@ -71,6 +74,7 @@ import type {
   IRateLimiter,
   IRefreshTokenRepository,
   IUserRepository,
+  IUserProfileRepository,
   ITopicNodeRepository,
   ITagRepository,
   IMediaRepository,
@@ -108,6 +112,8 @@ import type {
 
 export interface IdentityContext {
   users: IUserRepository;
+  /** Phone, marks, bio and photo columns of a user (RFC 0031 §4). */
+  userProfiles: IUserProfileRepository;
   tokens: IRefreshTokenRepository;
   activationTokens: IActivationTokenRepository;
   passwordResetTokens: IPasswordResetTokenRepository;
@@ -221,6 +227,8 @@ export interface InfraContext {
     register: IRateLimiter;
     activate: IRateLimiter;
     forgotPassword: IRateLimiter;
+    /** The e-mail change confirmation (RFC 0031 §8), keyed on `CF-Connecting-IP`: `activate`'s budget. */
+    confirmEmailChange: IRateLimiter;
     /** The anonymous events board, keyed on `CF-Connecting-IP`. */
     events: IRateLimiter;
     /** The payment webhook (RFC 0026 §4), keyed on `CF-Connecting-IP`: 120 a minute. */
@@ -275,6 +283,7 @@ export interface BuildContainerOptions {
 export interface ControllersContext {
   passwordController: PasswordController;
   accountController: AccountController;
+  profileController: ProfileController;
   googleOAuthController: GoogleOAuthController;
   registerController: RegisterController;
   activateController: ActivateController;
@@ -346,9 +355,11 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
 
   // Identity repos
   const users = new D1UserRepository(env.DB);
+  const userProfiles = new D1UserProfileRepository(env.DB);
   const tokens = new D1RefreshTokenRepository(env.DB);
   const activationTokens = new D1ActivationTokenRepository(env.DB, users);
   const passwordResetTokens = new D1PasswordResetTokenRepository(env.DB);
+  const emailChangeRequests = new D1EmailChangeRepository(env.DB);
   const oauthAccounts = new D1OAuthAccountRepository(env.DB);
   const authService = new AuthService(auth, users, tokens);
 
@@ -547,6 +558,30 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     prefix: 'rl:submissions:',
   });
 
+  // Profile photo (RFC 0031 §6): keyed by user id, presign only.
+  const avatarRateLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 60 * 60_000,
+    maxAttempts: 10,
+    lockoutMs: 60 * 60_000,
+    prefix: 'rl:avatar:',
+  });
+
+  // E-mail change (RFC 0031 §8). The request is keyed by user id, 3 an hour;
+  // the anonymous confirmation is keyed by IP with `activate`'s budget, under
+  // its own prefix so the two routes never share a bucket.
+  const emailChangeRateLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 60 * 60_000,
+    maxAttempts: 3,
+    lockoutMs: 60 * 60_000,
+    prefix: 'rl:email-change:',
+  });
+  const confirmEmailChangeLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 15 * 60_000,
+    maxAttempts: 20,
+    lockoutMs: 15 * 60_000,
+    prefix: 'rl:email-change-confirm:',
+  });
+
   // Controllers
   const registrationEmitter = buildRegistrationMailHandler({
     users,
@@ -565,6 +600,14 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     env.WEB_BASE_URL || 'http://localhost:3000',
   );
   const accountController = new AccountController(auth, users, tokens);
+  const profileController = new ProfileController(userProfiles, users, storage, avatarRateLimiter, {
+    requests: emailChangeRequests,
+    auth,
+    refreshTokens: tokens,
+    mailer,
+    webBaseUrl: env.WEB_BASE_URL || 'http://localhost:3000',
+    rateLimiter: emailChangeRateLimiter,
+  });
   const googleOAuthController = new GoogleOAuthController(
     {
       clientId: env.GOOGLE_CLIENT_ID,
@@ -581,7 +624,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
   const activateController = new ActivateController(activationTokens);
 
   return {
-    identity: { users, tokens, activationTokens, passwordResetTokens, oauthAccounts, authService, userGroups },
+    identity: { users, userProfiles, tokens, activationTokens, passwordResetTokens, oauthAccounts, authService, userGroups },
     content: { topics, tags, media, storage, storageReferences },
     engagement: {
       taskRepo,
@@ -613,7 +656,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     infra: {
       auth,
       mailer,
-      rateLimiters: { login: loginLimiter, register: registerLimiter, activate: activateLimiter, forgotPassword: forgotPasswordLimiter, events: eventsLimiter, webhooks: webhooksLimiter, checkouts: checkoutsLimiter },
+      rateLimiters: { login: loginLimiter, register: registerLimiter, activate: activateLimiter, forgotPassword: forgotPasswordLimiter, confirmEmailChange: confirmEmailChangeLimiter, events: eventsLimiter, webhooks: webhooksLimiter, checkouts: checkoutsLimiter },
       cors: {
         allowedOrigins: env.ALLOWED_ORIGINS,
         // Enforce strict validation when ALLOWED_ORIGINS is configured; fall
@@ -623,6 +666,6 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
       cookies: { sameSite: parseCookieSameSite(env.COOKIE_SAMESITE) },
       jobRuns,
     },
-    controllers: { passwordController, accountController, googleOAuthController, registerController, activateController },
+    controllers: { passwordController, accountController, profileController, googleOAuthController, registerController, activateController },
   };
 }

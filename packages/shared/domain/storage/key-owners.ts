@@ -25,6 +25,10 @@ export const STORAGE_KEY_OWNERS: readonly StorageKeyOwner[] = [
   { table: 'events', column: 'flyer_replaced_key' },
   // Student submissions (migration 0030); NULL on a `removed` tombstone.
   { table: 'topic_submissions', column: 'storage_key' },
+  // Profile photos (migration 0035, RFC 0031 §6): the live photo…
+  { table: 'user_profiles', column: 'avatar_key' },
+  // …and an upload presigned but not yet finalized.
+  { table: 'user_profiles', column: 'avatar_pending_key' },
 ] as const;
 
 /**
@@ -50,6 +54,7 @@ export type ParsedStorageKey =
   | { kind: 'topic-media'; topicId: string; mediaId: string; fileName: string }
   | { kind: 'event-flyer'; eventId: string; fileName: string }
   | { kind: 'submission'; authorId: string; submissionId: string; fileName: string }
+  | { kind: 'avatar'; userId: string; fileName: string }
   | { kind: 'unknown' };
 
 const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
@@ -58,11 +63,13 @@ const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
 //   admin-media.controller  → `topics/${topicId}/${mediaId}-${sanitizeFileName(name)}`
 //   admin-events.controller → `events/${id}/flyer-${randomUUID()}-${sanitizeFileName(name)}`
 //   submissions.controller  → `submissions/${authorId}/${randomUUID()}-${sanitizeFileName(name)}`
+//   profile photo (RFC 0031 §6) → `avatars/${userId}/${randomUUID()}-${sanitizeFileName(name)}`
 // `sanitizeFileName` never emits `/`, so the file-name segment is slash-free;
 // a key with deeper nesting is not one of ours and parses as `unknown`.
 const TOPIC_MEDIA_RE = new RegExp(`^topics/([^/]+)/(${UUID})-([^/]+)$`);
 const EVENT_FLYER_RE = new RegExp(`^events/([^/]+)/flyer-${UUID}-([^/]+)$`);
 const SUBMISSION_RE = new RegExp(`^submissions/([^/]+)/(${UUID})-([^/]+)$`);
+const AVATAR_RE = new RegExp(`^avatars/([^/]+)/${UUID}-([^/]+)$`);
 
 /**
  * Decode a storage key into the owner its path claims. The result is only a
@@ -85,6 +92,10 @@ export function parseStorageKey(key: string): ParsedStorageKey {
       submissionId: submission[2],
       fileName: submission[3],
     };
+  }
+  const avatar = AVATAR_RE.exec(key);
+  if (avatar) {
+    return { kind: 'avatar', userId: avatar[1], fileName: avatar[2] };
   }
   return { kind: 'unknown' };
 }

@@ -719,13 +719,13 @@ describe('statementPayLink', () => {
 
   it('answers the statement URL, with no query, when an option settles the currency', () => {
     expect(statementPayLink(() => pix, 'https://dojo.example')('BRL')).toBe(
-      'https://dojo.example/settings/billing',
+      'https://dojo.example/billing',
     );
   });
 
   it('trims the trailing slashes of the web origin', () => {
     expect(statementPayLink(() => pix, 'https://dojo.example//')('BRL')).toBe(
-      'https://dojo.example/settings/billing',
+      'https://dojo.example/billing',
     );
   });
 

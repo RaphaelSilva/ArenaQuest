@@ -70,10 +70,26 @@ export interface SubmissionStorageReference {
   createdAt: Date;
 }
 
+/**
+ * A `user_profiles` row whose photo column holds the key (RFC 0031 §6):
+ * `avatar` for `avatar_key` (the live photo), `avatar-pending` for
+ * `avatar_pending_key` (an upload presigned but not yet finalized).
+ */
+export interface AvatarStorageReference {
+  kind: 'avatar' | 'avatar-pending';
+  key: string;
+  /** The profile's owner. The id is kept even when the user row no longer resolves. */
+  userId: string;
+  user: { id: string; name: string } | null;
+  /** The declared content type of the object, when the row carries one. */
+  contentType: string | null;
+}
+
 export type StorageReference =
   | MediaStorageReference
   | EventFlyerStorageReference
-  | SubmissionStorageReference;
+  | SubmissionStorageReference
+  | AvatarStorageReference;
 
 export interface ExistingOwnersQuery {
   topicIds?: readonly string[];
@@ -112,8 +128,9 @@ export interface IStorageReferenceRepository {
   /**
    * Stable, cursor-paged walk over every live reference: `ready` and `pending`
    * media keys, every non-null flyer key (`flyer_key` and
-   * `flyer_replaced_key`) and `ready` / `pending` submission keys. `deleted`
-   * media rows and `removed` submissions are omitted. Each reference is
+   * `flyer_replaced_key`), `ready` / `pending` submission keys and every
+   * non-null profile photo key (`avatar_key` and `avatar_pending_key`).
+   * `deleted` media rows and `removed` submissions are omitted. Each reference is
    * returned exactly once across the pages.
    */
   listReferencedKeys(options: ListReferencedKeysOptions): Promise<ReferencedKeysPage>;

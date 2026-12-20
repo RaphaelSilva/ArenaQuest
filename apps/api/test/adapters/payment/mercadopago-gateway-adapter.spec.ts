@@ -132,8 +132,8 @@ const CHECKOUT: CreateCheckoutRequest = {
   payer: { id: 'user-1', email: 'student@example.invalid', name: 'Aluno Teste' },
   methods: ['card'],
   returnUrls: {
-    success: 'https://example.com/settings/billing?checkout=x&outcome=success',
-    cancel: 'https://example.com/settings/billing?checkout=x&outcome=cancel',
+    success: 'https://example.com/billing?checkout=x&outcome=success',
+    cancel: 'https://example.com/billing?checkout=x&outcome=cancel',
   },
   // The recorded request carried no notification URL (see the tests below for one that does).
   notificationUrl: null,
@@ -145,7 +145,7 @@ const RECORDED_PREFERENCE_REQUEST =
   '{"items":[{"id":"0f6b1c2e-5a4d-4e8b-9c1a-2b3c4d5e6f70","title":"Mensalidade 2026-11","quantity":1,"currency_id":"BRL","unit_price":180.50}],' +
   '"payer":{"email":"student@example.invalid","name":"Aluno Teste"},' +
   '"external_reference":"0f6b1c2e-5a4d-4e8b-9c1a-2b3c4d5e6f70","metadata":{"checkout_id":"0f6b1c2e-5a4d-4e8b-9c1a-2b3c4d5e6f70"},' +
-  '"back_urls":{"success":"https://example.com/settings/billing?checkout=x&outcome=success","pending":"https://example.com/settings/billing?checkout=x&outcome=success","failure":"https://example.com/settings/billing?checkout=x&outcome=cancel"},' +
+  '"back_urls":{"success":"https://example.com/billing?checkout=x&outcome=success","pending":"https://example.com/billing?checkout=x&outcome=success","failure":"https://example.com/billing?checkout=x&outcome=cancel"},' +
   '"payment_methods":{"excluded_payment_types":[{"id":"atm"},{"id":"bank_transfer"},{"id":"ticket"}],"installments":1},' +
   '"expires":true,"expiration_date_to":"2026-11-28T13:46:28.231Z"}';
 

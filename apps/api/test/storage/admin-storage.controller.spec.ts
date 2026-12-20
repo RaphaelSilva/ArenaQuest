@@ -15,6 +15,7 @@ import type {
   MediaStorageReference,
   EventFlyerStorageReference,
   SubmissionStorageReference,
+  AvatarStorageReference,
   ExistingOwnersQuery,
   ListReferencedKeysOptions,
 } from '@arenaquest/shared/ports';
@@ -526,6 +527,78 @@ describe('AdminStorageController.deleteObject', () => {
     });
     expect(storage.deleteObject).not.toHaveBeenCalled();
     expect(auditLines(info)).toHaveLength(0);
+  });
+});
+
+describe('profile photos as a storage owner (RFC 0031 §6)', () => {
+  const OLD = ORPHAN_GRACE_MS + HOUR; // 25 h
+  afterEach(() => vi.restoreAllMocks());
+
+  const avatarKey = (user: string, n: number) => `avatars/${user}/${uuid(n)}-photo-${n}.jpg`;
+  const avatar = (key: string, kind: AvatarStorageReference['kind']): AvatarStorageReference => ({
+    kind,
+    key,
+    userId: 'user-a',
+    user: { id: 'user-a', name: 'Ana Souza' },
+    contentType: 'image/jpeg',
+  });
+
+  function setup() {
+    const storage = new FakeStorage();
+    const refs = new FakeRefs();
+    const k = {
+      live: avatarKey('user-a', 1),
+      pending: avatarKey('user-a', 2),
+      stalePending: avatarKey('user-a', 3),
+      unreferenced: avatarKey('user-a', 4),
+    };
+    // Every object is past the grace window, so only the classification protects it.
+    for (const key of Object.values(k)) storage.put(key, OLD);
+    storage.put(k.pending);
+    refs.refs.push(avatar(k.live, 'avatar'), avatar(k.pending, 'avatar-pending'), avatar(k.stalePending, 'avatar-pending'));
+    return { storage, refs, k, controller: new AdminStorageController(storage, refs, () => NOW) };
+  }
+
+  it('names the owner: a live photo is linked, a pending one pending (+ stale), never an orphan', async () => {
+    const { controller, refs, k } = setup();
+    const res = await controller.browse({ prefix: 'avatars/user-a/' });
+    if (!res.ok) throw new Error('expected ok');
+    const by = new Map(res.data.objects.map((o) => [o.key, o]));
+
+    expect(by.get(k.live)).toMatchObject({ status: 'linked', stale: false, hint: null });
+    expect(by.get(k.pending)).toMatchObject({ status: 'pending', stale: false, hint: null });
+    expect(by.get(k.stalePending)).toMatchObject({ status: 'pending', stale: true, hint: null });
+    expect(by.get(k.unreferenced)).toMatchObject({ status: 'orphan', stale: false, hint: 'row-gone', references: [] });
+    // The user of an unreferenced avatar key is not looked up.
+    expect(refs.existingOwnersCalls).toHaveLength(0);
+
+    expect(by.get(k.live)!.references).toEqual([
+      { kind: 'avatar', key: k.live, userId: 'user-a', user: { id: 'user-a', name: 'Ana Souza' }, contentType: 'image/jpeg' },
+    ]);
+  });
+
+  it('leaves a live photo out of the audit and lists a pending one as pending', async () => {
+    const { controller, k } = setup();
+    const res = await controller.audit({});
+    if (!res.ok) throw new Error('expected ok');
+    const by = new Map(res.data.objects.map((o) => [o.key, o.status]));
+    expect(by.has(k.live)).toBe(false);
+    expect(by.get(k.pending)).toBe('pending');
+    expect(by.get(k.unreferenced)).toBe('orphan');
+  });
+
+  it('refuses to delete a live or a pending photo, however old', async () => {
+    const { controller, storage, k } = setup();
+    for (const key of [k.live, k.stalePending]) {
+      expect(await controller.deleteObject(key, 'admin-1')).toMatchObject({
+        ok: false,
+        status: 409,
+        error: 'StorageObjectNotDeletable',
+        meta: { reason: 'not-deletable-status' },
+      });
+      expect(storage.objects.has(key)).toBe(true);
+    }
+    expect(storage.deleteObject).not.toHaveBeenCalled();
   });
 });
 

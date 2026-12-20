@@ -39,6 +39,20 @@ describe('parseStorageKey', () => {
     expect(parseStorageKey(`submissions/${MEDIA_ID}-a.mp4`)).toEqual({ kind: 'unknown' });
   });
 
+  it('decodes a profile photo key into the user id and file name', () => {
+    expect(parseStorageKey(`avatars/user-a/${MEDIA_ID}-photo.jpg`)).toEqual({
+      kind: 'avatar',
+      userId: 'user-a',
+      fileName: 'photo.jpg',
+    });
+  });
+
+  it('returns unknown for an avatar key that does not match the builder shape', () => {
+    expect(parseStorageKey('avatars/user-a/not-a-uuid-photo.jpg')).toEqual({ kind: 'unknown' });
+    expect(parseStorageKey(`avatars/user-a/extra/${MEDIA_ID}-photo.jpg`)).toEqual({ kind: 'unknown' });
+    expect(parseStorageKey(`avatars/${MEDIA_ID}-photo.jpg`)).toEqual({ kind: 'unknown' });
+  });
+
   it('returns unknown for a nested path under a topic folder', () => {
     expect(parseStorageKey(`topics/${TOPIC_ID}/extra/${MEDIA_ID}-a.pdf`)).toEqual({ kind: 'unknown' });
   });

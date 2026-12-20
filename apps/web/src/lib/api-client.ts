@@ -25,6 +25,7 @@ import * as commentsApiModule from './comments-api';
 import * as notesApiModule from './notes-api';
 import * as submissionsApiModule from './submissions-api';
 import * as missionsApiModule from './missions-api';
+import * as profileApiModule from './profile-api';
 
 // HTTP transport interface — injectable for testing
 export interface HttpTransport {
@@ -82,6 +83,10 @@ export class ApiClient {
 
   get account() {
     return accountApiModule.createAccountApi(this.http);
+  }
+
+  get profile() {
+    return profileApiModule.createProfileApi(this.http);
   }
 
   get adminTopics() {

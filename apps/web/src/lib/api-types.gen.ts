@@ -8430,6 +8430,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/confirm-email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an e-mail change
+         * @description Anonymous: the token is the credential. A valid token makes the requested address the one the account signs in with, is spent, revokes every refresh token of the user (every session must sign in again; an access token already issued lives out its 15 minutes) and mails a notice to the old address. The body is **strict**. Limited per IP, like `activate`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmEmailChangeBody"];
+                };
+            };
+            responses: {
+                /** @description The e-mail was changed — no body */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `InvalidToken` — the token is unknown, already used or expired; nothing changed. `BadRequest` — the body is not `{ token }`; `detail` is `Invalid` or `UnknownField` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `EMAIL_TAKEN` — another account took the address since the request; nothing changed and the token is spent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `TooManyRequests` — too many attempts from this address; the `Retry-After` header says when to try again */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -9647,6 +9721,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change my e-mail
+         * @description Starts a change of the e-mail the caller signs in with. Nothing changes yet: a link, good for one hour and usable once, is mailed to the **new** address, and `POST /v1/auth/confirm-email-change` applies it. A new request replaces the earlier one, whose link stops working; until it is confirmed, cancelled or expired, `GET /v1/me/profile` reports the address as `pendingEmail`. The body is **strict**. The answer is `202` with no body whether or not the address already belongs to another account — in that case no mail is sent. Limited to 3 per hour per user; every attempt that reaches the password check counts, a wrong password included. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequestEmailChangeBody"];
+                };
+            };
+            responses: {
+                /** @description Accepted — no body. The link was mailed to the new address, unless another account holds it */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `InvalidCurrentPassword` — the password does not match; nothing stored, no mail. `BadRequest` — `field` is `newEmail` or `currentPassword` when there is one; `detail` is `Invalid`, `UnknownField` or `SameEmail` (the address is already the account's) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `EMAIL_CHANGE_UNAVAILABLE` — the account has no password (it signs in through Google), so its e-mail cannot be changed here */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `TooManyRequests` — over 3 requests in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Cancel my pending e-mail change
+         * @description Forgets the pending request: its link stops working and `pendingEmail` goes back to `null`. Idempotent: with nothing pending it is still a `204`. Sent with `Cache-Control: private, no-store`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No pending e-mail change — no body */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/missions": {
         parameters: {
             query?: never;
@@ -9992,6 +10172,325 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my profile
+         * @description The caller's own profile. A user who never saved one reads as the empty profile (`phone: null`, both marks `false`, `bio: ""`); reading never creates a row. Sent with `Cache-Control: private, no-store`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update my profile
+         * @description Writes the fields present, and only those. The body is **strict**: an unknown key (`email`, `status`, `roles`) is a `400`, never silently dropped, and an empty body is a `400`. A body that clears `phone` stores both marks as `false`. A refusal is `400 BadRequest` with `field` naming the offending field when there is one (`name`, `phone`, `phoneWhatsapp`, `phoneTelegram`, `bio`) and writes nothing. Sent with `Cache-Control: private, no-store`.
+         */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateProfileBody"];
+                };
+            };
+            responses: {
+                /** @description The profile after the write */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                /** @description `BadRequest` — `field` names the offending field when there is one; `detail` is a fixed code */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/v1/me/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove my profile photo
+         * @description Removes the photo and any upload still waiting, with their stored objects. Idempotent: with no photo it is still a `200`. Sent with `Cache-Control: private, no-store`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile, `avatarUrl: null` */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile/avatar/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a profile photo upload
+         * @description Takes no body. Checks the uploaded object — its length within the 5 MB ceiling, its stored type when the storage reports one, and the declared image type's signature in its first bytes — then makes it the photo and deletes the one it replaced. A failed check deletes the uploaded object and forgets the upload; the previous photo is untouched. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile, `avatarUrl` pointing at the new photo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `AVATAR_NOT_PENDING` — no upload is waiting (none presigned, already finalized, or replaced by a newer presign) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `UPLOAD_MISMATCH` — the stored file is not an image of the declared type or is over the limit; it was deleted. `NotUploaded` — nothing was PUT yet; the upload is still waiting */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `StorageUnavailable` — the storage could not be reached; the upload is still waiting */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile/avatar/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a profile photo upload
+         * @description Reserves a key under `avatars/{userId}/` and returns a presigned PUT for it. The body is **strict**. `contentType` must be `image/jpeg`, `image/png` or `image/webp` and `sizeBytes` at most 5 MB. An earlier upload that was never finalized is deleted. The current photo keeps being shown until `finalize` succeeds. Limited to 10 per hour per user, every attempt counted. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PresignAvatarBody"];
+                };
+            };
+            responses: {
+                /** @description Where to PUT the file, and until when */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AvatarUpload"];
+                    };
+                };
+                /** @description `BadRequest` — `field` is `fileName`, `contentType` or `sizeBytes` when there is one; `detail` is `Invalid`, `UnknownField`, `UnsupportedMediaType` or `FileTooLarge` (with `maxBytes`) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `TooManyRequests` — over 10 presigns in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `StorageUnavailable` — the storage could not be reached; nothing changed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -10856,7 +11355,9 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["ErrorBody"];
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
                     };
                 };
             };
@@ -11744,6 +12245,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/users/{id}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a user's profile (read-only)
+         * @description Name, *about me* and photo of an active user, for any signed-in role. `contact` (e-mail, phone and its two marks) is filled only when the caller is the profile's owner or holds `admin` or `content_creator`; for `tutor` and `student` it is `null` and the contact data is not read at all. Any miss — an unknown id, or a user who is not `active` (inactive, pending, banned, the `system` actor) — answers the same `404`; the route never answers `403`. Sent with `Cache-Control: private, no-store`.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserProfileView"];
+                    };
+                };
+                /** @description `NotFound` — no active user has this id */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/webhooks/payments/{provider}": {
         parameters: {
             query?: never;
@@ -11954,6 +12505,35 @@ export interface components {
              * @example null
              */
             nextCursor: string | null;
+        };
+        AvatarStorageReference: {
+            /** @example image/jpeg */
+            contentType: string | null;
+            /** @example avatars/3f2c…/9a1b…-photo.jpg */
+            key: string;
+            /**
+             * @description `avatar`: the live profile photo. `avatar-pending`: an upload presigned but not yet finalized.
+             * @example avatar
+             * @enum {string}
+             */
+            kind: "avatar" | "avatar-pending";
+            user: {
+                id: string;
+                name: string;
+            } | null;
+            userId: string;
+        };
+        AvatarUpload: {
+            /**
+             * @description ISO-8601 instant the URL stops working (one hour)
+             * @example 2026-12-20T13:00:00.000Z
+             */
+            expiresAt: string;
+            /**
+             * @description Presigned PUT. Send the file as the body, with `Content-Type` equal to the declared `contentType`
+             * @example https://storage.example.com/avatars/…?X-Amz-Signature=…
+             */
+            uploadUrl: string;
         };
         BillingAgingBucket: {
             /** @enum {string} */
@@ -12623,6 +13203,13 @@ export interface components {
             likeCount: number;
             /** @example false */
             likedByMe: boolean;
+        };
+        ConfirmEmailChangeBody: {
+            /**
+             * @description The `token` query parameter of the link mailed to the new address
+             * @example some-email-change-token
+             */
+            token?: string;
         };
         CreateBadgeBody: {
             /** @example Complete a streak. */
@@ -13730,6 +14317,23 @@ export interface components {
                 totalXp: number;
             };
         };
+        PresignAvatarBody: {
+            /**
+             * @example image/jpeg
+             * @enum {string}
+             */
+            contentType?: "image/jpeg" | "image/png" | "image/webp";
+            /**
+             * @description The original file name, 1 to 255 characters; it only names the stored object
+             * @example foto.jpg
+             */
+            fileName?: string;
+            /**
+             * @description The exact size of the file to upload, at most 5 MB (5 242 880 bytes)
+             * @example 48213
+             */
+            sizeBytes?: number;
+        };
         PresignSubmissionBody: {
             /**
              * @example video/quicktime
@@ -13769,6 +14373,49 @@ export interface components {
              * @description Presigned PUT; send the declared Content-Type and length
              */
             uploadUrl: string;
+        };
+        Profile: {
+            /**
+             * @description Presigned GET of the photo (1 h), or null
+             * @example null
+             */
+            avatarUrl: string | null;
+            /**
+             * @description Markdown source, sanitised, at most 500 characters
+             * @example Faixa preta, **2º dan**.
+             */
+            bio: string;
+            /** @example ana@example.com */
+            email: string;
+            /**
+             * @description False for an account created through Google and never given a password
+             * @example true
+             */
+            hasPassword: boolean;
+            /** @example a1b2c3d4-e5f6-7890-1234-567890abcdef */
+            id: string;
+            /** @example Ana Souza */
+            name: string;
+            /**
+             * @description An e-mail change waiting for its confirmation link, or null
+             * @example null
+             */
+            pendingEmail: string | null;
+            /**
+             * @description Digits only, 10 to 15, or null
+             * @example 5511987654321
+             */
+            phone: string | null;
+            /**
+             * @description The number answers on Telegram; always false without a phone
+             * @example false
+             */
+            phoneTelegram: boolean;
+            /**
+             * @description The number answers on WhatsApp; always false without a phone
+             * @example true
+             */
+            phoneWhatsapp: boolean;
         };
         ReconcilePaymentsRun: {
             /**
@@ -13936,6 +14583,19 @@ export interface components {
         ReplaceMissionRequirementsBody: {
             /** @description 1..20 steps; positions follow the array order */
             requirements: components["schemas"]["MissionRequirementInput"][];
+        };
+        RequestEmailChangeBody: {
+            /**
+             * @description The account's current password
+             * @example password123
+             */
+            currentPassword?: string;
+            /**
+             * Format: email
+             * @description The address to sign in with from now on. Trimmed and lower-cased; at most 254 characters; not the current one
+             * @example ana.nova@example.com
+             */
+            newEmail?: string;
         };
         ResetPasswordRequest: {
             /** @example newpassword123 */
@@ -14144,7 +14804,7 @@ export interface components {
             /** @example 2026-09-29T12:05:00.000Z */
             downloadUrlExpiresAt: string;
         };
-        StorageReference: components["schemas"]["MediaStorageReference"] | components["schemas"]["EventFlyerStorageReference"] | components["schemas"]["SubmissionStorageReference"];
+        StorageReference: components["schemas"]["MediaStorageReference"] | components["schemas"]["EventFlyerStorageReference"] | components["schemas"]["SubmissionStorageReference"] | components["schemas"]["AvatarStorageReference"];
         Submission: {
             /** @example student-a */
             authorId: string;
@@ -14453,6 +15113,64 @@ export interface components {
             graceDays?: number;
             name?: string;
             scopeTopicId?: string | null;
+        };
+        UpdateProfileBody: {
+            /**
+             * @description Markdown. Sanitised (image syntax becomes its alt text, raw HTML tags are removed), then at most 500 characters
+             * @example Faixa preta, **2º dan**.
+             */
+            bio?: string;
+            /**
+             * @description Trimmed, 2 to 80 characters
+             * @example Ana Souza
+             */
+            name?: string;
+            /**
+             * @description `null` or `""` clears it (and both marks); otherwise 10 to 15 digits once everything else is stripped
+             * @example +55 (11) 98765-4321
+             */
+            phone?: string | null;
+            /** @description `true` needs a number: the one in this body, or the stored one when `phone` is absent */
+            phoneTelegram?: boolean;
+            /** @description `true` needs a number: the one in this body, or the stored one when `phone` is absent */
+            phoneWhatsapp?: boolean;
+        };
+        /** @description `null` unless the caller is the profile's owner, an `admin` or a `content_creator` */
+        UserProfileContact: {
+            /** @example ana@example.com */
+            email: string;
+            /**
+             * @description Digits only, 10 to 15, or null
+             * @example 5511987654321
+             */
+            phone: string | null;
+            /**
+             * @description The number answers on Telegram; always false without a phone
+             * @example false
+             */
+            phoneTelegram: boolean;
+            /**
+             * @description The number answers on WhatsApp; always false without a phone
+             * @example true
+             */
+            phoneWhatsapp: boolean;
+        } | null;
+        UserProfileView: {
+            /**
+             * @description Presigned GET of the photo (1 h), or null
+             * @example null
+             */
+            avatarUrl: string | null;
+            /**
+             * @description Markdown source, sanitised, at most 500 characters
+             * @example Faixa preta, **2º dan**.
+             */
+            bio: string;
+            contact: components["schemas"]["UserProfileContact"];
+            /** @example a1b2c3d4-e5f6-7890-1234-567890abcdef */
+            id: string;
+            /** @example Ana Souza */
+            name: string;
         };
         /** @description Validation error response with Zod issues */
         ValidationErrorBody: {

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { formatMoney } from '@arenaquest/shared/domain/billing/format-money';
+import { WEB_BILLING_PATH } from '@arenaquest/shared/domain/billing/web-path';
 import { useDict } from '@web/context/dict-context';
 import type { MyBillingStatement } from '@web/lib/me-billing-api';
 import { useMyStatement } from './my-statement';
@@ -65,7 +66,7 @@ export function StandingBanner() {
       className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 md:px-6 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
     >
       <p className="min-w-0 flex-1">{d[statement.standing](amount)}</p>
-      <Link href="/settings/billing" className="font-medium underline underline-offset-2">
+      <Link href={WEB_BILLING_PATH} className="font-medium underline underline-offset-2">
         {d.link}
       </Link>
       <button

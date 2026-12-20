@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { formatMoney } from '@arenaquest/shared/domain/billing/format-money';
+import { WEB_BILLING_PATH } from '@arenaquest/shared/domain/billing/web-path';
 import { useDict } from '@web/context/dict-context';
 import { PayAction, isPayable } from '@web/components/billing/pay-action';
 import { useMyStatement } from '@web/components/billing/my-statement';
@@ -65,7 +66,7 @@ export function PaymentDueCard() {
           {d.title}
         </h2>
         <Link
-          href="/settings/billing"
+          href={WEB_BILLING_PATH}
           className="text-xs font-medium underline underline-offset-2"
           style={{ color: 'var(--aq-accent)' }}
         >

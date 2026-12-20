@@ -276,6 +276,21 @@ function ReferenceDetail({ reference }: { reference: StorageReference }) {
     );
   }
 
+  // A profile photo (RFC 0031 §6), told apart by its `userId`.
+  if ('userId' in reference) {
+    return (
+      <>
+      <p className="mb-1 font-semibold text-zinc-900 dark:text-zinc-50">
+        {reference.kind === 'avatar' ? r.kind.avatar : r.kind.avatarPending}
+      </p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        <dt className={label}>{r.user}</dt>
+        <dd className={value}>{reference.user?.name ?? r.unknownUploader}</dd>
+      </dl>
+      </>
+    );
+  }
+
   return (
     <>
     <p className="mb-1 font-semibold text-zinc-900 dark:text-zinc-50">

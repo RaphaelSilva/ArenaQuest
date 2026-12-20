@@ -131,6 +131,46 @@ describe('D1UserRepository', () => {
   // The system actor (RFC 0026 R8, migration 0034) is not a person
   // -------------------------------------------------------------------------
 
+  describe('updateEmail', () => {
+    it('rewrites the e-mail and nothing else', async () => {
+      const user = await repo.create({ name: 'Mover', email: 'mover-old@example.com', passwordHash: 'pbkdf2:1:aa:bb' });
+
+      expect(await repo.updateEmail(user.id, 'mover-new@example.com')).toBe('updated');
+
+      expect(await repo.findByEmail('mover-old@example.com')).toBeNull();
+      const record = await repo.findByEmail('mover-new@example.com');
+      expect(record!.id).toBe(user.id);
+      expect(record!.name).toBe('Mover');
+      expect(record!.passwordHash).toBe('pbkdf2:1:aa:bb');
+    });
+
+    it('is taken when another account holds the address, whatever its case, and writes nothing', async () => {
+      const holder = await repo.create({ name: 'Holder', email: 'Held@Example.com', passwordHash: 'x' });
+      const user = await repo.create({ name: 'Asker', email: 'asker@example.com', passwordHash: 'x' });
+
+      expect(await repo.updateEmail(user.id, 'held@example.com')).toBe('taken');
+
+      expect((await repo.findById(user.id))!.email).toBe('asker@example.com');
+      expect((await repo.findById(holder.id))!.email).toBe('Held@Example.com');
+    });
+
+    it('lets a user re-case their own address', async () => {
+      const user = await repo.create({ name: 'Caser', email: 'Caser@Example.com', passwordHash: 'x' });
+      expect(await repo.updateEmail(user.id, 'caser@example.com')).toBe('updated');
+      expect((await repo.findById(user.id))!.email).toBe('caser@example.com');
+    });
+
+    it('is missing for an unknown id and for the system actor, which is never re-keyed', async () => {
+      expect(await repo.updateEmail('00000000-0000-0000-0000-000000000000', 'nobody@example.com')).toBe('missing');
+
+      const before = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(SYSTEM_PAYMENT_ACTOR_ID).first<{ email: string }>();
+      expect(before).not.toBeNull();
+      expect(await repo.updateEmail(SYSTEM_PAYMENT_ACTOR_ID, 'hijack@example.com')).toBe('missing');
+      const after = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(SYSTEM_PAYMENT_ACTOR_ID).first<{ email: string }>();
+      expect(after!.email).toBe(before!.email);
+    });
+  });
+
   describe('system actor', () => {
     const SYSTEM_EMAIL = 'payment-gateway@system.invalid';
 

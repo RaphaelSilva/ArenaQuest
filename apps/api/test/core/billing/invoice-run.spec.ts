@@ -84,7 +84,7 @@ const TODAYS_NOTICES: MailMessage[] = [
 
 /** The label's web origin, with the trailing slash an operator may leave on it. */
 const WEB_BASE_URL = 'https://dojo.example/';
-const STATEMENT_URL = 'https://dojo.example/settings/billing';
+const STATEMENT_URL = 'https://dojo.example/billing';
 const PAY_TEXT = `You can pay online from your statement: ${STATEMENT_URL}`;
 const PAY_HTML = `You can pay online from <a href="${STATEMENT_URL}">your statement</a>.`;
 

@@ -59,7 +59,16 @@ type SubmissionRefRow = {
   user_name: string | null;
 };
 
-type RefRow = MediaRefRow | EventRefRow | SubmissionRefRow;
+type AvatarRefRow = {
+  ref_key: string;
+  /** The profile's `user_id`: one row per user, so it is the walk's order key. */
+  id: string;
+  content_type: string | null;
+  user_id: string | null;
+  user_name: string | null;
+};
+
+type RefRow = MediaRefRow | EventRefRow | SubmissionRefRow | AvatarRefRow;
 
 /**
  * How one registered owner column is read. Every entry of
@@ -167,6 +176,36 @@ function submissionReference(raw: RefRow): StorageReference {
   };
 }
 
+/**
+ * A profile photo column (RFC 0031 §6). `typeColumn` is the content type stored
+ * beside that key. A system actor has no profile row, so no filter is needed.
+ */
+function avatarReader(
+  column: 'avatar_key' | 'avatar_pending_key',
+  typeColumn: 'avatar_type' | 'avatar_pending_type',
+  kind: 'avatar' | 'avatar-pending',
+): OwnerReader {
+  const select = `
+    SELECT p.${column} AS ref_key, p.user_id AS id, p.${typeColumn} AS content_type,
+           u.id AS user_id, u.name AS user_name
+      FROM user_profiles p
+      LEFT JOIN users u ON u.id = p.user_id`;
+  return {
+    resolveSql: (placeholders) => `${select} WHERE p.${column} IN (${placeholders}) ORDER BY p.user_id`,
+    walkSql: `${select} WHERE p.${column} IS NOT NULL AND p.user_id > ? ORDER BY p.user_id LIMIT ?`,
+    toReference: (raw) => {
+      const row = raw as AvatarRefRow;
+      return {
+        kind,
+        key: row.ref_key,
+        userId: row.id,
+        user: row.user_id !== null ? { id: row.user_id, name: row.user_name ?? '' } : null,
+        contentType: row.content_type,
+      };
+    },
+  };
+}
+
 const OWNER_READERS: Record<string, OwnerReader> = {
   'media.storage_key': {
     resolveSql: (placeholders) =>
@@ -186,6 +225,8 @@ const OWNER_READERS: Record<string, OwnerReader> = {
       ORDER BY s.id LIMIT ?`,
     toReference: submissionReference,
   },
+  'user_profiles.avatar_key': avatarReader('avatar_key', 'avatar_type', 'avatar'),
+  'user_profiles.avatar_pending_key': avatarReader('avatar_pending_key', 'avatar_pending_type', 'avatar-pending'),
 };
 
 const ownerId = (owner: StorageKeyOwner) => `${owner.table}.${owner.column}`;

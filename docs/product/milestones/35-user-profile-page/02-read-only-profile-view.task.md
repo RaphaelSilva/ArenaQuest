@@ -1,6 +1,6 @@
 # Task 02 — Backend: Read-only profile view by user id (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Backend API
@@ -46,15 +46,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Without a token the route is `401`.
-- [ ] As a `student` and as a `tutor`, the response has `contact: null`, and a spec asserts the contact statement was not executed.
-- [ ] As an `admin` and as a `content_creator`, `contact` carries the e-mail, the phone (digits or `null`) and both marks.
-- [ ] The owner reading their own id receives `contact`.
-- [ ] An unknown id, and an inactive, a pending, a banned and the `system` user, all answer `404` with an identical body.
-- [ ] The response has no key beyond `id`, `name`, `bio`, `avatarUrl`, `contact`.
-- [ ] No provider-specific (D1/R2) import leaks into a port or controller.
-- [ ] Changed files lint clean; `make test-api` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] Without a token the route is `401`.
+- [x] As a `student` and as a `tutor`, the response has `contact: null`, and a spec asserts the contact statement was not executed.
+- [x] As an `admin` and as a `content_creator`, `contact` carries the e-mail, the phone (digits or `null`) and both marks.
+- [x] The owner reading their own id receives `contact`.
+- [x] An unknown id, and an inactive, a pending, a banned and the `system` user, all answer `404` with an identical body.
+- [x] The response has no key beyond `id`, `name`, `bio`, `avatarUrl`, `contact`.
+- [x] No provider-specific (D1/R2) import leaks into a port or controller.
+- [x] Changed files lint clean; `make test-api` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

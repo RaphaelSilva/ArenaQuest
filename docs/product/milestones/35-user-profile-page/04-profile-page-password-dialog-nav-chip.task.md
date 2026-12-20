@@ -1,6 +1,6 @@
 # Task 04 — Frontend: Profile page, password dialog and nav chip (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Frontend Web
@@ -55,18 +55,18 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/profile` shows the loaded name, phone, marks and bio; saving sends only the changed fields and shows *Alterações salvas*, which clears on the next edit.
-- [ ] *Salvar alterações* is disabled with nothing changed and while a save is in flight.
-- [ ] A phone the API would refuse is refused in the form, under the field, before any request.
-- [ ] With the phone emptied both checkboxes are unticked and disabled.
-- [ ] *Sobre mim* opens rendered (`**x**` bold); *Editar texto* shows the source and the counter; *Pré-visualizar* keeps an unsaved edit; an empty bio opens in the textarea.
-- [ ] The dialog changes a password with today's rules and messages, closes on `Esc`, stays open on a backdrop click and returns focus to *Alterar senha*.
-- [ ] With `hasPassword: false` the *Senha* card shows the explanation and no dialog opens.
-- [ ] After a reload the nav chip shows the first name and the initials; while loading it shows neither a name nor an e-mail.
-- [ ] At 390 px: one column in the order form, *Financeiro*, *Senha*; no horizontal scroll; every control at least 44 px tall; the save button full width; the marks on one row; the dialog inside the viewport. At 1280 px the page matches the *Perfil* artboard. Both themes.
-- [ ] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green for the affected component tests.
-- [ ] No diff outside the scope guardrail.
+- [x] `/profile` shows the loaded name, phone, marks and bio; saving sends only the changed fields and shows *Alterações salvas*, which clears on the next edit.
+- [x] *Salvar alterações* is disabled with nothing changed and while a save is in flight.
+- [x] A phone the API would refuse is refused in the form, under the field, before any request.
+- [x] With the phone emptied both checkboxes are unticked and disabled.
+- [x] *Sobre mim* opens rendered (`**x**` bold); *Editar texto* shows the source and the counter; *Pré-visualizar* keeps an unsaved edit; an empty bio opens in the textarea.
+- [x] The dialog changes a password with today's rules and messages, closes on `Esc`, stays open on a backdrop click and returns focus to *Alterar senha*.
+- [x] With `hasPassword: false` the *Senha* card shows the explanation and no dialog opens.
+- [x] After a reload the nav chip shows the first name and the initials; while loading it shows neither a name nor an e-mail.
+- [x] At 390 px: one column in the order form, *Financeiro*, *Senha*; no horizontal scroll; every control at least 44 px tall; the save button full width; the marks on one row; the dialog inside the viewport. At 1280 px the page matches the *Perfil* artboard. Both themes.
+- [x] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green for the affected component tests.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

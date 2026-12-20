@@ -4,6 +4,7 @@ import type {
   UserRecord,
   CreateUserInput,
   UpdateUserInput,
+  UpdateEmailOutcome,
 } from '@arenaquest/shared/ports';
 import type { Entities } from '@arenaquest/shared/types/entities';
 
@@ -205,6 +206,29 @@ export class D1UserRepository implements IUserRepository {
       .prepare(`UPDATE users SET password_hash = ? WHERE id = ? AND ${NOT_SYSTEM}`)
       .bind(hash, id)
       .run();
+  }
+
+  /**
+   * One conditional statement: the address is written only while no other row
+   * holds it, compared without regard to case, so the outcome never depends on
+   * a read made earlier. A system actor is never re-keyed.
+   */
+  async updateEmail(id: string, email: string): Promise<UpdateEmailOutcome> {
+    const result = await this.db
+      .prepare(
+        `UPDATE users SET email = ?1
+          WHERE id = ?2 AND ${NOT_SYSTEM}
+            AND NOT EXISTS (SELECT 1 FROM users o WHERE lower(o.email) = lower(?1) AND o.id <> ?2)`,
+      )
+      .bind(email, id)
+      .run();
+    if ((result.meta.changes ?? 0) > 0) return 'updated';
+    return (await this.isSystemActor(id)) || !(await this.exists(id)) ? 'missing' : 'taken';
+  }
+
+  private async exists(id: string): Promise<boolean> {
+    const row = await this.db.prepare('SELECT 1 AS hit FROM users WHERE id = ?').bind(id).first<{ hit: number }>();
+    return row !== null;
   }
 
   async countActiveAdmins(): Promise<number> {

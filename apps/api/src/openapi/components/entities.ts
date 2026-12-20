@@ -160,6 +160,41 @@ export const ResetPasswordRequestSchema = z.object({
   newPassword: z.string().min(8).regex(/\d/).openapi({ example: 'newpassword123' }),
 }).openapi('ResetPasswordRequest');
 
+/** The caller's own profile (RFC 0031 section 5): `GET` and `PATCH /v1/me/profile`. */
+export const ProfileSchema = z.object({
+  id: z.string().openapi({ example: 'a1b2c3d4-e5f6-7890-1234-567890abcdef' }),
+  name: z.string().openapi({ example: 'Ana Souza' }),
+  email: z.string().openapi({ example: 'ana@example.com' }),
+  phone: z.string().nullable().openapi({ description: 'Digits only, 10 to 15, or null', example: '5511987654321' }),
+  phoneWhatsapp: z.boolean().openapi({ description: 'The number answers on WhatsApp; always false without a phone', example: true }),
+  phoneTelegram: z.boolean().openapi({ description: 'The number answers on Telegram; always false without a phone', example: false }),
+  bio: z.string().openapi({ description: 'Markdown source, sanitised, at most 500 characters', example: 'Faixa preta, **2º dan**.' }),
+  avatarUrl: z.string().nullable().openapi({ description: 'Presigned GET of the photo (1 h), or null', example: null }),
+  hasPassword: z.boolean().openapi({ description: 'False for an account created through Google and never given a password', example: true }),
+  pendingEmail: z.string().nullable().openapi({ description: 'An e-mail change waiting for its confirmation link, or null', example: null }),
+}).openapi('Profile');
+
+/**
+ * Someone's profile, read-only (RFC 0031 section 10): `GET /v1/users/{id}/profile`.
+ * Both objects are strict in the document: the view has no key beyond these.
+ */
+export const UserProfileContactSchema = z.object({
+  email: z.string().openapi({ example: 'ana@example.com' }),
+  phone: z.string().nullable().openapi({ description: 'Digits only, 10 to 15, or null', example: '5511987654321' }),
+  phoneWhatsapp: z.boolean().openapi({ description: 'The number answers on WhatsApp; always false without a phone', example: true }),
+  phoneTelegram: z.boolean().openapi({ description: 'The number answers on Telegram; always false without a phone', example: false }),
+}).openapi('UserProfileContact', { additionalProperties: false });
+
+export const UserProfileViewSchema = z.object({
+  id: z.string().openapi({ example: 'a1b2c3d4-e5f6-7890-1234-567890abcdef' }),
+  name: z.string().openapi({ example: 'Ana Souza' }),
+  bio: z.string().openapi({ description: 'Markdown source, sanitised, at most 500 characters', example: 'Faixa preta, **2º dan**.' }),
+  avatarUrl: z.string().nullable().openapi({ description: 'Presigned GET of the photo (1 h), or null', example: null }),
+  contact: UserProfileContactSchema.nullable().openapi({
+    description: '`null` unless the caller is the profile\'s owner, an `admin` or a `content_creator`',
+  }),
+}).openapi('UserProfileView', { additionalProperties: false });
+
 export const CommentSchema = z.object({
   id: z.string().uuid().openapi({ example: 'a1b2c3d4-e5f6-7890-1234-567890abcdef' }),
   topicNodeId: z.string().openapi({ example: 'cmt-topic-1' }),
@@ -262,8 +297,24 @@ export const SubmissionStorageReferenceSchema = z.object({
   createdAt: z.string().openapi({ example: '2026-09-29T12:00:00.000Z' }),
 }).openapi('SubmissionStorageReference');
 
+export const AvatarStorageReferenceSchema = z.object({
+  kind: z.enum(['avatar', 'avatar-pending']).openapi({
+    description: '`avatar`: the live profile photo. `avatar-pending`: an upload presigned but not yet finalized.',
+    example: 'avatar',
+  }),
+  key: z.string().openapi({ example: 'avatars/3f2c…/9a1b…-photo.jpg' }),
+  userId: z.string(),
+  user: z.object({ id: z.string(), name: z.string() }).nullable(),
+  contentType: z.string().nullable().openapi({ example: 'image/jpeg' }),
+}).openapi('AvatarStorageReference');
+
 export const StorageReferenceSchema = z
-  .union([MediaStorageReferenceSchema, EventFlyerStorageReferenceSchema, SubmissionStorageReferenceSchema])
+  .union([
+    MediaStorageReferenceSchema,
+    EventFlyerStorageReferenceSchema,
+    SubmissionStorageReferenceSchema,
+    AvatarStorageReferenceSchema,
+  ])
   .openapi('StorageReference');
 
 export const ClassifiedObjectSchema = z.object({

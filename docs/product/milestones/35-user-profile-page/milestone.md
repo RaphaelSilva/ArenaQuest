@@ -161,16 +161,16 @@ Ten tasks in the RFC's three phases, backend and frontend in separate files.
 
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | [Profile data and own-profile routes](./01-profile-data-and-own-profile-routes.task.md) | 1 | Backend | ☐ Open |
-| 02 | [Read-only profile view by user id](./02-read-only-profile-view.task.md) | 1 | Backend | ☐ Open |
-| 03 | [Billing address constant and API link builders](./03-billing-address-constant.task.md) | 1 | Backend | ☐ Open |
-| 04 | [Profile page, password dialog and nav chip](./04-profile-page-password-dialog-nav-chip.task.md) | 1 | Frontend | ☐ Open |
-| 05 | [Read-only profile page](./05-read-only-profile-page.task.md) | 1 | Frontend | ☐ Open |
-| 06 | [Billing at /billing and settings removed](./06-billing-route-and-settings-removal.task.md) | 1 | Frontend | ☐ Open |
-| 07 | [Avatar upload lifecycle](./07-avatar-upload-lifecycle.task.md) | 2 | Backend | ☐ Open |
-| 08 | [Avatar field and photo surfaces](./08-avatar-field-and-photo-surfaces.task.md) | 2 | Frontend | ☐ Open |
-| 09 | [E-mail change request and confirmation](./09-email-change-request-and-confirmation.task.md) | 3 | Backend | ☐ Open |
-| 10 | [E-mail change field and confirmation page](./10-email-change-field-and-confirmation-page.task.md) | 3 | Frontend | ☐ Open |
+| 01 | [Profile data and own-profile routes](./01-profile-data-and-own-profile-routes.task.md) | 1 | Backend | ✅ Done |
+| 02 | [Read-only profile view by user id](./02-read-only-profile-view.task.md) | 1 | Backend | ✅ Done |
+| 03 | [Billing address constant and API link builders](./03-billing-address-constant.task.md) | 1 | Backend | ✅ Done |
+| 04 | [Profile page, password dialog and nav chip](./04-profile-page-password-dialog-nav-chip.task.md) | 1 | Frontend | ✅ Done |
+| 05 | [Read-only profile page](./05-read-only-profile-page.task.md) | 1 | Frontend | ✅ Done |
+| 06 | [Billing at /billing and settings removed](./06-billing-route-and-settings-removal.task.md) | 1 | Frontend | ✅ Done |
+| 07 | [Avatar upload lifecycle](./07-avatar-upload-lifecycle.task.md) | 2 | Backend | ✅ Done |
+| 08 | [Avatar field and photo surfaces](./08-avatar-field-and-photo-surfaces.task.md) | 2 | Frontend | ✅ Done |
+| 09 | [E-mail change request and confirmation](./09-email-change-request-and-confirmation.task.md) | 3 | Backend | ✅ Done |
+| 10 | [E-mail change field and confirmation page](./10-email-change-field-and-confirmation-page.task.md) | 3 | Frontend | ✅ Done |
 
 Dependency graph:
 
