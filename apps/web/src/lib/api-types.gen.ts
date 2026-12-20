@@ -8430,6 +8430,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/confirm-email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an e-mail change
+         * @description Anonymous: the token is the credential. A valid token makes the requested address the one the account signs in with, is spent, revokes every refresh token of the user (every session must sign in again; an access token already issued lives out its 15 minutes) and mails a notice to the old address. The body is **strict**. Limited per IP, like `activate`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmEmailChangeBody"];
+                };
+            };
+            responses: {
+                /** @description The e-mail was changed — no body */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `InvalidToken` — the token is unknown, already used or expired; nothing changed. `BadRequest` — the body is not `{ token }`; `detail` is `Invalid` or `UnknownField` */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `EMAIL_TAKEN` — another account took the address since the request; nothing changed and the token is spent */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `TooManyRequests` — too many attempts from this address; the `Retry-After` header says when to try again */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -9642,6 +9716,112 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change my e-mail
+         * @description Starts a change of the e-mail the caller signs in with. Nothing changes yet: a link, good for one hour and usable once, is mailed to the **new** address, and `POST /v1/auth/confirm-email-change` applies it. A new request replaces the earlier one, whose link stops working; until it is confirmed, cancelled or expired, `GET /v1/me/profile` reports the address as `pendingEmail`. The body is **strict**. The answer is `202` with no body whether or not the address already belongs to another account — in that case no mail is sent. Limited to 3 per hour per user; every attempt that reaches the password check counts, a wrong password included. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["RequestEmailChangeBody"];
+                };
+            };
+            responses: {
+                /** @description Accepted — no body. The link was mailed to the new address, unless another account holds it */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description `InvalidCurrentPassword` — the password does not match; nothing stored, no mail. `BadRequest` — `field` is `newEmail` or `currentPassword` when there is one; `detail` is `Invalid`, `UnknownField` or `SameEmail` (the address is already the account's) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `EMAIL_CHANGE_UNAVAILABLE` — the account has no password (it signs in through Google), so its e-mail cannot be changed here */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `TooManyRequests` — over 3 requests in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        /**
+         * Cancel my pending e-mail change
+         * @description Forgets the pending request: its link stops working and `pendingEmail` goes back to `null`. Idempotent: with nothing pending it is still a `204`. Sent with `Cache-Control: private, no-store`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No pending e-mail change — no body */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -13024,6 +13204,13 @@ export interface components {
             /** @example false */
             likedByMe: boolean;
         };
+        ConfirmEmailChangeBody: {
+            /**
+             * @description The `token` query parameter of the link mailed to the new address
+             * @example some-email-change-token
+             */
+            token?: string;
+        };
         CreateBadgeBody: {
             /** @example Complete a streak. */
             description?: string;
@@ -14396,6 +14583,19 @@ export interface components {
         ReplaceMissionRequirementsBody: {
             /** @description 1..20 steps; positions follow the array order */
             requirements: components["schemas"]["MissionRequirementInput"][];
+        };
+        RequestEmailChangeBody: {
+            /**
+             * @description The account's current password
+             * @example password123
+             */
+            currentPassword?: string;
+            /**
+             * Format: email
+             * @description The address to sign in with from now on. Trimmed and lower-cased; at most 254 characters; not the current one
+             * @example ana.nova@example.com
+             */
+            newEmail?: string;
         };
         ResetPasswordRequest: {
             /** @example newpassword123 */
