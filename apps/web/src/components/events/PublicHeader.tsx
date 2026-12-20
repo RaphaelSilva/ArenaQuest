@@ -5,6 +5,7 @@ import { Logo } from '@web/components/design-system';
 import { Nav } from '@web/components/layout/nav';
 import { ThemeToggle } from '@web/components/layout/theme-toggle';
 import { SidebarProvider } from '@web/context/sidebar-context';
+import { ProfileProvider } from '@web/context/profile-context';
 import { useDict } from '@web/context/dict-context';
 import { useAuth } from '@web/hooks/use-auth';
 
@@ -16,15 +17,25 @@ import { useAuth } from '@web/hooks/use-auth';
  * default, and what the server renders — gets a minimal bar with the mark and a
  * way in. Nothing here gates anything: `(public)` has no auth contract, and the
  * page below renders identically either way.
+ *
+ * `<Nav/>` reads the profile (its chip shows the photo and first name), so it
+ * needs the same providers `(protected)/layout.tsx` gives it. Without
+ * `ProfileProvider` here, `useProfile` throws as soon as the session resolves
+ * on the client — after the anonymous server render — and, since this header
+ * sits in the layout, above `events/error.tsx`, the whole page is replaced by
+ * Next's "Application error". Mounted only once a user exists, so its one
+ * profile read carries the access token.
  */
 export function PublicHeader() {
   const { user } = useAuth();
 
   if (user) {
     return (
-      <SidebarProvider>
-        <Nav />
-      </SidebarProvider>
+      <ProfileProvider>
+        <SidebarProvider>
+          <Nav />
+        </SidebarProvider>
+      </ProfileProvider>
     );
   }
 
