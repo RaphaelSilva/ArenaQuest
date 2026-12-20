@@ -19,6 +19,7 @@ vi.mock('@web/context/auth-context', async () => {
   const actual = await vi.importActual('@web/context/auth-context');
   return { ...actual, useApiClient: () => client };
 });
+vi.mock('@web/hooks/use-auth', () => ({ useHasRole: () => true }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin/events/e1/audience' }));
 vi.mock('@web/lib/brand', () => ({ brand: { whatsapp: '5519999991155' } }));
 

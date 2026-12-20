@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useDict } from '@web/context/dict-context';
+import { ConfirmDialog } from '@web/components/admin/shared/ConfirmDialog';
 import { MediaUploader } from '@web/components/admin/MediaUploader';
 import { useApiClient } from '@web/context/auth-context';
-import type { AdminEventFlyer } from '@web/lib/admin-events-api';
+import type { AdminEvent, AdminEventFlyer } from '@web/lib/admin-events-api';
 import { useEventFlyerTarget } from './use-event-flyer-target';
 
 type FlyerSectionProps = {
@@ -12,6 +13,11 @@ type FlyerSectionProps = {
   eventId: string | null;
   flyer: AdminEventFlyer | null;
   onFlyerChanged: () => void;
+  /**
+   * When set, a finalized upload hands the event the finalize call returned to
+   * this callback instead of calling `onFlyerChanged` (no second lookup).
+   */
+  onEventReplaced?: (event: AdminEvent) => void;
 };
 
 /**
@@ -25,16 +31,18 @@ type FlyerSectionProps = {
  * remove button here targets the flyer object, which is the one `DELETE` the
  * admin events router exposes.
  */
-export function FlyerSection({ eventId, flyer, onFlyerChanged }: FlyerSectionProps) {
+export function FlyerSection({ eventId, flyer, onFlyerChanged, onEventReplaced }: FlyerSectionProps) {
   const dict = useDict();
   const d = dict.admin.events.flyer;
   const client = useApiClient();
-  const target = useEventFlyerTarget(eventId ?? '');
+  const target = useEventFlyerTarget(eventId ?? '', onEventReplaced);
 
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState('');
+  const [confirming, setConfirming] = useState(false);
 
   const handleRemove = async () => {
+    setConfirming(false);
     if (!eventId) return;
     setRemoving(true);
     setRemoveError('');
@@ -86,9 +94,9 @@ export function FlyerSection({ eventId, flyer, onFlyerChanged }: FlyerSectionPro
               </div>
               <button
                 type="button"
-                onClick={handleRemove}
+                onClick={() => setConfirming(true)}
                 disabled={removing}
-                className="rounded-lg border px-3 py-1.5 text-sm disabled:opacity-60"
+                className="min-h-11 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-60"
                 style={{ borderColor: 'var(--border2)', color: 'var(--text2)' }}
               >
                 {removing ? d.removing : d.removeButton}
@@ -108,7 +116,10 @@ export function FlyerSection({ eventId, flyer, onFlyerChanged }: FlyerSectionPro
             </p>
           )}
 
-          <MediaUploader target={target} onUploadComplete={onFlyerChanged} />
+          <MediaUploader target={target} onUploadComplete={onEventReplaced ? () => {} : onFlyerChanged} />
+          {confirming && (
+            <ConfirmDialog message={d.removeConfirm} onConfirm={handleRemove} onCancel={() => setConfirming(false)} />
+          )}
         </>
       )}
     </section>

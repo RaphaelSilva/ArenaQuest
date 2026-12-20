@@ -10,12 +10,11 @@ import {
   type AdminEventStatus,
   type UpdateEventInput,
 } from '@web/lib/admin-events-api';
-import { FlyerSection } from './FlyerSection';
 import { PublishControls } from './PublishControls';
 import { SlugField } from './SlugField';
 
 /**
- * The sections that have no tab of their own yet — public link, flyer and
+ * The sections that have no tab of their own yet — public link and
  * status — rendered below *Conteúdo* with the behaviour
  * they had in the single form. They save on their own button and never send
  * a *Conteúdo* field. Tasks 03–04 move each of them into a tab.
@@ -28,7 +27,7 @@ export function EventLegacySections({ canPublish }: { canPublish: boolean }) {
 
 function LegacyFields({ event, canPublish }: { event: AdminEvent; canPublish: boolean }) {
   const client = useApiClient();
-  const { replace, refresh } = useAdminEvent();
+  const { replace } = useAdminEvent();
   const dict = useDict();
   const d = dict.admin.events;
 
@@ -81,8 +80,6 @@ function LegacyFields({ event, canPublish }: { event: AdminEvent; canPublish: bo
         unlocked={slugUnlocked}
         onUnlock={() => setSlugUnlocked(true)}
       />
-
-      <FlyerSection eventId={event.id} flyer={event.flyer} onFlyerChanged={() => void refresh()} />
 
       {formError && (
         <p role="alert" className="text-sm" style={{ color: 'var(--error)' }}>{formError}</p>

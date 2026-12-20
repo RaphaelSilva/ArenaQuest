@@ -356,6 +356,8 @@ export const dictPt = {
         },
         link: 'Abrir este evento na aba Extras',
         loadError: 'Não foi possível carregar o resumo das cobranças.',
+        emptyTitle: 'Nada cobrado neste evento',
+        empty: 'Este evento ainda não tem preço nem cobrança. Defina um preço na aba Extras do console de cobrança.',
       },
       list: {
         newButton: 'Novo evento',
@@ -399,6 +401,11 @@ export const dictPt = {
         navLabel: 'Seções do evento',
         content: 'Conteúdo',
         audience: 'Público',
+        flyer: 'Flyer',
+        charges: 'Cobranças',
+      },
+      flyerTab: {
+        saveNote: 'As alterações do flyer são salvas na hora.',
       },
       audienceTab: {
         unsaved: 'Alterações não salvas',
@@ -479,6 +486,7 @@ export const dictPt = {
         removeButton: 'Remover o flyer',
         removing: 'Removendo…',
         removeFailed: 'Não foi possível remover o flyer.',
+        removeConfirm: 'Remover o flyer? O evento fica sem imagem até um novo envio.',
         errorTooLarge: (maxMb: number) =>
           `Recusado: a imagem passa do limite de ${maxMb} MB. A API confere os bytes que realmente armazenou, então a única saída é exportar menor.`,
         errorUnsupported: 'Recusado: um flyer precisa ser uma imagem JPEG, PNG ou WebP.',

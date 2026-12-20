@@ -2,9 +2,11 @@
 
 import { usePathname } from 'next/navigation';
 import { TabBar, activeTabKey, type TabBarTab } from '@web/components/admin/shared/TabBar';
+import { useHasRole } from '@web/hooks/use-auth';
+import { ROLES } from '@arenaquest/shared/constants/roles';
 import { useDict } from '@web/context/dict-context';
 
-export type AdminEventTabKey = 'content' | 'audience';
+export type AdminEventTabKey = 'content' | 'audience' | 'flyer' | 'charges';
 
 export type AdminEventTab = {
   key: AdminEventTabKey;
@@ -12,6 +14,8 @@ export type AdminEventTab = {
   segment: string | null;
   /** Whether the tab's route exists yet. Only these are listed in the bar. */
   routeExists: boolean;
+  /** Listed for `admin` only; a content creator's bar does not carry it. */
+  adminOnly?: boolean;
 };
 
 /**
@@ -22,6 +26,8 @@ export type AdminEventTab = {
 export const ADMIN_EVENT_TABS: readonly AdminEventTab[] = [
   { key: 'content', segment: null, routeExists: true },
   { key: 'audience', segment: 'audience', routeExists: true },
+  { key: 'flyer', segment: 'flyer', routeExists: true },
+  { key: 'charges', segment: 'charges', routeExists: true, adminOnly: true },
 ];
 
 /** The address of an event's page; the start screen for no id. */
@@ -41,7 +47,8 @@ export function AdminEventTabs({ eventId }: { eventId: string }) {
   const dict = useDict();
   const d = dict.admin.events.tabs;
   const pathname = usePathname();
-  const tabs: TabBarTab[] = ADMIN_EVENT_TABS.filter((tab) => tab.routeExists).map((tab) => ({
+  const isAdmin = useHasRole(ROLES.ADMIN);
+  const tabs: TabBarTab[] = ADMIN_EVENT_TABS.filter((tab) => tab.routeExists && (isAdmin || !tab.adminOnly)).map((tab) => ({
     key: tab.key,
     href: adminEventTabHref(eventId, tab.key),
     label: d[tab.key],
