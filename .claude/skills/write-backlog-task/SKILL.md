@@ -1,6 +1,6 @@
 ---
 name: write-backlog-task
-description: Write a standalone ArenaQuest backlog task — a technical task that does NOT need an RFC (small feature, bug, refactor, tech debt, chore) — into docs/product/backlog/<topic>/NN-<slug>.task.md. Use when the user wants to "add to the backlog", "file a bug", "write a task without an RFC", "register tech debt", or describes a change small enough to ship in one or two PRs. Picks a collision-free number, applies the right template per kind, splits backend/frontend into separate files, validates the result, and tells the user when the request is too big and should become an RFC instead.
+description: Write a standalone ArenaQuest backlog task — a technical task that does NOT need an RFC (small feature, bug, refactor, tech debt, chore) — into docs/product/backlog/<topic>/NN-<slug>.task.md. Use when the user wants to "add to the backlog", "file a bug", "write a task without an RFC", "register tech debt", or describes a change small enough to ship in one or two PRs. Picks a collision-free number, applies the right template per kind, splits backend/frontend into separate files, and validates the result. The route (backlog vs RFC) is decided upstream by doc-start-briefing.
 Triggers: backlog task, add to backlog, new backlog item, file a bug, write a bug report, tech debt task, refactor task, chore task, task without rfc, small feature task, validate backlog
 ---
 
@@ -21,21 +21,16 @@ This skill owns the backlog route. Two dependency-free Node scripts back it:
 
 Paths are relative to the repo root. Run the scripts from there.
 
-## Step 0 — Backlog task or RFC?
+## Before this skill: the route is already decided
 
-Decide **before** scaffolding, and say which route you chose and why. Use a backlog
-task when **all** of these hold:
+This skill does not choose between a backlog task and an RFC. The
+`doc-start-briefing` skill owns that gate and calls this skill with the route
+already chosen. If you were invoked directly and nobody decided the route, stop
+and run `doc-start-briefing` first.
 
-- It ships in **one PR per layer**: at most one backend and one frontend task.
-- It introduces **no new domain entity**, no new table, and no new port.
-- It does **not move a security boundary**: auth, roles, audience/visibility,
-  tenant isolation, CORS, secrets, or anonymous access.
-- There is **no open product decision** — what to build is already agreed, and
-  only the how remains.
-
-If any of these fails, stop and recommend `write-rfc`. Name the criterion that
-failed. A bug fix that needs a migration is a judgment call: the validator warns
-on it, and you should mention it to the user rather than decide silently.
+The validator still warns on RFC signals (a guardrail that adds a migration,
+a third task on the same subject). Report such a warning to the conductor or
+the user; do not resolve it here.
 
 ## Kinds and their templates
 
@@ -185,6 +180,8 @@ After the planning PR merges, execution goes through the `developer` skill:
 
 ## Related skills
 
+- **`doc-start-briefing`** — the upstream conductor. Decides the route and
+  calls this skill.
 - **`write-rfc`** — the heavier route, and where escalated requests go.
 - **`write-tasks`** — the milestone-scoped equivalent of this skill.
 - **`developer`** — executes a backlog task once its planning PR has merged.

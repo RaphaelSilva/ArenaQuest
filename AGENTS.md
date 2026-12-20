@@ -17,23 +17,24 @@ Lean operating guide for Antigravity / Gemini agents working in **ArenaQuest**.
 
 - **`main` is PR-only.** Never commit, merge, or push directly to `main`. Open a PR only after explicit confirmation.
 - **One git worktree per feature/planning unit.** Keep the root checkout on `main` clean. Open planning or feature worktrees under `.worktrees/` (via `make worktree-open` on Linux or `node scripts/git/worktree.mjs` on Windows). Never modify or remove a worktree you did not open.
-- **Planning ships before code.** Every new request passes `write-backlog-task` Step 0: either the **light route** (backlog `.task.md` files) or the **heavy route** (`write-rfc` → `write-feature` → `write-tasks`). Planning merges in a docs-only PR before implementation begins.
+- **Planning ships before code.** Every new request starts in `doc-start-briefing`, which decides the route: either the **light route** (backlog `.task.md` files) or the **heavy route** (`write-rfc` → `write-feature` → `write-tasks`). Planning merges in a docs-only PR before implementation begins.
 - **No implicit production & no secret exposure.** Every production or destructive action requires explicit confirmation. Never print secret values to stdout, logs, or docs.
 - **Check deferred decisions.** Before changing an area mentioned in `CLAUDE.md` → *Deferred product decisions*, surface the parked decision to the user instead of resolving it silently.
 - **Keep skill diagrams in sync.** If a workflow step in `.claude/skills/*/SKILL.md` changes, update [`.claude/skills/README.md`](./.claude/skills/README.md) in the same PR.
 
 ## Project Skills
 
-All 14 project skills live in [`.claude/skills/`](./.claude/skills/README.md) and are registered for Antigravity via [`.agents/skills.json`](./.agents/skills.json).
+All 15 project skills live in [`.claude/skills/`](./.claude/skills/README.md) and are registered for Antigravity via [`.agents/skills.json`](./.agents/skills.json).
 
 ### Primary Documentation & Planning Skills (Windows-friendly, Node `.mjs`)
 
 | Skill | Purpose | Direct Node scripts (Windows / Linux) |
 |---|---|---|
+| `doc-start-briefing` | Planning conductor: route gate, planning branch, open questions, refutation, approval, delegation | none of its own; calls `scripts/git/worktree.mjs` and the scripts below |
 | `write-rfc` | Scaffold & validate RFCs (`docs/product/RFCs/`) | `new-rfc.mjs`, `check-rfc.mjs` (under `.claude/skills/write-rfc/`) |
 | `write-feature` | Derive & validate a milestone from an RFC | `new-feature.mjs`, `check-feature.mjs` (under `.claude/skills/write-feature/`) |
 | `write-tasks` | Break a milestone into `NN-<slug>.task.md` files | `new-task.mjs`, `check-task.mjs` (under `.claude/skills/write-tasks/`) |
-| `write-backlog-task` | Step 0 gate + standalone backlog `.task.md` files | `new-backlog-task.mjs`, `check-backlog-task.mjs` (under `.claude/skills/write-backlog-task/`) |
+| `write-backlog-task` | Standalone backlog `.task.md` files (light route) | `new-backlog-task.mjs`, `check-backlog-task.mjs` (under `.claude/skills/write-backlog-task/`) |
 | `verify-doc-status` | Audit & reconcile doc statuses against code (never edits code) | `driver.mjs` (under `.claude/skills/verify-doc-status/`) |
 
 ### Planning Worktree Workflow on Windows (`pwsh`, no `make` required)
@@ -71,6 +72,14 @@ Because `.claude/skills/` is shared with Claude Code, translate harness-specific
 | `Skill` tool | Read the target skill's `SKILL.md` and follow its instructions |
 | `AskUserQuestion` | `ask_question` tool (or plain-text question for simple yes/no) |
 | `SessionStart` hook (`worktree-sweep`) | Not run automatically; run `node scripts/git/worktree.mjs sweep --dry-run` on demand |
+
+## Per-skill Antigravity notes
+
+After reading any `.claude/skills/<skill>/SKILL.md`, check whether
+`.claude/skills/<skill>/references/antigravity.md` exists. If it does, read it
+before acting. It holds only what differs under Antigravity / Gemini; on
+anything about the environment (shell, paths, subagents, hooks) it wins over
+`SKILL.md`. It never changes a project rule.
 
 ## Where to Look in `CLAUDE.md`
 
