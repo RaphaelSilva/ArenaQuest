@@ -1,6 +1,6 @@
 # Task 05 — Frontend: Read-only profile page (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Frontend Web
@@ -49,16 +49,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/profile/{ownId}` renders the editor of Task 04.
-- [ ] `/profile/{otherId}` renders no input, no *Salvar alterações*, no photo action, no *Financeiro* and no *Senha*.
-- [ ] A response with `contact: null` renders no *Contato* block and no placeholder for it.
-- [ ] A response with `contact` renders the block with its tag, the e-mail, the formatted phone and one pill per true mark.
-- [ ] A bio link renders with `target="_blank"` and `rel="noopener noreferrer nofollow"`; a `#` heading does not outrank the page title.
-- [ ] A `404` shows the not-found state; the page title and the nav chip never show the requested id.
-- [ ] At 390 px the card takes the full width, the contact pairs stack, nothing scrolls sideways; at 1280 px both views match their artboards. Both themes.
-- [ ] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green for the affected component tests.
-- [ ] No diff outside the scope guardrail.
+- [x] `/profile/{ownId}` renders the editor of Task 04.
+- [x] `/profile/{otherId}` renders no input, no *Salvar alterações*, no photo action, no *Financeiro* and no *Senha*.
+- [x] A response with `contact: null` renders no *Contato* block and no placeholder for it.
+- [x] A response with `contact` renders the block with its tag, the e-mail, the formatted phone and one pill per true mark.
+- [x] A bio link renders with `target="_blank"` and `rel="noopener noreferrer nofollow"`; a `#` heading does not outrank the page title.
+- [x] A `404` shows the not-found state; the page title and the nav chip never show the requested id.
+- [x] At 390 px the card takes the full width, the contact pairs stack, nothing scrolls sideways; at 1280 px both views match their artboards. Both themes.
+- [x] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green for the affected component tests.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
