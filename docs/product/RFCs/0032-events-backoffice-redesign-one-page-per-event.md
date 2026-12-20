@@ -1,15 +1,15 @@
 # RFC 0032: Events backoffice redesign: one page per event
 
 **Date:** 2026-12-20
-**Status:** Draft
+**Status:** Proposed
 **Author:** raphaelsilva
+**Revised:** 2026-12-20 (the five Open Questions answered by the owner — R3–R7: four tabs that fit a 390 px bar, *Data e local* merged into *Conteúdo*, *Cobranças* a fifth tab for `admin` only; row menu without *Publicar*; a *Realizado* marker; *Abrir no mural*; no design canvas)
 **Affected:**
 - `apps/web/src/app/(protected)/admin/events/page.tsx` (becomes the *start* screen: search, status filter, the event list, *Novo evento*; the whole list is loaded, not its first 50 rows)
 - `apps/web/src/app/(protected)/admin/events/new/page.tsx` (removed — creation moves to a dialog; the address redirects to the start screen with the dialog open)
 - `apps/web/src/app/(protected)/admin/events/[eventId]/layout.tsx` (new — the event shell: path, title, status, audience, date, actions menu, tab bar; loads the event once for every tab)
-- `apps/web/src/app/(protected)/admin/events/[eventId]/page.tsx` (today the single long form; becomes the *Conteúdo* tab: title, summary, description)
-- `apps/web/src/app/(protected)/admin/events/[eventId]/schedule/page.tsx` (new — the *Data e local* tab)
-- `apps/web/src/app/(protected)/admin/events/[eventId]/audience/page.tsx` (new — the *Público e contato* tab: audience, grants, WhatsApp)
+- `apps/web/src/app/(protected)/admin/events/[eventId]/page.tsx` (today the single long form; becomes the *Conteúdo* tab: title, summary, date and time, location, description)
+- `apps/web/src/app/(protected)/admin/events/[eventId]/audience/page.tsx` (new — the *Público* tab: audience, grants, WhatsApp contact)
 - `apps/web/src/app/(protected)/admin/events/[eventId]/flyer/page.tsx` (new — the *Flyer* tab)
 - `apps/web/src/app/(protected)/admin/events/[eventId]/charges/page.tsx` (new — the *Cobranças* tab, `admin` only; hosts today's `event-charges-panel.tsx`)
 - `apps/web/src/app/(protected)/admin/events/[eventId]/settings/page.tsx` (new — the *Ajustes* tab: status, public address (slug), event id, archive)
@@ -32,8 +32,8 @@
 
 Apply to the admin *Eventos* screen the shape RFC 0029 gave to *Tópicos* and RFC 0030 gives to
 *Tarefas*: **a start screen where the operator picks an event, and one page per event** —
-`/admin/events/{id}` — whose body is a row of tabs: *Conteúdo*, *Data e local*, *Público e
-contato*, *Flyer*, *Cobranças* (admin only) and *Ajustes*. The 464-line form that today holds
+`/admin/events/{id}` — whose body is four tabs — *Conteúdo*, *Público*, *Flyer* and *Ajustes* — plus *Cobranças* for
+`admin` only. Four is the number that fits a 390 px tab bar without scrolling (R3). The 464-line form that today holds
 thirteen fields, two pickers, an uploader, the status buttons and a billing panel in one column
 becomes one job per tab; creation becomes a short dialog; every event and tab gets an address;
 every control works at 390 px. The three backoffice menus end up with the same header, tabs,
@@ -62,7 +62,8 @@ through its own RFC.
 
 **Goals**
 - A start screen at `/admin/events`: search, a status filter, the whole event list, *Novo evento*.
-- A page per event with addressable tabs, usable at 390 px with 44 px touch targets.
+- A page per event with four addressable tabs (five for `admin`), usable at 390 px with 44 px
+  touch targets; the four common tabs fit the phone's bar without sideways scroll.
 - **Full capability parity** with the current screens (§ *Capability parity*), enforced by tests.
 - The same visual identity and interaction rules as the topic and task pages, from
   `components/admin/shared/` — the rule written by M34.
@@ -135,8 +136,8 @@ through its own RFC.
 
 ## Proposed Design
 
-Mock-ups of every screen below (desktop and 390 px): the design canvas named in *References*
-(Q5).
+There is no design canvas for this RFC (R7): every screen is assembled from the components M33
+and M34 already define, and the topic and task pages are the visual reference.
 
 ### 1. Routes
 
@@ -144,8 +145,7 @@ Mock-ups of every screen below (desktop and 390 px): the design canvas named in 
 |---|---|---|
 | `/admin/events` | Start: pick an event | admin, content creator |
 | `/admin/events/{id}` | Event · *Conteúdo* | admin, content creator |
-| `/admin/events/{id}/schedule` | Event · *Data e local* | admin, content creator |
-| `/admin/events/{id}/audience` | Event · *Público e contato* | admin, content creator |
+| `/admin/events/{id}/audience` | Event · *Público* | admin, content creator |
 | `/admin/events/{id}/flyer` | Event · *Flyer* | admin, content creator |
 | `/admin/events/{id}/charges` | Event · *Cobranças* | admin |
 | `/admin/events/{id}/settings` | Event · *Ajustes* | admin, content creator |
@@ -177,9 +177,11 @@ always agree.
   (today it is a server query; with the whole list loaded it does not need to be).
 - **The list** — one row per event, in the API's order (newest start first): title (a link that
   opens it), date and time in the event's timezone (`formatEventWhen`, as today), translated
-  status badge, audience chip, and a ⋯ menu with *Renomear*, *Arquivar* and *Copiar ID*. An event
-  whose end has passed carries a *Realizado* marker, computed the way the API computes "past"
-  (`COALESCE(ends_at, starts_at + 1 day) < now`) — Q3. Archived events sit dimmed in a group after
+  status badge, audience chip, and a ⋯ menu with *Renomear*, *Arquivar* and *Copiar ID* — no
+  *Publicar*, which lives in *Ajustes* only (R4). An event whose end has passed carries a
+  *Realizado* marker, computed the way the API computes "past"
+  (`COALESCE(ends_at, starts_at + 1 day) < now`); there is no separate group, so the order stays
+  the API's (R5). Archived events sit dimmed in a group after
   the live ones under the *Mostrar arquivados* toggle, sharing the rule and the device-kept state
   of the other two menus.
 - **Novo evento** — §4.
@@ -202,29 +204,31 @@ dialog open with today's message on the slug field.
 - **Path** — `Eventos / {title}`; on a phone, one back link to the start screen.
 - **Title + status badge + audience chip**, and the date line under them.
 - **Actions menu (⋯)** — *Renomear*, *Arquivar* (or *Voltar para rascunho* on an archived event),
-  *Copiar ID* — the shared `ActionMenu`. *Abrir no mural* is Q4.
-- **Tab bar** — *Conteúdo*, *Data e local*, *Público e contato*, *Flyer*, *Cobranças* (admin
-  only), *Ajustes*, in that order, from the shared tab bar fed with the event tab table. It scrolls
-  sideways on a phone, as the topic bar does.
+  *Copiar ID* and, on a published event only, *Abrir no mural*, which opens `/events/{slug}` in a
+  new tab (R6) — the shared `ActionMenu`.
+- **Tab bar** — *Conteúdo*, *Público*, *Flyer*, *Ajustes*, then *Cobranças* for `admin` only, in
+  that order, from the shared tab bar fed with the event tab table. The four common labels take
+  about 290 px at today's tab size, so a content creator's bar fits 390 px whole; an admin's fifth
+  tab sits last and, where it does not fit, is reached by the bar's sideways scroll, as the topic
+  bar does (R3).
 
 ### 6. Tabs
 
-Three tabs hold typed state, and each of them has its own *Salvar*, the *Alterações não salvas*
+Two tabs hold typed state, *Conteúdo* and *Público*, and each has its own *Salvar*, the *Alterações não salvas*
 indicator, the sticky save bar on a phone and the unsaved-changes guard; each sends a
-`PATCH /admin/events/{id}` with **only its own fields**. The other three save at once, as today,
-and say so.
+`PATCH /admin/events/{id}` with **only its own fields**. *Flyer* and the *Status*
+section of *Ajustes* save at once, as today, and say so; *Cobranças* is read-only.
 
-**Conteúdo** *(Salvar)* — title, summary (with its hint and 500-character cap) and the Markdown
-description with the *Escrever* / *Visualizar* toggle of the topic and task pages (today there is
-no preview). When the title changes and the stored WhatsApp message contains the stored title, a
-note under the field says the contact message still names the old title and links to *Público e
-contato* — the warning the single form gave in place, kept across tabs.
+**Conteúdo** *(Salvar)* — what the event is and when and where it happens, in that order: title,
+summary (with its hint and 500-character cap), start, end (optional) and timezone, location, then
+the Markdown description with the *Escrever* / *Visualizar* toggle of the topic and task pages
+(today there is no preview). Start and end sit side by side from 640 px and stack below it.
+Validation is today's: title and start required, end after start, the wall time interpreted in the
+chosen timezone through `event-datetime.ts`. When the title changes and the stored WhatsApp
+message contains the stored title, a note under the field says the contact message still names the
+old title and links to *Público* — the warning the single form gave in place, kept across tabs.
 
-**Data e local** *(Salvar)* — start, end (optional, with its hint) and timezone, then location.
-Validation is today's: start required, end after start, the wall time interpreted in the chosen
-timezone through `event-datetime.ts`.
-
-**Público e contato** *(Salvar)* — `AudienceSelector` unchanged (the `public` warning, pickers
+**Público** *(Salvar)* — `AudienceSelector` unchanged (the `public` warning, pickers
 only for `restricted`), then `WhatsappFields` unchanged (number, message, *Usar sugestão*,
 contact label). They share one tab because the `public` warning is about the WhatsApp number.
 *Salvar* sends the `PATCH`, then `replaceAudience` when the audience is `restricted`, and keeps
@@ -275,12 +279,12 @@ any row is uncovered.
 | 6 | Slug locked on a saved event; explicit override; `SlugConflict` message | *Ajustes* → *Endereço público* |
 | 7 | Edit title | *Conteúdo*; *Renomear* in the row menu and the actions menu |
 | 8 | Edit summary and Markdown content | *Conteúdo*, now with *Visualizar* |
-| 9 | Edit location | *Data e local* |
-| 10 | Edit start, end, timezone; start required, end after start | *Data e local*, same validation |
-| 11 | Audience levels, the `public` warning, grants only for `restricted` | *Público e contato*, same `AudienceSelector` |
-| 12 | Grants saved after the event, with their own error | *Público e contato*, same order and message |
-| 13 | WhatsApp number pre-filled, message from the template, *Usar sugestão*, contact label | *Público e contato*, same `WhatsappFields`; the create dialog sends the same prefills |
-| 14 | Warning when the title changes and the message names the old one | Note in *Conteúdo* linking to *Público e contato* |
+| 9 | Edit location | *Conteúdo* |
+| 10 | Edit start, end, timezone; start required, end after start | *Conteúdo*, same validation |
+| 11 | Audience levels, the `public` warning, grants only for `restricted` | *Público*, same `AudienceSelector` |
+| 12 | Grants saved after the event, with their own error | *Público*, same order and message |
+| 13 | WhatsApp number pre-filled, message from the template, *Usar sugestão*, contact label | *Público*, same `WhatsappFields`; the create dialog sends the same prefills |
+| 14 | Warning when the title changes and the message names the old one | Note in *Conteúdo* linking to *Público* |
 | 15 | Upload a flyer, the ceiling stated first; remove it | *Flyer*, same `FlyerSection`; removal confirmed |
 | 16 | Publish, `admin` only; disabled with the reason for a content creator; `403` shown | *Ajustes* → Status |
 | 17 | Unpublish — *Voltar para rascunho* (published → draft) | *Ajustes* → Status |
@@ -289,6 +293,7 @@ any row is uncovered.
 | 20 | No delete anywhere | Unchanged |
 | 21 | Open an event at `/admin/events/{id}` (storage browser, billing charge dialog) | Same address, now the shell on *Conteúdo* |
 | 22 | Content creators author but cannot publish or read charges | Unchanged; *Cobranças* is not in their tab bar |
+| 23 | — (new) | *Abrir no mural* in the actions menu of a published event (R6) |
 
 ## Alternatives Considered
 
@@ -297,34 +302,36 @@ any row is uncovered.
    the mixed save model stays (one *Salvar* among sections that save at once), the phone scroll
    stays at four screens, and the menu stays unlike the other two. **Rejected**: RFC 0030 made the
    pattern the rule for the next menus (R6).
-2. **Fewer tabs — merge *Data e local* into *Conteúdo*.** Four tabs plus *Cobranças*, the count of
-   the other two menus. *Conteúdo* would then hold seven fields and two dates, which is most of the
-   phone scroll this RFC removes. Kept as Q1.
+2. **Six tabs — *Data e local* apart from *Conteúdo*.** A shorter *Conteúdo*, but six labels take
+   about 550 px: on a 390 px phone only three show and *Flyer*, *Ajustes* and *Cobranças* hide
+   behind the sideways scroll. **Rejected** by the owner in favour of four tabs that fit (R3).
 3. **Contact in its own tab, apart from the audience.** Cleaner per tab, but the `public` warning
    is about the WhatsApp number, and splitting them puts the warning and the thing it warns about
    on different screens. **Rejected**.
-4. **Charges inside *Ajustes*.** Avoids a role-dependent tab. But *Ajustes* is where an event is
-   changed, and the charges are a read-only report from another console. **Rejected**.
+4. **Charges inside *Ajustes*, or as a card on *Conteúdo*.** Either keeps every role at four tabs.
+   But *Ajustes* is where an event is changed and *Conteúdo* where it is written, and the charges
+   are a read-only report from another console. **Rejected** by the owner in favour of an
+   admin-only fifth tab (R3).
 5. **Add `GET /v1/admin/events/{id}` so the shell does not page the list.** Smaller reads, but an
    API change, and today's sizes do not need it. **Deferred** to a backend task if the list grows.
 
 ## Implementation Plan
 
-About 4.5 dev days, frontend only. **Precondition: M34 Task 01 (shared components and the written
+About 4 dev days, frontend only. **Precondition: M34 Task 01 (shared components and the written
 pattern) is merged into `main`.** Each phase leaves the screen working.
 
-### Phase 1 — Event shell, context and the move of today's form (~1.5 d)
+### Phase 1 — Event shell, context and the move of today's form (~1 d)
 `AdminEventContext`, the `[eventId]` layout, the event tab table and tab bar, the actions menu,
-the not-found state. *Conteúdo* and *Data e local* are carved out of `EventForm`; until the other
+the not-found state. *Conteúdo* is carved out of `EventForm`; until the other
 tabs exist, the remaining sections render on the base address below them so nothing is lost.
 
-### Phase 2 — *Público e contato*, *Flyer*, *Cobranças* (~1 d)
+### Phase 2 — *Público*, *Flyer*, *Cobranças* (~1 d)
 The three tabs around the existing `AudienceSelector`, `WhatsappFields`, `FlyerSection` and
 `EventChargesPanel`, the role-hidden tab, the title-change note, the flyer removal confirmation.
 
 ### Phase 3 — *Ajustes* (~0.5 d)
 Status with today's transitions and publish gate, *Endereço público* with the slug lock, the id,
-*Arquivar* through `ConfirmDialog`. `PublishControls` and the rest of `EventForm` are deleted.
+*Arquivar* through `ConfirmDialog`, and *Abrir no mural* in the actions menu. `PublishControls` and the rest of `EventForm` are deleted.
 
 ### Phase 4 — Start screen, create dialog and parity pass (~1.5 d)
 The new `/admin/events` with the paged list, search, filter, row menu and archived toggle; the
@@ -335,8 +342,9 @@ check, and a browser run at 390 px and 1280 px for `admin` and `content_creator`
 
 | Risk | Mitigation |
 |---|---|
-| Six tabs (five for a content creator) on a 390 px bar | The shared bar scrolls sideways with 44 px targets, as the topic bar does; Q1 can cut one |
-| Three tabs with their own *Salvar* | Each states its rule; only those three show unsaved state and guard navigation; the other tabs say they save at once |
+| *Conteúdo* is longer than in the other two menus (dates and location join it) | Fields in reading order, dates side by side from 640 px, the sticky save bar on a phone |
+| An admin's fifth tab may not fit a 390 px bar | It is the last one, so the four common tabs stay in view; the bar scrolls sideways with 44 px targets |
+| Two tabs with their own *Salvar*, plus a slug *Salvar* in *Ajustes* | Each states its rule; only those show unsaved state and guard navigation; the other tabs say they save at once |
 | The title-change warning was in-form and now spans two tabs | Derived from stored values (title vs message), so it shows whenever it is true, not only right after a rename (row 14) |
 | Loading the whole list instead of 50 rows | One request per 100 events — what `findById` already does on every edit; the `GET /{id}` route stays an option (Alternative 5) |
 | The shell still pages the list to find one event | Unchanged from today; `replace` avoids re-paging after every write |
@@ -346,6 +354,7 @@ check, and a browser run at 390 px and 1280 px for `admin` and `content_creator`
 ## Success Criteria
 
 - Every row of *Capability parity* passes its test.
+- At 390 px, a content creator's tab bar shows its four tabs with no sideways scroll.
 - At 390 px: creating an event, setting its date, restricting it to a group, uploading a flyer and
   archiving it are each completed with no horizontal page scroll and with controls of at least
   44 px.
@@ -362,21 +371,7 @@ check, and a browser run at 390 px and 1280 px for `admin` and `content_creator`
 
 ## Open Questions
 
-- **Q1 — Six tabs or five?** Recommendation: six as proposed (*Data e local* apart), because the
-  date fields are the ones most often corrected after a draft exists. The alternative merges them
-  into *Conteúdo* (Alternative 2).
-- **Q2 — Row menu contents.** Recommendation: *Renomear*, *Arquivar*, *Copiar ID*, matching
-  *Tarefas*. *Publicar* is not offered in a row, for the same reason RFC 0029 R3 kept it out of
-  the topic header.
-- **Q3 — Mark past events on the start screen?** Recommendation: a *Realizado* marker on the row,
-  computed client-side with the API's own predicate; no separate group, so the order stays the
-  API's. Alternative: two groups, *Próximos* and *Realizados*.
-- **Q4 — *Abrir no mural* in the actions menu?** A link to `/events/{slug}` for a published event.
-  It is a new action (today there is none), though frontend-only. Recommendation: include it,
-  shown only when the event is published.
-- **Q5 — Does the RFC carry its own design canvas,** as RFC 0029 and RFC 0030 did (screens E1–E6,
-  desktop and 390 px)? Recommendation: yes, under `docs/architecture/web/wireframe/project/`
-  before approval.
+None. The five questions this RFC opened with are answered below.
 
 ## Resolved Decisions
 
@@ -384,6 +379,18 @@ check, and a browser run at 390 px and 1280 px for `admin` and `content_creator`
   2026-12-20).
 - **R2 — The pattern of RFC 0029 and RFC 0030 is followed,** from the shared components M34 builds
   (product owner, 2026-12-20; RFC 0030 R6).
+- **R3 — Four tabs, *Cobranças* a fifth for `admin` only.** More than four tabs does not fit a
+  phone, so *Data e local* joins *Conteúdo* and the common tabs are *Conteúdo*, *Público*, *Flyer*,
+  *Ajustes*; *Cobranças* stays its own tab, last, shown to `admin` only (product owner,
+  2026-12-20).
+- **R4 — No *Publicar* in the row menu.** *Renomear*, *Arquivar*, *Copiar ID*, as in *Tarefas*;
+  publishing lives in *Ajustes* only (product owner, 2026-12-20).
+- **R5 — Past events carry a *Realizado* marker,** computed with the API's own predicate; the list
+  is not split into groups (product owner, 2026-12-20).
+- **R6 — *Abrir no mural*** in the actions menu, shown only on a published event; the one new
+  action of this RFC, frontend-only (product owner, 2026-12-20).
+- **R7 — No design canvas.** The screens follow the M33 / M34 components and the topic and task
+  pages directly (product owner, 2026-12-20).
 
 ## References
 
@@ -391,7 +398,7 @@ check, and a browser run at 390 px and 1280 px for `admin` and `content_creator`
   `[eventId]/page.tsx`, `[eventId]/event-charges-panel.tsx`,
   `apps/web/src/components/admin/events/*`, `apps/web/src/lib/admin-events-api.ts`,
   `apps/api/src/routes/admin/events.ts`, `apps/api/src/middleware/publish-gate.ts`
-- Design canvas: to be added (Q5)
+- Design canvas: none (R7); visual reference — the topic pages (M33) and the task pages (M34)
 - Milestone: — (to be derived once approved)
 - Related RFCs: RFC 0029 (topics backoffice — the pattern; implemented), RFC 0030 (tasks backoffice
   — the shared folder and the written rule; M34), RFC 0015 §8 (the event charges panel), RFC 0026
