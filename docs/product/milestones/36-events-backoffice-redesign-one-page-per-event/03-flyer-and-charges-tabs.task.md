@@ -1,6 +1,6 @@
 # Task 03 — Frontend: Flyer and Cobranças tabs (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [36 — Events backoffice redesign: one page per event](./milestone.md)
 **RFC:** [RFC 0032](../../RFCs/0032-events-backoffice-redesign-one-page-per-event.md)
 **Team:** Frontend Web
@@ -51,16 +51,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/events/{id}/flyer` opens the tab after a reload and shows the ceiling before a file is picked.
-- [ ] Uploading a flyer calls presign, `PUT` and finalize as today and the new flyer shows without a reload.
-- [ ] *Remover flyer* sends nothing until confirmed, then `DELETE` once.
-- [ ] As `admin`, the tab bar lists *Cobranças* last and the tab shows today's figures, counts, pending online payment line and *Extras* link.
-- [ ] An event with no price and no charge shows the empty state with the *Extras* link.
-- [ ] As `content_creator`, *Cobranças* is absent from the tab bar, `/admin/events/{id}/charges` shows not-found, and no `adminBilling` call is made.
-- [ ] Usable at 390 px with no horizontal scroll.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/events/{id}/flyer` opens the tab after a reload and shows the ceiling before a file is picked.
+- [x] Uploading a flyer calls presign, `PUT` and finalize as today and the new flyer shows without a reload.
+- [x] *Remover flyer* sends nothing until confirmed, then `DELETE` once.
+- [x] As `admin`, the tab bar lists *Cobranças* last and the tab shows today's figures, counts, pending online payment line and *Extras* link.
+- [x] An event with no price and no charge shows the empty state with the *Extras* link.
+- [x] As `content_creator`, *Cobranças* is absent from the tab bar, `/admin/events/{id}/charges` shows not-found, and no `adminBilling` call is made.
+- [x] Usable at 390 px with no horizontal scroll.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
