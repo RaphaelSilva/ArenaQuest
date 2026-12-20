@@ -18,7 +18,9 @@ You run inside Claude Code, so every step goes through the built-in harness —
 never an external CLI or a shelled-out subprocess:
 
 - **Delegation = the `Agent` tool.** Spawn a subagent (default
-  `subagent_type: general-purpose`) and tell it to invoke the persona skill, e.g.
+  `subagent_type: general-purpose`, **always with `model: "sonnet"`** for the
+  `backend-developer` and `frontend-developer` personas — the owner's standing decision,
+  2026-12-20; repairs included) and tell it to invoke the persona skill, e.g.
   *"Use the `backend-developer` skill to implement only the Backend steps of
   `<plan>` for `<task>`. Commit locally to apps/api. Do not push, merge, switch
   branches, or edit milestone files. On a blocker emit `BLOCKED: …`. End with `##
@@ -195,8 +197,8 @@ Every step below runs **inside the feature worktree**:
 4. **Self-correction (closed-loop healing).** On verification failure, do **not**
    restart from scratch. Capture `git diff` of the attempt + the failing
    stderr/stdout, and re-delegate a **minimal differential repair** to the same
-   persona (escalate the subagent's reasoning — e.g. use a stronger `model` — if the
-   first attempt was on a fast one). Up to **2 repair attempts**; if still failing,
+   persona, still on `model: "sonnet"` (escalate with a sharper prompt — the exact
+   failing assertion, the file and line — not with a different model). Up to **2 repair attempts**; if still failing,
    STOP, preserve the dirty tree, and report the logs.
 5. **Close the task status (parent).** Mark every Acceptance Criterion `[x]`, flip
    `Status: ✅ Done` in the `.task.md`, and commit:
@@ -254,6 +256,8 @@ If a task fails after 2 repairs or its subagent emits `BLOCKED:`:
 ## 6. Non-negotiable invariants
 
 - **Always plan first.** Never skip `.plan.md` generation.
+- **Persona subagents run on `sonnet`.** Every `backend-developer` / `frontend-developer`
+  subagent is spawned with `model: "sonnet"`, first attempt and repairs alike.
 - **Respect persona boundaries.** `backend-developer` never touches `apps/web`; `frontend-developer` never touches `apps/api`. "Both" runs backend → verify → frontend.
 - **English only** in all plans, commits, and subagent prompts.
 - **Parent owns destructive/observable steps** (branches, verification, commits, pushes, merges, status files); subagents only write code and commit locally.
