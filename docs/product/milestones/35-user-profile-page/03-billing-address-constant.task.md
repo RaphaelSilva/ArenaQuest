@@ -1,6 +1,6 @@
 # Task 03 — Backend: Billing address constant and API link builders (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Backend API
@@ -41,13 +41,13 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] A billing reminder's pay line links to `${WEB_BASE_URL}/billing`.
-- [ ] A new checkout's return address is `${WEB_BASE_URL}/billing` with the same query it carries today.
-- [ ] Searching `apps/api` and `packages/shared` for `settings/billing` finds nothing.
-- [ ] The payment and billing specs pass with no assertion removed.
-- [ ] No provider-specific (D1/R2) import leaks into a port or controller.
-- [ ] Changed files lint clean; `make test-api` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] A billing reminder's pay line links to `${WEB_BASE_URL}/billing`.
+- [x] A new checkout's return address is `${WEB_BASE_URL}/billing` with the same query it carries today.
+- [x] Searching `apps/api` and `packages/shared` for `settings/billing` finds nothing.
+- [x] The payment and billing specs pass with no assertion removed.
+- [x] No provider-specific (D1/R2) import leaks into a port or controller.
+- [x] Changed files lint clean; `make test-api` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
