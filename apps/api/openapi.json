@@ -7304,6 +7304,81 @@
         },
         "type": "object"
       },
+      "UserProfileContact": {
+        "additionalProperties": false,
+        "description": "`null` unless the caller is the profile's owner, an `admin` or a `content_creator`",
+        "properties": {
+          "email": {
+            "example": "ana@example.com",
+            "type": "string"
+          },
+          "phone": {
+            "description": "Digits only, 10 to 15, or null",
+            "example": "5511987654321",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneTelegram": {
+            "description": "The number answers on Telegram; always false without a phone",
+            "example": false,
+            "type": "boolean"
+          },
+          "phoneWhatsapp": {
+            "description": "The number answers on WhatsApp; always false without a phone",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "phone",
+          "phoneWhatsapp",
+          "phoneTelegram"
+        ],
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "UserProfileView": {
+        "additionalProperties": false,
+        "properties": {
+          "avatarUrl": {
+            "description": "Presigned GET of the photo (1 h), or null",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "description": "Markdown source, sanitised, at most 500 characters",
+            "example": "Faixa preta, **2º dan**.",
+            "type": "string"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/UserProfileContact"
+          },
+          "id": {
+            "example": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+            "type": "string"
+          },
+          "name": {
+            "example": "Ana Souza",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "bio",
+          "avatarUrl",
+          "contact"
+        ],
+        "type": "object"
+      },
       "ValidationErrorBody": {
         "description": "Validation error response with Zod issues",
         "properties": {
@@ -20567,7 +20642,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
                 }
               }
             },
@@ -21865,6 +21947,53 @@
         "summary": "Finish a submission upload",
         "tags": [
           "topics:submissions"
+        ]
+      }
+    },
+    "/v1/users/{id}/profile": {
+      "get": {
+        "description": "Name, *about me* and photo of an active user, for any signed-in role. `contact` (e-mail, phone and its two marks) is filled only when the caller is the profile's owner or holds `admin` or `content_creator`; for `tutor` and `student` it is `null` and the contact data is not read at all. Any miss — an unknown id, or a user who is not `active` (inactive, pending, banned, the `system` actor) — answers the same `404`; the route never answers `403`. Sent with `Cache-Control: private, no-store`.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "example": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileView"
+                }
+              }
+            },
+            "description": "The profile"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "`NotFound` — no active user has this id"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get a user's profile (read-only)",
+        "tags": [
+          "public:profiles"
         ]
       }
     },
