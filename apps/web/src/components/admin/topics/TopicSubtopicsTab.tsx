@@ -3,11 +3,11 @@
 import { Button } from '@web/components/design-system';
 import { useAdminTopics } from '@web/context/admin-topic-context';
 import { useDict } from '@web/context/dict-context';
-import { ShowArchivedToggle } from './ShowArchivedToggle';
+import { ShowArchivedToggle } from '@web/components/admin/shared/ShowArchivedToggle';
 import { SubtopicList } from './SubtopicList';
-import { Toast, useToast } from './Toast';
+import { Toast, useToast } from '@web/components/admin/shared/Toast';
 import { isArchivedTopic } from './use-archive-topic';
-import { useShowArchived } from './use-show-archived';
+import { useShowArchived } from '@web/components/admin/shared/use-show-archived';
 import { useSubtopicRows } from './use-subtopic-rows';
 
 /**

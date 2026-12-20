@@ -1,6 +1,6 @@
 # Task 04 — Frontend: Etapas tab (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -53,18 +53,18 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/tasks/{id}/stages` opens the tab after a reload; the tab bar reads *Conteúdo*, *Etapas*, then the tabs that exist.
-- [ ] The list shows the stages in their order with position, label and linked-topic count; a task with no stage shows the empty state.
-- [ ] *Nova etapa* with a typed label sends one create request with that label and the stage appears last; no stage is created with a generated name.
-- [ ] *Renomear* sends one update with the trimmed label.
-- [ ] With three stages, *Mover para baixo* on the first sends one reorder request carrying all three ids in the new order; the first stage is not offered *Mover para cima* and the last is not offered *Mover para baixo*.
-- [ ] Dragging a stage to a new place sends the same single reorder request.
-- [ ] *Excluir* sends nothing until confirmed, then one delete.
-- [ ] A failed reorder restores the list and shows a message.
-- [ ] At 390 px the menu is a sheet, every control is at least 44 px and nothing scrolls sideways.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/tasks/{id}/stages` opens the tab after a reload; the tab bar reads *Conteúdo*, *Etapas*, then the tabs that exist.
+- [x] The list shows the stages in their order with position, label and linked-topic count; a task with no stage shows the empty state.
+- [x] *Nova etapa* with a typed label sends one create request with that label and the stage appears last; no stage is created with a generated name.
+- [x] *Renomear* sends one update with the trimmed label.
+- [x] With three stages, *Mover para baixo* on the first sends one reorder request carrying all three ids in the new order; the first stage is not offered *Mover para cima* and the last is not offered *Mover para baixo*.
+- [x] Dragging a stage to a new place sends the same single reorder request.
+- [x] *Excluir* sends nothing until confirmed, then one delete.
+- [x] A failed reorder restores the list and shows a message.
+- [x] At 390 px the menu is a sheet, every control is at least 44 px and nothing scrolls sideways.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

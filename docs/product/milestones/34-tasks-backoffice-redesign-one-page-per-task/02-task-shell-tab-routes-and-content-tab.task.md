@@ -1,6 +1,6 @@
 # Task 02 — Frontend: Task shell, tab routes and the Conteúdo tab (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -55,17 +55,17 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/tasks/{id}` shows the task's path, title, translated status and the *Conteúdo* tab after a reload.
-- [ ] An id that matches no task shows the not-found state with a link to `/admin/tasks`; a role other than `admin` or `content_creator` is sent to the dashboard.
-- [ ] Opening the shell issues one `GET /admin/tasks/{id}` and one `GET /admin/topics`.
-- [ ] Saving sends one `PATCH /admin/tasks/{id}` whose body has exactly `title` and `description`; an empty title is refused before any request.
-- [ ] *Visualizar* renders the typed Markdown with the catalog renderer and *Escrever* returns to the same text.
-- [ ] With unsaved edits, following the path link asks before leaving; declining keeps the text, accepting discards it; a clean form never asks.
-- [ ] Each row of the old list has a link to `/admin/tasks/{id}`, and the old screen still works as before.
-- [ ] At 390 px there is no horizontal page scroll, the save control is in view and every control is at least 44 px.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/tasks/{id}` shows the task's path, title, translated status and the *Conteúdo* tab after a reload.
+- [x] An id that matches no task shows the not-found state with a link to `/admin/tasks`; a role other than `admin` or `content_creator` is sent to the dashboard.
+- [x] Opening the shell issues one `GET /admin/tasks/{id}` and one `GET /admin/topics`.
+- [x] Saving sends one `PATCH /admin/tasks/{id}` whose body has exactly `title` and `description`; an empty title is refused before any request.
+- [x] *Visualizar* renders the typed Markdown with the catalog renderer and *Escrever* returns to the same text.
+- [x] With unsaved edits, following the path link asks before leaving; declining keeps the text, accepting discards it; a clean form never asks.
+- [x] Each row of the old list has a link to `/admin/tasks/{id}`, and the old screen still works as before.
+- [x] At 390 px there is no horizontal page scroll, the save control is in view and every control is at least 44 px.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

@@ -3,7 +3,7 @@
 **Date:** 2026-12-20
 **Status:** Proposed
 **Author:** raphaelsilva
-**Revised:** 2026-12-20 (the five Open Questions answered by the owner — R3–R7: four tabs that fit a 390 px bar, *Data e local* merged into *Conteúdo*, *Cobranças* a fifth tab for `admin` only; row menu without *Publicar*; a *Realizado* marker; *Abrir no mural*; no design canvas)
+**Revised:** 2026-12-20 (merged with `main`: M34 is on `main`, so the shared components exist and the precondition is gone; the milestone is M36, M35 being RFC 0031's; earlier — the five Open Questions answered by the owner — R3–R7: four tabs that fit a 390 px bar, *Data e local* merged into *Conteúdo*, *Cobranças* a fifth tab for `admin` only; row menu without *Publicar*; a *Realizado* marker; *Abrir no mural*; no design canvas)
 **Affected:**
 - `apps/web/src/app/(protected)/admin/events/page.tsx` (becomes the *start* screen: search, status filter, the event list, *Novo evento*; the whole list is loaded, not its first 50 rows)
 - `apps/web/src/app/(protected)/admin/events/new/page.tsx` (removed — creation moves to a dialog; the address redirects to the start screen with the dialog open)
@@ -15,18 +15,17 @@
 - `apps/web/src/app/(protected)/admin/events/[eventId]/settings/page.tsx` (new — the *Ajustes* tab: status, public address (slug), event id, archive)
 - `apps/web/src/context/admin-event-context.tsx` (new — the event, `loading`, `error`, `refresh` and `replace`, shared by the shell and the tabs)
 - `apps/web/src/components/admin/events/*` (the 464-line `EventForm` and `PublishControls` are split into the start screen, the shell, the create dialog and one form per tab; `AudienceSelector`, `WhatsappFields`, `SlugField`, `FlyerSection`, `event-datetime.ts` and `event-slug.ts` are kept and re-homed)
-- `apps/web/src/components/admin/shared/*` (consumed as M34 leaves it; a prop a component lacks is the only change allowed — §7)
+- `apps/web/src/components/admin/shared/*` (consumed as M34 left it; a prop a component lacks is the only change allowed — §7)
+- `docs/architecture/web/design-system-spec.md` (§7 lists *Eventos* among the menus it applies to)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (new strings, identical keys)
 - `apps/web/src/app/(protected)/admin/events/__tests__/*`, `components/admin/events/__tests__/*` (rewritten per screen; every parity row gets a test)
 
 ---
 
-> **Builds on RFC 0029 / M33 and RFC 0030 / M34.** RFC 0029 (topics) is implemented and released.
-> RFC 0030 (tasks) is approved and **M34 is not yet implemented**: its Phase 1 moves the
-> non-topic components to `components/admin/shared/` and writes the *Backoffice: start screen +
-> one page per item* section into `docs/architecture/web/design-system-spec.md`. This RFC applies
-> that written rule to *Eventos* and **starts only after M34 Task 01 is merged** (see
-> *Implementation Plan*).
+> **Builds on RFC 0029 / M33 and RFC 0030 / M34**, both on `main` (M34 merged in PR #106). M34
+> moved the non-topic components to `components/admin/shared/` and wrote §7 *Backoffice: start
+> screen + one page per item* into `docs/architecture/web/design-system-spec.md`. This RFC is the
+> "own RFC" that §7 asks of the events menu, and applies its rules to *Eventos*.
 
 ## Summary
 
@@ -256,10 +255,13 @@ event has no price and no charge, with the same link to the *Extras* tab.
 
 ### 7. Shared components
 
-Everything the pattern needs comes from `components/admin/shared/` as M34 leaves it:
-`ConfirmDialog`, `Toast` / `useToast`, `SettingsSection`, the id-copy section, the *Escrever /
-Visualizar* field, the sticky save bar, `ShowArchivedToggle` + `device-store`, the not-found state,
-the tab bar fed by a tab table, `ActionMenu` and `useUnsavedChangesGuard`. If one of them lacks a
+Everything the pattern needs comes from `components/admin/shared/` as M34 left it — `TabBar`,
+`SaveBar`, `MarkdownField`, `ConfirmDialog`, `Toast` / `useToast`, `SettingsSection`,
+`IdCopySection`, `NotFoundState`, `ShowArchivedToggle` + `useShowArchived` + `device-store` — plus
+`ActionMenu` (`components/admin/`) and `useUnsavedChangesGuard` (`hooks/`), following the rules of
+`design-system-spec.md` §7.1. As §7 asks, the events menu keeps thin wrappers in
+`components/admin/events/` that feed each shared piece from its dictionary namespace. When the
+milestone is done, §7's opening line lists *Eventos* beside *Tópicos* and *Tarefas*. If one of them lacks a
 prop this RFC needs (for example a tab entry hidden by role), the prop is added there with a test,
 and the topic and task tests stay green. Nothing event-specific moves into the shared folder, and
 no shared component is forked into `components/admin/events/`.
@@ -317,8 +319,8 @@ any row is uncovered.
 
 ## Implementation Plan
 
-About 4 dev days, frontend only. **Precondition: M34 Task 01 (shared components and the written
-pattern) is merged into `main`.** Each phase leaves the screen working.
+About 4 dev days, frontend only. The shared components and the written pattern are on `main`
+(M34). Each phase leaves the screen working.
 
 ### Phase 1 — Event shell, context and the move of today's form (~1 d)
 `AdminEventContext`, the `[eventId]` layout, the event tab table and tab bar, the actions menu,
@@ -348,7 +350,7 @@ check, and a browser run at 390 px and 1280 px for `admin` and `content_creator`
 | The title-change warning was in-form and now spans two tabs | Derived from stored values (title vs message), so it shows whenever it is true, not only right after a rename (row 14) |
 | Loading the whole list instead of 50 rows | One request per 100 events — what `findById` already does on every edit; the `GET /{id}` route stays an option (Alternative 5) |
 | The shell still pages the list to find one event | Unchanged from today; `replace` avoids re-paging after every write |
-| M34 slips, and the shared folder does not exist yet | This RFC does not start before M34 Task 01; it does not fork the topic components |
+| A shared piece lacks something events need | The prop is added in `components/admin/shared/` with a test; the topic and task tests stay green; nothing is forked |
 | A parity row is dropped | The parity table is the acceptance list, one named test per row |
 
 ## Success Criteria
@@ -399,7 +401,7 @@ None. The five questions this RFC opened with are answered below.
   `apps/web/src/components/admin/events/*`, `apps/web/src/lib/admin-events-api.ts`,
   `apps/api/src/routes/admin/events.ts`, `apps/api/src/middleware/publish-gate.ts`
 - Design canvas: none (R7); visual reference — the topic pages (M33) and the task pages (M34)
-- Milestone: [M35](../milestones/35-events-backoffice-redesign-one-page-per-event/milestone.md)
+- Milestone: [M36](../milestones/36-events-backoffice-redesign-one-page-per-event/milestone.md)
 - Related RFCs: RFC 0029 (topics backoffice — the pattern; implemented), RFC 0030 (tasks backoffice
-  — the shared folder and the written rule; M34), RFC 0015 §8 (the event charges panel), RFC 0026
+  — the shared folder and the written rule; M34, merged), RFC 0015 §8 (the event charges panel), RFC 0026
   §7 (pending online payment flag)

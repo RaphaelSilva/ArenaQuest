@@ -5,11 +5,11 @@ import { useAdminTopics } from '@web/context/admin-topic-context';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { CreateTopicInput, TopicNode } from '@web/lib/admin-topics-api';
-import { ConfirmDialog } from './ConfirmDialog';
+import { ConfirmDialog } from '@web/components/admin/shared/ConfirmDialog';
 import { CreateTopicModal } from './CreateTopicModal';
 import { MoveTopicDialog } from './MoveTopicDialog';
 import { RenameTopicDialog } from './RenameTopicDialog';
-import type { ShowToast } from './Toast';
+import type { ShowToast } from '@web/components/admin/shared/Toast';
 import { useArchiveTopic } from './use-archive-topic';
 
 export type TopicActions = {
