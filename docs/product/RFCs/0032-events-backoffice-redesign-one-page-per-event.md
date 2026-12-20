@@ -399,7 +399,7 @@ None. The five questions this RFC opened with are answered below.
   `apps/web/src/components/admin/events/*`, `apps/web/src/lib/admin-events-api.ts`,
   `apps/api/src/routes/admin/events.ts`, `apps/api/src/middleware/publish-gate.ts`
 - Design canvas: none (R7); visual reference — the topic pages (M33) and the task pages (M34)
-- Milestone: — (to be derived once approved)
+- Milestone: [M35](../milestones/35-events-backoffice-redesign-one-page-per-event/milestone.md)
 - Related RFCs: RFC 0029 (topics backoffice — the pattern; implemented), RFC 0030 (tasks backoffice
   — the shared folder and the written rule; M34), RFC 0015 §8 (the event charges panel), RFC 0026
   §7 (pending online payment flag)
