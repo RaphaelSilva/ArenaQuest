@@ -6,7 +6,7 @@ import { ErrorBody } from '@api/openapi/components/errors';
 import { respondWith } from '@api/routes/_shared/envelope';
 
 /**
- * The caller's own profile (RFC 0031 §5). Mounted under `/v1/me`, whose sub-app
+ * The caller's own profile (RFC 0031 §5) and its photo (§6). Mounted under `/v1/me`, whose sub-app
  * already applies `authGuard`; any role may call it and the subject is always
  * the token's `sub` — nothing in the path, the query or the body names a user.
  */
@@ -70,6 +70,75 @@ export const updateMyProfileRoute = createRoute({
   },
 });
 
+/**
+ * Documented like the profile write: every field `unknown`, the controller's
+ * strict schema being the one validator.
+ */
+const PresignAvatarBodySchema = z
+  .object({
+    fileName: z.unknown().openapi({ type: 'string', description: 'The original file name, 1 to 255 characters; it only names the stored object', example: 'foto.jpg' }),
+    contentType: z.unknown().openapi({ type: 'string', enum: ['image/jpeg', 'image/png', 'image/webp'], example: 'image/jpeg' }),
+    sizeBytes: z.unknown().openapi({ type: 'integer', description: 'The exact size of the file to upload, at most 5 MB (5 242 880 bytes)', example: 48213 }),
+  })
+  .passthrough()
+  .openapi('PresignAvatarBody', { additionalProperties: false });
+
+const AvatarUploadSchema = z
+  .object({
+    uploadUrl: z.string().openapi({ description: 'Presigned PUT. Send the file as the body, with `Content-Type` equal to the declared `contentType`', example: 'https://storage.example.com/avatars/…?X-Amz-Signature=…' }),
+    expiresAt: z.string().openapi({ description: 'ISO-8601 instant the URL stops working (one hour)', example: '2026-12-20T13:00:00.000Z' }),
+  })
+  .openapi('AvatarUpload');
+
+export const presignMyAvatarRoute = createRoute({
+  method: 'post',
+  path: '/profile/avatar/presign',
+  summary: 'Start a profile photo upload',
+  description:
+    'Reserves a key under `avatars/{userId}/` and returns a presigned PUT for it. The body is **strict**. `contentType` must be `image/jpeg`, `image/png` or `image/webp` and `sizeBytes` at most 5 MB. An earlier upload that was never finalized is deleted. The current photo keeps being shown until `finalize` succeeds. Limited to 10 per hour per user, every attempt counted. Sent with `Cache-Control: private, no-store`.',
+  tags: TAGS,
+  security: SECURITY,
+  request: { body: { ...json(PresignAvatarBodySchema), required: true } },
+  responses: {
+    200: { description: 'Where to PUT the file, and until when', ...json(AvatarUploadSchema) },
+    400: error('`BadRequest` — `field` is `fileName`, `contentType` or `sizeBytes` when there is one; `detail` is `Invalid`, `UnknownField`, `UnsupportedMediaType` or `FileTooLarge` (with `maxBytes`)'),
+    404: notFound,
+    429: error('`TooManyRequests` — over 10 presigns in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again'),
+    502: error('`StorageUnavailable` — the storage could not be reached; nothing changed'),
+  },
+});
+
+export const finalizeMyAvatarRoute = createRoute({
+  method: 'post',
+  path: '/profile/avatar/finalize',
+  summary: 'Finish a profile photo upload',
+  description:
+    'Takes no body. Checks the uploaded object — its length within the 5 MB ceiling, its stored type when the storage reports one, and the declared image type\'s signature in its first bytes — then makes it the photo and deletes the one it replaced. A failed check deletes the uploaded object and forgets the upload; the previous photo is untouched. Sent with `Cache-Control: private, no-store`.',
+  tags: TAGS,
+  security: SECURITY,
+  responses: {
+    200: { description: 'The profile, `avatarUrl` pointing at the new photo', ...json(ProfileSchema) },
+    404: notFound,
+    409: error('`AVATAR_NOT_PENDING` — no upload is waiting (none presigned, already finalized, or replaced by a newer presign)'),
+    422: error('`UPLOAD_MISMATCH` — the stored file is not an image of the declared type or is over the limit; it was deleted. `NotUploaded` — nothing was PUT yet; the upload is still waiting'),
+    502: error('`StorageUnavailable` — the storage could not be reached; the upload is still waiting'),
+  },
+});
+
+export const deleteMyAvatarRoute = createRoute({
+  method: 'delete',
+  path: '/profile/avatar',
+  summary: 'Remove my profile photo',
+  description:
+    'Removes the photo and any upload still waiting, with their stored objects. Idempotent: with no photo it is still a `200`. Sent with `Cache-Control: private, no-store`.',
+  tags: TAGS,
+  security: SECURITY,
+  responses: {
+    200: { description: 'The profile, `avatarUrl: null`', ...json(ProfileSchema) },
+    404: notFound,
+  },
+});
+
 /** Set after the handler, so a refusal — a `400`, a `404` — carries it too. */
 const privateNoStore: MiddlewareHandler = async (c, next) => {
   await next();
@@ -86,6 +155,7 @@ export function buildMeProfileRouter(deps: { controller: ProfileController }): O
   });
 
   router.use('/profile', privateNoStore);
+  router.use('/profile/*', privateNoStore);
 
   router.openapi(getMyProfileRoute, async (c) => {
     const result = await controller.getOwn(c.get('user').sub);
@@ -94,6 +164,24 @@ export function buildMeProfileRouter(deps: { controller: ProfileController }): O
 
   router.openapi(updateMyProfileRoute, async (c) => {
     const result = await controller.updateOwn(c.get('user').sub, c.req.valid('json'));
+    return respondWith(c, result) as any;
+  });
+
+  router.openapi(presignMyAvatarRoute, async (c) => {
+    const result = await controller.presignAvatar(c.get('user').sub, c.req.valid('json'));
+    if (!result.ok && result.status === 429) {
+      c.header('Retry-After', String(result.meta?.retryAfterSeconds ?? 1));
+    }
+    return respondWith(c, result) as any;
+  });
+
+  router.openapi(finalizeMyAvatarRoute, async (c) => {
+    const result = await controller.finalizeAvatar(c.get('user').sub);
+    return respondWith(c, result) as any;
+  });
+
+  router.openapi(deleteMyAvatarRoute, async (c) => {
+    const result = await controller.deleteAvatar(c.get('user').sub);
     return respondWith(c, result) as any;
   });
 

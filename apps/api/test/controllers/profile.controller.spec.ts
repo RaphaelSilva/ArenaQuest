@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { ProfileController } from '@api/controllers/profile.controller';
 import type {
+  IRateLimiter,
+  IStorageAdapter,
   IUserProfileRepository,
   IUserRepository,
   OwnProfileRecord,
@@ -16,6 +18,17 @@ import type { ControllerResult } from '@api/core/result';
 // ---------------------------------------------------------------------------
 
 const USER_ID = 'user-profile-1';
+
+// The photo has its own spec, `profile-avatar.controller.spec.ts`; no test in
+// this file has a photo, so neither port is ever reached.
+const NO_STORAGE = {} as unknown as IStorageAdapter;
+const NO_LIMITER = {} as unknown as IRateLimiter;
+const NO_PHOTO_METHODS = {
+  setPendingAvatar: async () => null,
+  promotePendingAvatar: async () => null,
+  clearAvatar: async () => [],
+  listStalePending: async () => [],
+} satisfies Partial<IUserProfileRepository>;
 
 interface Stored {
   name: string;
@@ -60,6 +73,7 @@ function makeDeps(initial: Partial<Stored> | null = {}) {
         name: state.name,
         email: state.email,
         hasPassword: state.hasPassword,
+        pendingAvatar: null,
       };
     },
     // Mirrors the adapter's contract: fields present only, no mark without a number.
@@ -78,6 +92,7 @@ function makeDeps(initial: Partial<Stored> | null = {}) {
     // The read-only view has its own fixture, `makeViewDeps`, below.
     getPublic: async () => null,
     getContact: async () => null,
+    ...NO_PHOTO_METHODS,
   };
 
   const users = {
@@ -88,7 +103,7 @@ function makeDeps(initial: Partial<Stored> | null = {}) {
     },
   } as unknown as IUserRepository;
 
-  return { controller: new ProfileController(profiles, users), upserts, nameUpdates, state };
+  return { controller: new ProfileController(profiles, users, NO_STORAGE, NO_LIMITER), upserts, nameUpdates, state };
 }
 
 function expectBadRequest(result: ControllerResult<unknown>, field?: string): void {
@@ -380,8 +395,9 @@ function makeViewDeps(opts: { visible?: boolean; contactGone?: boolean } = {}) {
       if (opts.contactGone || userId !== TARGET_ID) return null;
       return { email: 'ana@example.com', phone: '5511987654321', phoneWhatsapp: true, phoneTelegram: false };
     },
+    ...NO_PHOTO_METHODS,
   } satisfies IUserProfileRepository;
-  const controller = new ProfileController(profiles, {} as unknown as IUserRepository);
+  const controller = new ProfileController(profiles, {} as unknown as IUserRepository, NO_STORAGE, NO_LIMITER);
   return { controller, calls };
 }
 
