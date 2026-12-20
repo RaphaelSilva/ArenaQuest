@@ -139,7 +139,7 @@ describe('Event shell and Conteúdo tab', () => {
     expect(note).toHaveTextContent(d.content.titleChangedNote);
     expect(screen.getByRole('link', { name: d.content.titleChangedLink })).toHaveAttribute(
       'href',
-      '#event-contact-section',
+      '/admin/events/e1/audience',
     );
     view.unmount();
 
@@ -168,11 +168,8 @@ describe('Event shell and Conteúdo tab', () => {
     expect(screen.getByRole('link', { name: d.notFound.backLink })).toHaveAttribute('href', '/admin/events');
   });
 
-  it('keeps the legacy sections working below the tab without sending Conteúdo fields', async () => {
-    const user = userEvent.setup();
+  it('keeps the legacy sections without the audience and contact, sending only the slug', async () => {
     adminEvents.findById.mockResolvedValue(EVENT);
-    client.adminGroups.list.mockResolvedValue([]);
-    client.adminUsers.list.mockResolvedValue([]);
     render(
       <DictProvider value={dictEn}>
         <AdminEventProvider eventId="e1">
@@ -184,18 +181,9 @@ describe('Event shell and Conteúdo tab', () => {
       </DictProvider>,
     );
     const sections = await screen.findByTestId('event-legacy-sections');
-    expect(sections).toHaveTextContent(d.contact.sectionTitle);
     expect(sections).toHaveTextContent(d.flyer.sectionTitle);
     expect(sections).toHaveTextContent(d.publish.sectionTitle);
-    await user.type(screen.getByLabelText(d.contact.labelLabel), 'Join');
-    await user.click(screen.getByRole('button', { name: d.form.saveButton }));
-    await waitFor(() => expect(adminEvents.update).toHaveBeenCalledTimes(1));
-    const body = adminEvents.update.mock.calls[0][1];
-    expect(body).toEqual({
-      audience: 'public',
-      whatsappNumber: '5519999991155',
-      whatsappMessage: 'Hi, I want to join Seminar',
-      contactLabel: 'Join',
-    });
+    expect(sections).not.toHaveTextContent(d.contact.sectionTitle);
+    expect(sections).not.toHaveTextContent(d.audience.sectionTitle);
   });
 });

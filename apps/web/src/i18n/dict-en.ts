@@ -399,6 +399,13 @@ export const dictEn = {
       tabs: {
         navLabel: 'Event sections',
         content: 'Content',
+        audience: 'Audience',
+      },
+      audienceTab: {
+        unsaved: 'Unsaved changes',
+        save: 'Save',
+        saved: 'Audience and contact saved',
+        leaveConfirm: 'There are unsaved changes. Leave this page and discard them?',
       },
       content: {
         modeLabel: 'Editor mode',

@@ -398,6 +398,13 @@ export const dictPt = {
       tabs: {
         navLabel: 'Seções do evento',
         content: 'Conteúdo',
+        audience: 'Público',
+      },
+      audienceTab: {
+        unsaved: 'Alterações não salvas',
+        save: 'Salvar',
+        saved: 'Público e contato salvos',
+        leaveConfirm: 'Há alterações não salvas. Sair desta página e descartá-las?',
       },
       content: {
         modeLabel: 'Modo do editor',
