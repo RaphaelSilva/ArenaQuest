@@ -34,6 +34,26 @@ describe('createProfileApi', () => {
     });
   });
 
+  it('reads someone else\'s profile from /users/{id}/profile', async () => {
+    const view = { id: 'u2', name: 'Ana Souza', bio: '', avatarUrl: null, contact: null };
+    const http = transport(200, view);
+    await expect(createProfileApi(http).getUserProfile('u2')).resolves.toEqual(view);
+    expect(http).toHaveBeenCalledWith('GET', '/users/u2/profile', undefined);
+  });
+
+  it('escapes the id it puts in the path', async () => {
+    const http = transport(404, { error: 'NotFound' });
+    await createProfileApi(http).getUserProfile('../me').catch(() => {});
+    expect(http).toHaveBeenCalledWith('GET', '/users/..%2Fme/profile', undefined);
+  });
+
+  it('reports any miss on a read-only profile as NotFound', async () => {
+    const http = transport(404, { error: 'NotFound' });
+    const error = await createProfileApi(http).getUserProfile('nobody').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProfileApiError);
+    expect((error as ProfileApiError).code).toBe('NotFound');
+  });
+
   it('carries the field and the code of a refusal', async () => {
     const http = transport(400, { error: 'BadRequest', field: 'phone', detail: 'InvalidPhone' });
     const error = await createProfileApi(http).updateProfile({ phone: '1' }).catch((e: unknown) => e);

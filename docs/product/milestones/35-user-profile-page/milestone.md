@@ -165,7 +165,7 @@ Ten tasks in the RFC's three phases, backend and frontend in separate files.
 | 02 | [Read-only profile view by user id](./02-read-only-profile-view.task.md) | 1 | Backend | ✅ Done |
 | 03 | [Billing address constant and API link builders](./03-billing-address-constant.task.md) | 1 | Backend | ✅ Done |
 | 04 | [Profile page, password dialog and nav chip](./04-profile-page-password-dialog-nav-chip.task.md) | 1 | Frontend | ✅ Done |
-| 05 | [Read-only profile page](./05-read-only-profile-page.task.md) | 1 | Frontend | ☐ Open |
+| 05 | [Read-only profile page](./05-read-only-profile-page.task.md) | 1 | Frontend | ✅ Done |
 | 06 | [Billing at /billing and settings removed](./06-billing-route-and-settings-removal.task.md) | 1 | Frontend | ✅ Done |
 | 07 | [Avatar upload lifecycle](./07-avatar-upload-lifecycle.task.md) | 2 | Backend | ☐ Open |
 | 08 | [Avatar field and photo surfaces](./08-avatar-field-and-photo-surfaces.task.md) | 2 | Frontend | ☐ Open |

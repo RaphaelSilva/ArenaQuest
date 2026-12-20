@@ -3385,6 +3385,21 @@ export const dictPt = {
       open: 'Alterar senha',
       googleOnly: 'Você entra com o Google. Para criar uma senha, use "Esqueci a senha" na tela de login.',
     },
+    view: {
+      eyebrow: 'Perfil',
+      loading: 'Carregando perfil…',
+      loadError: 'Não foi possível carregar este perfil. Tente novamente.',
+      emptyBio: 'Ainda não escreveu sobre si.',
+      contact: {
+        title: 'Contato',
+        staffOnly: 'Visível só para a equipe',
+        noPhone: 'Não informado',
+      },
+      notFound: {
+        title: 'Perfil não encontrado',
+        body: 'Este perfil não existe ou não está disponível.',
+      },
+    },
   },
   layout: {
     standingBanner: {
