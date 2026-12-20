@@ -8,9 +8,16 @@ import type { Profile } from '@web/lib/profile-api';
  * The signed-in user's own profile (RFC 0031 §7), loaded once per session and
  * shared by the navigation chip and the profile page.
  *
+ * A photo address in it is signed for one hour (§6). When the tab is looked at
+ * again with a profile loaded more than 50 minutes ago that carries one, the
+ * profile is read again, so the photo does not expire on screen.
+ *
  * It is deliberately separate from the auth context: roles and identity keep
  * coming from the token, and nothing here decides what a user may do.
  */
+/** How old a loaded profile may be before its signed photo address is renewed. */
+export const AVATAR_URL_MAX_AGE_MS = 50 * 60 * 1000;
+
 export type ProfileStatus = 'loading' | 'ready' | 'error';
 
 type ProfileContextValue = {
@@ -36,29 +43,56 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfileState] = useState<Profile | null>(null);
   const [status, setStatus] = useState<ProfileStatus>('loading');
   const aliveRef = useRef(true);
+  // What the focus handler reads: the photo address in hand, and when the API issued it.
+  const avatarUrlRef = useRef<string | null>(null);
+  const loadedAtRef = useRef(0);
+  const renewingRef = useRef(false);
+
+  const store = useCallback((next: Profile) => {
+    avatarUrlRef.current = next.avatarUrl;
+    loadedAtRef.current = Date.now();
+    setProfileState(next);
+    setStatus('ready');
+  }, []);
 
   const refresh = useCallback(async () => {
     try {
       const loaded = await clientRef.current.profile.getProfile();
       if (!aliveRef.current) return;
-      setProfileState(loaded);
-      setStatus('ready');
+      store(loaded);
     } catch {
       if (!aliveRef.current) return;
       setStatus((current) => (current === 'ready' ? current : 'error'));
     }
-  }, []);
+  }, [store]);
 
-  const setProfile = useCallback((next: Profile) => {
-    setProfileState(next);
-    setStatus('ready');
-  }, []);
+  // Every profile the API returns carries a freshly signed address.
+  const setProfile = store;
 
   useEffect(() => {
     aliveRef.current = true;
     void refresh();
     return () => {
       aliveRef.current = false;
+    };
+  }, [refresh]);
+
+  useEffect(() => {
+    // `focus` and `visibilitychange` often arrive together: one renewal at a time.
+    function renewAgeingPhoto() {
+      if (document.visibilityState !== 'visible' || renewingRef.current) return;
+      if (avatarUrlRef.current === null) return;
+      if (Date.now() - loadedAtRef.current <= AVATAR_URL_MAX_AGE_MS) return;
+      renewingRef.current = true;
+      void refresh().finally(() => {
+        renewingRef.current = false;
+      });
+    }
+    window.addEventListener('focus', renewAgeingPhoto);
+    document.addEventListener('visibilitychange', renewAgeingPhoto);
+    return () => {
+      window.removeEventListener('focus', renewAgeingPhoto);
+      document.removeEventListener('visibilitychange', renewAgeingPhoto);
     };
   }, [refresh]);
 
