@@ -6,6 +6,7 @@ import { useAuth } from '@web/hooks/use-auth';
 import { Spinner } from '@web/components/spinner';
 import { Nav } from '@web/components/layout/nav';
 import { SidebarProvider } from '@web/context/sidebar-context';
+import { ProfileProvider } from '@web/context/profile-context';
 import { StandingBanner } from '@web/components/billing/standing-banner';
 import { rememberDestination } from '@web/lib/post-login-destination';
 
@@ -33,15 +34,19 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
   if (user === null) return null;
 
   return (
-    <SidebarProvider>
-      <div className="flex h-dvh flex-col overflow-hidden">
-        <Nav />
-        {/* An informational notice only: it wraps nothing, guards nothing and
-            withholds nothing below it. `{children}` renders unchanged either
-            way — see `standing-banner.tsx`. */}
-        <StandingBanner />
-        <div className="flex flex-1 flex-col overflow-hidden">{children}</div>
-      </div>
-    </SidebarProvider>
+    // Mounted only once a session exists, so the one profile read it makes
+    // already carries the access token.
+    <ProfileProvider>
+      <SidebarProvider>
+        <div className="flex h-dvh flex-col overflow-hidden">
+          <Nav />
+          {/* An informational notice only: it wraps nothing, guards nothing and
+              withholds nothing below it. `{children}` renders unchanged either
+              way — see `standing-banner.tsx`. */}
+          <StandingBanner />
+          <div className="flex flex-1 flex-col overflow-hidden">{children}</div>
+        </div>
+      </SidebarProvider>
+    </ProfileProvider>
   );
 }
