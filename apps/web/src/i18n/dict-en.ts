@@ -3379,6 +3379,21 @@ export const dictEn = {
       open: 'Change password',
       googleOnly: 'You sign in with Google. To create a password, use "Forgot password" on the login screen.',
     },
+    view: {
+      eyebrow: 'Profile',
+      loading: 'Loading profile…',
+      loadError: 'This profile could not be loaded. Please try again.',
+      emptyBio: 'Has not written about themselves yet.',
+      contact: {
+        title: 'Contact',
+        staffOnly: 'Visible to staff only',
+        noPhone: 'Not provided',
+      },
+      notFound: {
+        title: 'Profile not found',
+        body: 'This profile does not exist or is not available.',
+      },
+    },
   },
   layout: {
     standingBanner: {
