@@ -217,8 +217,8 @@ Out of scope (explicit, from RFC 0032 Non-Goals):
 
 ## 5. Task Breakdown
 
-The task files are authored next with `write-tasks`; the rows below are the planned split,
-following RFC 0032 *Implementation Plan*.
+Six frontend tasks, following RFC 0032 *Implementation Plan*. Task 01 also depends on M34 Task 01
+(the shared components folder) being merged into `main`.
 
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
