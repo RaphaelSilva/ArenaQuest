@@ -84,7 +84,7 @@ const TODAYS_NOTICES: MailMessage[] = [
 
 /** The label's web origin, with the trailing slash an operator may leave on it. */
 const WEB_BASE_URL = 'https://dojo.example/';
-const STATEMENT_URL = 'https://dojo.example/settings/billing';
+const STATEMENT_URL = 'https://dojo.example/billing';
 const PAY_TEXT = `You can pay online from your statement: ${STATEMENT_URL}`;
 const PAY_HTML = `You can pay online from <a href="${STATEMENT_URL}">your statement</a>.`;
 
@@ -432,7 +432,7 @@ describe('BillingService.runBillingCycle — the extras rail', () => {
       const notices = await twoNotices('USD');
       expect(notices).toHaveLength(2);
       for (const message of notices) {
-        expect(message.text).not.toContain('settings/billing');
+        expect(message.text).not.toContain(STATEMENT_URL);
         expect(message.html).not.toContain('href=');
       }
     });

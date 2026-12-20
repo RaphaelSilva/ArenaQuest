@@ -846,8 +846,8 @@ describe('GatewayService.createCheckout', () => {
       payer: { id: STUDENT, name: 'Ana', email: 'ana@example.com' },
       methods: ['pix', 'card'],
       returnUrls: {
-        success: `https://app.example.com/settings/billing?checkout=${checkout.checkoutId}&outcome=success`,
-        cancel: `https://app.example.com/settings/billing?checkout=${checkout.checkoutId}&outcome=cancel`,
+        success: `https://app.example.com/billing?checkout=${checkout.checkoutId}&outcome=success`,
+        cancel: `https://app.example.com/billing?checkout=${checkout.checkoutId}&outcome=cancel`,
       },
       // No API origin was given: the provider falls back to its dashboard registration.
       notificationUrl: null,

@@ -460,7 +460,7 @@ describe('checkouts and pay options', () => {
         payer: { id: world.studentId, name: 'Student', email: `s-${world.studentId}@example.com` },
       });
       expect(request.returnUrls.success).toMatch(
-        new RegExp(`/settings/billing\\?checkout=${created.checkoutId}&outcome=success$`),
+        new RegExp(`/billing\\?checkout=${created.checkoutId}&outcome=success$`),
       );
       expect(request.returnUrls.cancel).toMatch(/&outcome=cancel$/);
       expect(await rowsFor(world.invoiceId)).toEqual([
