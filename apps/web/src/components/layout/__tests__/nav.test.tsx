@@ -20,6 +20,7 @@ import { dictEn } from '@web/i18n/dict-en';
 let pathname = '/dashboard';
 let roles: RoleName[] = [];
 let drawerOpen = false;
+let profile: Profile | null = null;
 
 vi.mock('next/navigation', () => ({
   usePathname: () => pathname,
@@ -34,6 +35,10 @@ vi.mock('@web/context/sidebar-context', () => ({
   useSidebar: () => ({ isOpen: drawerOpen, open: vi.fn(), close: vi.fn(), toggle: vi.fn() }),
 }));
 
+vi.mock('@web/context/profile-context', () => ({
+  useProfile: () => ({ profile, status: profile ? 'ready' : 'loading', refresh: vi.fn(), setProfile: vi.fn() }),
+}));
+
 // The toggle reads the theme store through `matchMedia`, which jsdom does not
 // implement, and it has its own suite. Nothing here is about the theme.
 vi.mock('../theme-toggle', () => ({
@@ -41,6 +46,20 @@ vi.mock('../theme-toggle', () => ({
 }));
 
 import { Nav } from '../nav';
+import type { Profile } from '@web/lib/profile-api';
+
+const marina: Profile = {
+  id: 'u1',
+  name: 'Marina Tavares',
+  email: 'marina@example.com',
+  phone: null,
+  phoneWhatsapp: false,
+  phoneTelegram: false,
+  bio: '',
+  avatarUrl: null,
+  hasPassword: true,
+  pendingEmail: null,
+};
 
 const navCopy = dictEn.layout.nav;
 const adminCopy = dictEn.layout.adminSidebar;
@@ -75,6 +94,7 @@ beforeEach(() => {
   pathname = '/dashboard';
   roles = [];
   drawerOpen = false;
+  profile = null;
 });
 
 describe('Nav — the signed-in events entry', () => {
@@ -260,5 +280,79 @@ describe('Nav — the Missions entry', () => {
     renderNav();
     expect(linksTo(document.body, '/missions')).toHaveLength(2);
     expect(soleLinkTo(drawer(), '/missions')).toHaveTextContent(navCopy.missions);
+  });
+});
+
+describe('Nav — the profile chip', () => {
+  /** The chip is the one `/profile` link outside the drawer (`<aside>`). */
+  function chip(): HTMLAnchorElement {
+    const found = linksTo(document.body, '/profile').filter((a) => !a.closest('aside'));
+    expect(found).toHaveLength(1);
+    return found[0];
+  }
+
+  it('shows the first name and the initials once the profile arrived', () => {
+    profile = marina;
+    renderNav();
+    expect(chip()).toHaveTextContent(/^MTMarina$/);
+    expect(chip()).toHaveAccessibleName(navCopy.profileOf('Marina'));
+  });
+
+  it('is a neutral circle with no name while the profile loads', () => {
+    renderNav();
+    expect(chip()).toHaveTextContent('');
+    expect(chip()).toHaveAttribute('data-state', 'loading');
+    // Still a named link for a screen reader.
+    expect(chip()).toHaveAccessibleName(navCopy.profile);
+  });
+
+  it('never shows an e-mail address, loaded or not', () => {
+    const { unmount } = renderNav();
+    expect(document.body).not.toHaveTextContent('@');
+    unmount();
+
+    profile = marina;
+    drawerOpen = true;
+    renderNav();
+    expect(document.body).not.toHaveTextContent('@');
+    expect(document.body.innerHTML).not.toContain(marina.email);
+  });
+
+  it('uses a single initial for a one-word name', () => {
+    profile = { ...marina, name: 'Marina' };
+    renderNav();
+    expect(chip()).toHaveTextContent(/^MMarina$/);
+  });
+
+  it('carries aria-current on the profile page and on a profile under it, and nowhere else', () => {
+    profile = marina;
+    const first = renderNav();
+    expect(chip()).not.toHaveAttribute('aria-current');
+    first.unmount();
+
+    pathname = '/profile';
+    const second = renderNav();
+    expect(chip()).toHaveAttribute('aria-current', 'page');
+    second.unmount();
+
+    pathname = '/profile/u2';
+    renderNav();
+    expect(chip()).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('replaces the Settings link: nothing in the bar or the drawer points at /settings', () => {
+    profile = marina;
+    drawerOpen = true;
+    renderNav();
+    expect(linksTo(document.body, '/settings')).toHaveLength(0);
+  });
+
+  it('is entered as Profile in the mobile drawer, highlighted on the page', () => {
+    pathname = '/profile';
+    drawerOpen = true;
+    renderNav();
+    const link = soleLinkTo(drawer(), '/profile');
+    expect(link).toHaveTextContent(navCopy.profile);
+    expect(link.className).toContain('bg-zinc-100');
   });
 });

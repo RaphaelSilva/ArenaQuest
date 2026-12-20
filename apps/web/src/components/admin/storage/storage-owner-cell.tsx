@@ -77,6 +77,17 @@ function OwnerLine({ reference }: { reference: StorageReference }) {
     );
   }
 
+  // A profile photo (RFC 0031 §6): its owner is the user, named, never linked
+  // to — there is no backoffice page for one profile. Told apart by its `userId`:
+  // the reference carries two kinds, which a comparison on `kind` does not narrow.
+  if ('userId' in reference) {
+    return (
+      <span className="text-zinc-900 dark:text-zinc-100">
+        {d.owner.avatar(reference.user?.name ?? d.reference.unknownUploader)}
+      </span>
+    );
+  }
+
   return (
     <Link href={`/admin/events/${reference.eventId}`} className={LINK_CLASS}>
       {reference.title}

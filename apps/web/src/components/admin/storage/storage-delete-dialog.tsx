@@ -214,7 +214,9 @@ function RefusalReason({ conflict }: { conflict: StorageDeleteConflict }) {
     const reference = object.references[0];
     if (reference?.kind === 'media') text = r.linkedToTopic(reference.topic?.title ?? reference.topicId);
     else if (reference?.kind === 'submission') text = r.linkedToSubmission(reference.title);
-    else if (reference) text = r.linkedToEvent(reference.title);
+    else if (reference && 'userId' in reference) {
+      text = r.linkedToAvatar(reference.user?.name ?? dict.reference.unknownUploader);
+    } else if (reference) text = r.linkedToEvent(reference.title);
     else text = r.nowStatus(dict.status[STATUS_KEY[object.status]]);
   }
   return <span className="block">{text}</span>;

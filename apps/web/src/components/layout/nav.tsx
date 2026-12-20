@@ -7,6 +7,8 @@ import { useAuth, useHasRole } from '@web/hooks/use-auth';
 import { Logo } from '@web/components/design-system';
 import { useSidebar } from '@web/context/sidebar-context';
 import { useDict } from '@web/context/dict-context';
+import { useProfile } from '@web/context/profile-context';
+import { profileFirstName, profileInitials } from '@web/lib/profile-api';
 import { ThemeToggle } from './theme-toggle';
 
 function MobileDrawer({ onClose }: { onClose: () => void }) {
@@ -26,7 +28,7 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
     { label: dict.submissions.myDemonstrations.navLabel, href: '/submissions', prefix: false },
     { label: dict.layout.nav.events, href: '/events', prefix: true },
     { label: dict.layout.nav.tasks, href: '/tasks', prefix: false },
-    { label: dict.layout.nav.settings, href: '/settings', prefix: false },
+    { label: dict.layout.nav.profile, href: '/profile', prefix: true },
   ];
 
   const adminLinks = [
@@ -134,6 +136,47 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
   );
 }
 
+/**
+ * The profile chip (RFC 0031 §7): initials and first name, linking to `/profile`.
+ *
+ * It reads the profile, never the token: until the profile arrives it is a
+ * neutral circle with no name, and it never shows an e-mail address.
+ */
+function ProfileChip() {
+  const pathname = usePathname();
+  const { profile } = useProfile();
+  const dict = useDict();
+  const isCurrent = pathname === '/profile' || pathname.startsWith('/profile/');
+  const firstName = profile ? profileFirstName(profile.name) : '';
+
+  return (
+    <Link
+      href="/profile"
+      aria-current={isCurrent ? 'page' : undefined}
+      aria-label={firstName ? dict.layout.nav.profileOf(firstName) : dict.layout.nav.profile}
+      data-state={profile ? 'ready' : 'loading'}
+      className={`-my-1.5 ml-auto flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center gap-2 rounded-full px-1.5 text-sm font-medium transition-colors md:justify-start md:pr-3 ${
+        isCurrent
+          ? 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-50'
+          : 'text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+      }`}
+    >
+      {profile ? (
+        <span
+          aria-hidden="true"
+          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold"
+          style={{ background: 'var(--aq-accent)', color: '#0B0E17' }}
+        >
+          {profileInitials(profile.name)}
+        </span>
+      ) : (
+        <span aria-hidden="true" className="h-8 w-8 flex-shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700" />
+      )}
+      {firstName && <span className="max-w-[9rem] truncate">{firstName}</span>}
+    </Link>
+  );
+}
+
 export function Nav() {
   const pathname = usePathname();
   const { logout } = useAuth();
@@ -201,12 +244,6 @@ export function Nav() {
           >
             {dict.layout.nav.tasks}
           </Link>
-          <Link
-            href="/settings"
-            className={pathname === '/settings' ? 'text-zinc-900 dark:text-zinc-50' : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50'}
-          >
-            {dict.layout.nav.settings}
-          </Link>
           {canAccessAdmin && (
             <Link href="/admin" className="text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-50">
               {dict.layout.nav.admin}
@@ -214,8 +251,12 @@ export function Nav() {
           )}
         </div>
 
+        {/* Profile chip — the one entry to `/profile` in the bar, at every width.
+            On a phone it closes the row: hamburger · logo · chip. */}
+        <ProfileChip />
+
         {/* Desktop theme toggle + sign out. On mobile both live in the drawer. */}
-        <div className="ml-auto hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 md:flex">
           <ThemeToggle />
           <button
             onClick={logout}
