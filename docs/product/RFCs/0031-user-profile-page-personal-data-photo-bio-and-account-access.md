@@ -102,7 +102,8 @@ the design, not an afterthought** (owner requirement, 2026-12-19).
   of the ranking, the admin user list — and showing the photo in those places. The read-only page
   exists and is reached by its address; what leads to it is a later RFC (owner decision,
   2026-12-20: this one is the profile page only).
-- Moderating another person's photo or *Sobre mim* (*Open Questions §1*).
+- Moderating another person's photo or *Sobre mim*, and any admin area for it — not a problem to
+  solve now, and not this RFC's focus (owner decision, 2026-12-20).
 - Images, headings sized as page titles and raw HTML in *Sobre mim* (§4).
 - Changing another user's profile. Admin user management is untouched.
 - Setting a first password on a Google-only account. That account uses *Esqueci minha senha*, which
@@ -205,9 +206,13 @@ two — which is the property the implementation must keep.
 - **Under *Telefone*, two checkboxes** — *WhatsApp* and *Telegram*, in a group read as *Este número
   tem* — say where the number answers: one, both or neither. They are disabled while the field is
   empty, and clearing the number unticks both. Each is a real checkbox with its label, 44 px tall.
-- ***Sobre mim*** is a textarea of up to 500 characters with a live counter and the hint *Outras
-  pessoas da plataforma podem ler. Aceita Markdown: negrito, itálico e listas.* The field holds the Markdown source; how it
-  renders is seen in the read-only view (§10, and *Open Questions §2* for a preview).
+- ***Sobre mim* opens rendered.** The owner lands on their text as other people read it — the
+  Markdown rendered by the same `MarkdownViewer` the read-only view uses — with an *Editar texto*
+  button under it (owner decision, 2026-12-20). The button swaps the block for a textarea holding
+  the Markdown source, with a live `n / 500` counter and a *Pré-visualizar* button that swaps back;
+  neither swap saves or discards anything, and *Salvar alterações* works from either state. An empty
+  *Sobre mim* opens in the textarea, since there is nothing to preview. Above the block, in both
+  states: *Outras pessoas da plataforma podem ler. Aceita Markdown: negrito, itálico e listas.*
 - **The page says who reads what.** Under *Dados pessoais*: *Seu nome aparece para todos. Telefone e
   e-mail, só para você e para a equipe.* The *Sobre mim* hint says other people can read it (§10).
 - **Single `<h1>`** (*Perfil*); the card titles are `<h2>`. Every input has a visible `<label>`.
@@ -601,16 +606,16 @@ interface UserProfileView {
 
 ## Implementation Plan
 
-About **10.5 dev days** in three phases, each shippable on its own. The milestone and its task files
+About **11 dev days** in three phases, each shippable on its own. The milestone and its task files
 are written after this RFC is approved (`write-feature`, `write-tasks`).
 
-### Phase 1 — Profile data, the two views and the addresses (~6 days, API then web)
+### Phase 1 — Profile data, the two views and the addresses (~6.5 days, API then web)
 
 Migration 0035, the port and its D1 adapter, `GET` / `PATCH /v1/me/profile` (`avatarUrl` and
 `pendingEmail` always `null`), the phone marks, `sanitizeProfileBio`, the shared limits and
 `normalizePhone`, and `GET /v1/users/{id}/profile` with its two statements. On the web: the new
 `/profile` route with the page layout at every width, `ProfileForm` (with the two checkboxes and the
-Markdown bio), `AccountCards`, `ChangePasswordDialog` (moving the existing form), `ProfileContext`,
+Markdown bio that opens rendered), `AccountCards`, `ChangePasswordDialog` (moving the existing form), `ProfileContext`,
 the nav chip with initials, `/profile/[userId]` with `ProfileReadView` in its student and staff
 forms, the dictionary keys. The photo row shows initials with
 no buttons; *E-mail* is read-only. In the same release, §9: `WEB_BILLING_PATH`, the billing folder
@@ -636,7 +641,7 @@ last phase because nothing in Phases 1–2 depends on it.
 |---|---|
 | The product starts holding a phone number and a face — personal data it did not hold before | Both are optional, removable by the owner at any time (*Remover*, clearing the field), never logged, and the photo is served only through short-lived signed URLs. The phone and the e-mail are read by the owner and by staff only (§10). Backups already cover D1; the manual media mirror already covers the bucket. |
 | Any logged-in user can open anyone's name, photo and *Sobre mim* by id | That is the decision (§10), and it is what comments and the ranking will need. Ids are UUIDs, nothing links to a profile yet, and the view carries no contact data, role or status. The page tells the owner who reads what, under *Dados pessoais* and beside *Sobre mim* (§1). |
-| A student writes something unacceptable in *Sobre mim*, or uploads an unacceptable photo, and staff cannot remove it | Not solved here: no route lets staff edit another person's profile. Until *Open Questions §1* is decided the only lever is deactivating the account, which turns the profile into a `404`. It must be decided before any page links to a profile. |
+| A student writes something unacceptable in *Sobre mim*, or uploads an unacceptable photo, and staff cannot remove it | Not solved here: no route lets staff edit another person's profile. Accepted by the product owner (2026-12-20): moderation and its admin area are out of this RFC. The existing lever is deactivating the account, which turns the profile into a `404`; the RFC that links profiles from comments and the ranking is where it is taken up again. |
 | A bio's Markdown carries a remote image or a hostile link | Images and raw HTML are removed on write (`sanitizeProfileBio`); `javascript:` and `data:` links are already stripped by the shared sanitiser, on write and again on render. Ordinary links stay; the read-only view renders them with `target="_blank"` and `rel="noopener noreferrer nofollow"`, which is a success criterion. |
 | A phone number leaks to a student through the read-only route | It is never selected for that caller: contact is a separate statement run only for the owner and staff, and a test asserts the statement is not executed on a student request. |
 | A mark says *WhatsApp* for a number that is not on WhatsApp | It is the owner's declaration and is shown as one; the product never messages the number. |
@@ -667,6 +672,8 @@ last phase because nothing in Phases 1–2 depends on it.
   read-only view; `![x](https://example.com/p.png)` is stored as `x`; `<img src=…>`, `<script>` and
   a `javascript:` link leave no element and no request behind; an ordinary link opens in a new tab
   with `rel="noopener noreferrer nofollow"`.
+- The owner's *Sobre mim* opens rendered, with *Editar texto*; the textarea and *Pré-visualizar*
+  swap without losing an unsaved edit; an empty one opens in the textarea.
 - `/profile/{ownId}` is the editable page. `/profile/{otherId}` is read-only: no input, no
   *Salvar*, no *Financeiro*, no *Senha*, no *Trocar foto*.
 - `GET /v1/users/{id}/profile` as a student or a tutor returns `contact: null`, and the statement
@@ -709,18 +716,14 @@ last phase because nothing in Phases 1–2 depends on it.
 
 ## Open Questions
 
-1. **Who can take down someone else's photo or *Sobre mim*, and how?** The read-only view makes both
-   visible to every logged-in user, and this RFC gives staff no way to remove them. Recommended: not
-   in this milestone — nothing links to a profile yet — but decided before the RFC that links
-   profiles from comments and the ranking, in the shape notes already use (a staff action that
-   clears the field and flags it, sticky until staff lift it). — product owner.
-2. **Does the owner get a preview of the rendered *Sobre mim*?** The owner's own id always opens the
-   editor, so today they see only the Markdown source. Recommended: a *Pré-visualizar* toggle on the
-   field, rendering with the same `MarkdownViewer` the read-only view uses (about half a day, not in
-   the estimate). — product owner.
+None. Every question raised by this RFC was answered by the product owner and is recorded below.
 
 ### Resolved Decisions
 
+- **No moderation of another person's profile in this RFC**, so that no admin area has to be built
+  for it. — product owner, 2026-12-20.
+- **The owner's *Sobre mim* always opens as rendered Markdown**; editing the source is one button
+  away. — product owner, 2026-12-20.
 - **Another person's profile is read-only at `/profile/{userId}`.** The profile will later identify
   a user in comments and in the ranking, and a colleague opening it lands on that address in
   read-only mode; with the caller's own id it is the editable page. This RFC builds the page only —
