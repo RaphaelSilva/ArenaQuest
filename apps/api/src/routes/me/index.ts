@@ -1,6 +1,7 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { authGuard } from '@api/middleware/auth-guard';
 import { buildMeAccountRouter } from '@api/routes/me/account';
+import { buildMeProfileRouter } from '@api/routes/me/profile';
 import { buildMeProgressRouter } from '@api/routes/me/progress';
 import { buildMeGamificationRouter } from '@api/routes/me/gamification';
 import { buildMeCommentsRouter } from '@api/routes/me/comments';
@@ -35,7 +36,7 @@ export function buildMeRouter(slice: {
   /** The gateway behind the caller's own checkouts (RFC 0026 §3). */
   payments?: PaymentsContext;
 }): OpenAPIHono {
-  const { accountController } = slice.controllers;
+  const { accountController, profileController } = slice.controllers;
 
   const meRouter = new OpenAPIHono();
 
@@ -44,6 +45,9 @@ export function buildMeRouter(slice: {
 
   // 1. Account profile router
   meRouter.route('/', buildMeAccountRouter({ controller: accountController }));
+
+  // 1b. The caller's own profile (RFC 0031 §5).
+  meRouter.route('/', buildMeProfileRouter({ controller: profileController }));
 
   // 2. Progress router
   meRouter.route('/', buildMeProgressRouter(slice));
