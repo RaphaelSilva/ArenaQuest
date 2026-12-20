@@ -554,6 +554,14 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     prefix: 'rl:submissions:',
   });
 
+  // Profile photo (RFC 0031 §6): keyed by user id, presign only.
+  const avatarRateLimiter = new KvRateLimiter(env.RATE_LIMIT_KV, {
+    windowMs: 60 * 60_000,
+    maxAttempts: 10,
+    lockoutMs: 60 * 60_000,
+    prefix: 'rl:avatar:',
+  });
+
   // Controllers
   const registrationEmitter = buildRegistrationMailHandler({
     users,
@@ -572,7 +580,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     env.WEB_BASE_URL || 'http://localhost:3000',
   );
   const accountController = new AccountController(auth, users, tokens);
-  const profileController = new ProfileController(userProfiles, users);
+  const profileController = new ProfileController(userProfiles, users, storage, avatarRateLimiter);
   const googleOAuthController = new GoogleOAuthController(
     {
       clientId: env.GOOGLE_CLIENT_ID,

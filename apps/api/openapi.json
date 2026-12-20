@@ -387,6 +387,25 @@
         ],
         "type": "object"
       },
+      "AvatarUpload": {
+        "properties": {
+          "expiresAt": {
+            "description": "ISO-8601 instant the URL stops working (one hour)",
+            "example": "2026-12-20T13:00:00.000Z",
+            "type": "string"
+          },
+          "uploadUrl": {
+            "description": "Presigned PUT. Send the file as the body, with `Content-Type` equal to the declared `contentType`",
+            "example": "https://storage.example.com/avatars/…?X-Amz-Signature=…",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadUrl",
+          "expiresAt"
+        ],
+        "type": "object"
+      },
       "BillingAgingBucket": {
         "properties": {
           "bucket": {
@@ -5477,6 +5496,31 @@
           "badges",
           "recentXpEvents"
         ],
+        "type": "object"
+      },
+      "PresignAvatarBody": {
+        "additionalProperties": false,
+        "properties": {
+          "contentType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/jpeg",
+            "type": "string"
+          },
+          "fileName": {
+            "description": "The original file name, 1 to 255 characters; it only names the stored object",
+            "example": "foto.jpg",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "description": "The exact size of the file to upload, at most 5 MB (5 242 880 bytes)",
+            "example": 48213,
+            "type": "integer"
+          }
+        },
         "type": "object"
       },
       "PresignSubmissionBody": {
@@ -19770,6 +19814,247 @@
           }
         ],
         "summary": "Update my profile",
+        "tags": [
+          "me:profile"
+        ]
+      }
+    },
+    "/v1/me/profile/avatar": {
+      "delete": {
+        "description": "Removes the photo and any upload still waiting, with their stored objects. Idempotent: with no photo it is still a `200`. Sent with `Cache-Control: private, no-store`.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "The profile, `avatarUrl: null`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`NotFound` — the token names a user that no longer exists"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove my profile photo",
+        "tags": [
+          "me:profile"
+        ]
+      }
+    },
+    "/v1/me/profile/avatar/finalize": {
+      "post": {
+        "description": "Takes no body. Checks the uploaded object — its length within the 5 MB ceiling, its stored type when the storage reports one, and the declared image type's signature in its first bytes — then makes it the photo and deletes the one it replaced. A failed check deletes the uploaded object and forgets the upload; the previous photo is untouched. Sent with `Cache-Control: private, no-store`.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "The profile, `avatarUrl` pointing at the new photo"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`NotFound` — the token names a user that no longer exists"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`AVATAR_NOT_PENDING` — no upload is waiting (none presigned, already finalized, or replaced by a newer presign)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`UPLOAD_MISMATCH` — the stored file is not an image of the declared type or is over the limit; it was deleted. `NotUploaded` — nothing was PUT yet; the upload is still waiting"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`StorageUnavailable` — the storage could not be reached; the upload is still waiting"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Finish a profile photo upload",
+        "tags": [
+          "me:profile"
+        ]
+      }
+    },
+    "/v1/me/profile/avatar/presign": {
+      "post": {
+        "description": "Reserves a key under `avatars/{userId}/` and returns a presigned PUT for it. The body is **strict**. `contentType` must be `image/jpeg`, `image/png` or `image/webp` and `sizeBytes` at most 5 MB. An earlier upload that was never finalized is deleted. The current photo keeps being shown until `finalize` succeeds. Limited to 10 per hour per user, every attempt counted. Sent with `Cache-Control: private, no-store`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresignAvatarBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarUpload"
+                }
+              }
+            },
+            "description": "Where to PUT the file, and until when"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`BadRequest` — `field` is `fileName`, `contentType` or `sizeBytes` when there is one; `detail` is `Invalid`, `UnknownField`, `UnsupportedMediaType` or `FileTooLarge` (with `maxBytes`)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`NotFound` — the token names a user that no longer exists"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`TooManyRequests` — over 10 presigns in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`StorageUnavailable` — the storage could not be reached; nothing changed"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a profile photo upload",
         "tags": [
           "me:profile"
         ]

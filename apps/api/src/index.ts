@@ -15,6 +15,7 @@ import { Scalar } from '@scalar/hono-api-reference';
 import { buildContainer } from '@api/container';
 import { runScheduledBilling } from '@api/core/billing/billing-service';
 import { sweepPendingSubmissions } from '@api/jobs/sweep-pending-submissions';
+import { sweepPendingAvatars } from '@api/jobs/sweep-pending-avatars';
 import { reconcileMissions } from '@api/jobs/reconcile-missions';
 import { runReconcilePayments, scheduledPlan } from '@api/jobs/reconcile-payments';
 import {
@@ -147,12 +148,21 @@ export default {
           sweepOutcome,
         );
       } finally {
-        await reconcileMissions({
-          missions: container.gamification.missionRepo,
-          participation: container.gamification.missionParticipationRepo,
-          evaluator: container.gamification.missionEvaluator,
-        });
-        await pruneJobRuns(jobRuns, JOB_RUNS_RETENTION_DAYS);
+        try {
+          // Abandoned photo uploads (RFC 0031 §6). It never throws and reports
+          // through its own log line; it has no `job_runs` row.
+          await sweepPendingAvatars({
+            profiles: container.identity.userProfiles,
+            storage: container.content.storage,
+          });
+        } finally {
+          await reconcileMissions({
+            missions: container.gamification.missionRepo,
+            participation: container.gamification.missionParticipationRepo,
+            evaluator: container.gamification.missionEvaluator,
+          });
+          await pruneJobRuns(jobRuns, JOB_RUNS_RETENTION_DAYS);
+        }
       }
     }
   },
