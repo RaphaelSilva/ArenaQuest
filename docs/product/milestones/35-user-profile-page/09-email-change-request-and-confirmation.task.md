@@ -1,6 +1,6 @@
 # Task 09 — Backend: E-mail change request and confirmation (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Backend API
@@ -49,20 +49,20 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Migration 0036 applies on a fresh local D1 and passes the migration lint.
-- [ ] A request with a wrong current password is `400 InvalidCurrentPassword` and sends no mail.
-- [ ] A request from an account with no password is `409 EMAIL_CHANGE_UNAVAILABLE`.
-- [ ] A request for an address owned by another account is `202`, stores nothing usable and sends no mail.
-- [ ] A valid request is `202`, mails the new address only, and `GET /v1/me/profile` then reports `pendingEmail`; `users.email` is unchanged.
-- [ ] The fourth request in an hour is `429`; a second request invalidates the first link.
-- [ ] `DELETE` clears the pending request and its link stops working.
-- [ ] Confirming a valid token changes `users.email`, leaves the user with no valid refresh token, and mails the old address.
-- [ ] A used, expired or unknown token is `400 InvalidToken` and changes nothing; an address taken in the meantime is `409 EMAIL_TAKEN` and the request is consumed.
-- [ ] Signing in with Google still resolves the same user after a change.
-- [ ] No token or address appears in a log line during the specs.
-- [ ] No provider-specific (D1/R2) import leaks into a port or controller.
-- [ ] Changed files lint clean; `make test-api` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] Migration 0036 applies on a fresh local D1 and passes the migration lint.
+- [x] A request with a wrong current password is `400 InvalidCurrentPassword` and sends no mail.
+- [x] A request from an account with no password is `409 EMAIL_CHANGE_UNAVAILABLE`.
+- [x] A request for an address owned by another account is `202`, stores nothing usable and sends no mail.
+- [x] A valid request is `202`, mails the new address only, and `GET /v1/me/profile` then reports `pendingEmail`; `users.email` is unchanged.
+- [x] The fourth request in an hour is `429`; a second request invalidates the first link.
+- [x] `DELETE` clears the pending request and its link stops working.
+- [x] Confirming a valid token changes `users.email`, leaves the user with no valid refresh token, and mails the old address.
+- [x] A used, expired or unknown token is `400 InvalidToken` and changes nothing; an address taken in the meantime is `409 EMAIL_TAKEN` and the request is consumed.
+- [x] Signing in with Google still resolves the same user after a change.
+- [x] No token or address appears in a log line during the specs.
+- [x] No provider-specific (D1/R2) import leaks into a port or controller.
+- [x] Changed files lint clean; `make test-api` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
