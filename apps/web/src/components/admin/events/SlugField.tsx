@@ -49,7 +49,7 @@ export function SlugField({ slug, onSlugChange, mode, unlocked, onUnlock }: Slug
         readOnly={!editable}
         aria-readonly={!editable}
         maxLength={120}
-        className="w-full rounded-lg border px-3 py-2 font-mono text-sm focus:outline-none disabled:opacity-60"
+        className="min-h-11 w-full rounded-lg border px-3 py-2 font-mono text-sm focus:outline-none disabled:opacity-60"
         style={{
           borderColor: 'var(--border)',
           background: editable ? 'var(--bg)' : 'var(--bg3)',
