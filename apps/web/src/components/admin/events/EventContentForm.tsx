@@ -64,6 +64,17 @@ function ContentFields({ event }: { event: AdminEvent }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  // A rename from the actions menu reaches an untouched title field; a title
+  // being edited is never overwritten.
+  const [seenTitle, setSeenTitle] = useState(event.title);
+  if (event.title !== seenTitle) {
+    setSeenTitle(event.title);
+    if (values.title === saved.title) {
+      setValues((current) => ({ ...current, title: event.title }));
+      setSaved((current) => ({ ...current, title: event.title }));
+    }
+  }
+
   const set = <K extends keyof ContentValues>(key: K) => (value: ContentValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 

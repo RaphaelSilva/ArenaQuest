@@ -1,6 +1,6 @@
 # Task 04 — Frontend: Ajustes tab and the event actions menu (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [36 — Events backoffice redesign: one page per event](./milestone.md)
 **RFC:** [RFC 0032](../../RFCs/0032-events-backoffice-redesign-one-page-per-event.md)
 **Team:** Frontend Web
@@ -54,19 +54,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/events/{id}/settings` opens the tab after a reload.
-- [ ] Each status shows exactly today's transitions; each sends a `PATCH` whose body has only `status`.
-- [ ] As `content_creator`, *Publicar* is disabled with its reason; a stubbed `403` shows the *forbidden* message.
-- [ ] The slug field is locked until unlocked; saving an unchanged slug sends no `slug`; a `SlugConflict` shows its message and keeps the typed value.
-- [ ] The copy button, in the tab and in the menu, puts the id on the clipboard and confirms it.
-- [ ] *Arquivar*, from the tab and from the menu, sends nothing until confirmed, then `PATCH { status: 'archived' }` once; `window.confirm` no longer appears under `admin/events`.
-- [ ] *Renomear* sends a `PATCH` whose body has only `title`, and the shell shows the new title.
-- [ ] *Abrir no mural* appears only on a published event and targets `/events/{slug}` in a new tab.
-- [ ] `PublishControls.tsx` no longer exists.
-- [ ] The tab and the menu are usable at 390 px and by keyboard alone.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/events/{id}/settings` opens the tab after a reload.
+- [x] Each status shows exactly today's transitions; each sends a `PATCH` whose body has only `status`.
+- [x] As `content_creator`, *Publicar* is disabled with its reason; a stubbed `403` shows the *forbidden* message.
+- [x] The slug field is locked until unlocked; saving an unchanged slug sends no `slug`; a `SlugConflict` shows its message and keeps the typed value.
+- [x] The copy button, in the tab and in the menu, puts the id on the clipboard and confirms it.
+- [x] *Arquivar*, from the tab and from the menu, sends nothing until confirmed, then `PATCH { status: 'archived' }` once; `window.confirm` no longer appears under `admin/events`.
+- [x] *Renomear* sends a `PATCH` whose body has only `title`, and the shell shows the new title.
+- [x] *Abrir no mural* appears only on a published event and targets `/events/{slug}` in a new tab.
+- [x] `PublishControls.tsx` no longer exists.
+- [x] The tab and the menu are usable at 390 px and by keyboard alone.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

@@ -25,7 +25,6 @@ vi.mock('@web/lib/brand', () => ({ brand: { whatsapp: '5519999991155' } }));
 
 import { EventShell } from '../EventShell';
 import { EventContentForm } from '../EventContentForm';
-import { EventLegacySections } from '../EventLegacySections';
 import { AdminEventProvider } from '@web/context/admin-event-context';
 
 const EVENT: AdminEvent = {
@@ -167,24 +166,5 @@ describe('Event shell and Conteúdo tab', () => {
     const state = await screen.findByTestId('admin-event-not-found');
     expect(state).toHaveTextContent(d.notFound.title);
     expect(screen.getByRole('link', { name: d.notFound.backLink })).toHaveAttribute('href', '/admin/events');
-  });
-
-  it('keeps the legacy sections without the audience and contact, sending only the slug', async () => {
-    adminEvents.findById.mockResolvedValue(EVENT);
-    render(
-      <DictProvider value={dictEn}>
-        <AdminEventProvider eventId="e1">
-          <EventShell>
-            <EventContentForm />
-            <EventLegacySections canPublish />
-          </EventShell>
-        </AdminEventProvider>
-      </DictProvider>,
-    );
-    const sections = await screen.findByTestId('event-legacy-sections');
-    expect(sections).not.toHaveTextContent(d.flyer.sectionTitle);
-    expect(sections).toHaveTextContent(d.publish.sectionTitle);
-    expect(sections).not.toHaveTextContent(d.contact.sectionTitle);
-    expect(sections).not.toHaveTextContent(d.audience.sectionTitle);
   });
 });

@@ -7,6 +7,7 @@ import { Spinner } from '@web/components/spinner';
 import { useAdminEvent } from '@web/context/admin-event-context';
 import { useDict } from '@web/context/dict-context';
 import { AdminEventTabs } from './AdminEventTabs';
+import { EventActionsMenu } from './EventActionsMenu';
 import { EventNotFound } from './EventNotFound';
 import { EventPath } from './EventPath';
 
@@ -61,6 +62,7 @@ export function EventShell({ children }: { children: ReactNode }) {
           <span className="text-sm" style={{ color: 'var(--aq-text2)' }} data-testid="event-shell-date">
             {when.date}
           </span>
+          <EventActionsMenu event={event} />
         </div>
         <AdminEventTabs eventId={event.id} />
       </header>
