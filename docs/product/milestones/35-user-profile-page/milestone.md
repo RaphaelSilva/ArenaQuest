@@ -162,7 +162,7 @@ Ten tasks in the RFC's three phases, backend and frontend in separate files.
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
 | 01 | [Profile data and own-profile routes](./01-profile-data-and-own-profile-routes.task.md) | 1 | Backend | ✅ Done |
-| 02 | [Read-only profile view by user id](./02-read-only-profile-view.task.md) | 1 | Backend | ☐ Open |
+| 02 | [Read-only profile view by user id](./02-read-only-profile-view.task.md) | 1 | Backend | ✅ Done |
 | 03 | [Billing address constant and API link builders](./03-billing-address-constant.task.md) | 1 | Backend | ✅ Done |
 | 04 | [Profile page, password dialog and nav chip](./04-profile-page-password-dialog-nav-chip.task.md) | 1 | Frontend | ☐ Open |
 | 05 | [Read-only profile page](./05-read-only-profile-page.task.md) | 1 | Frontend | ☐ Open |
