@@ -50,6 +50,7 @@ function makeMockUserRepo(overrides: Partial<Entities.Identity.User> = {}): IUse
     list: async () => [user],
     count: async () => 1,
     countActiveAdmins: async () => 1,
+    updateEmail: async () => 'updated' as const,
     updatePasswordHash: async () => {},
   };
 }
@@ -276,6 +277,7 @@ describe('AuthService', () => {
         list: async () => [user],
         count: async () => 1,
         countActiveAdmins: async () => 1,
+        updateEmail: async () => 'updated' as const,
         updatePasswordHash: async (_id, hash) => {
           updateCalled = true;
           capturedHash = hash;
@@ -337,6 +339,7 @@ describe('AuthService', () => {
         list: async () => [user],
         count: async () => 1,
         countActiveAdmins: async () => 1,
+        updateEmail: async () => 'updated' as const,
         updatePasswordHash: async () => { throw new Error('DB is down'); },
       };
 

@@ -73,6 +73,7 @@ function makeUserRepo(user: Entities.Identity.User | null = ACTIVE_USER): IUserR
     list: async () => [],
     count: async () => 0,
     countActiveAdmins: async () => 1,
+    updateEmail: async () => 'updated' as const,
     updatePasswordHash: async (id, hash) => {
       updatedPasswords.push({ id, hash });
     },

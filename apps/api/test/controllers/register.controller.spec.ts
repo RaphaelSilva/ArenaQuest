@@ -72,6 +72,7 @@ function makeMockUserRepo(seed?: { email: string }): { repo: IUserRepository; st
     list: async () => [],
     count: async () => state.byEmail.size,
     countActiveAdmins: async () => 0,
+    updateEmail: async () => 'updated' as const,
     updatePasswordHash: async () => {},
   };
 
