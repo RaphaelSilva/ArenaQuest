@@ -15,6 +15,11 @@ import type { Entities } from '../types/entities';
  * - **A mark never outlives its number.** Whatever the input says, a profile
  *   left with no phone is stored with both marks `false`, in the same statement
  *   as the write.
+ * - **Contact data has its own read.** {@link IUserProfileRepository.getPublic}
+ *   carries no e-mail, phone or mark, and nothing but
+ *   {@link IUserProfileRepository.getContact} does (RFC 0031 section 10). They
+ *   are two reads, never one read trimmed afterwards, so the split survives a
+ *   change of store.
  */
 
 /**
@@ -42,6 +47,28 @@ export interface UpsertUserProfileInput {
   bio?: string;
 }
 
+/**
+ * What any signed-in user may read of someone else's profile. It carries **no
+ * contact data by construction**: there is no field here a mapping mistake
+ * could fill with an e-mail or a phone.
+ */
+export interface PublicProfileRecord {
+  userId: string;
+  name: string;
+  /** Markdown source, already sanitised; `''` for a user who never wrote one. */
+  bio: string;
+  avatar: Entities.Identity.ProfileAvatar | null;
+}
+
+/** The contact block of a profile: read only for its owner and for staff. */
+export interface ProfileContactRecord {
+  email: string;
+  /** Digits, or `null`. */
+  phone: string | null;
+  phoneWhatsapp: boolean;
+  phoneTelegram: boolean;
+}
+
 export interface IUserProfileRepository {
   /** The user's profile, or `null` when no such (human) user exists. */
   get(userId: string): Promise<OwnProfileRecord | null>;
@@ -50,4 +77,16 @@ export interface IUserProfileRepository {
    * unknown or `system` user.
    */
   upsert(userId: string, input: UpsertUserProfileInput): Promise<void>;
+  /**
+   * The name, bio and photo of an **active** user, and nothing else. `null`
+   * for an unknown id and for a user in any other status (inactive, pending,
+   * banned, `system`) — the caller cannot tell the two apart.
+   */
+  getPublic(userId: string): Promise<PublicProfileRecord | null>;
+  /**
+   * The contact data of an **active** user, or `null`. The caller decides who
+   * may see it and must not call this for anyone else: a viewer who may not
+   * see contact data never causes it to be read.
+   */
+  getContact(userId: string): Promise<ProfileContactRecord | null>;
 }
