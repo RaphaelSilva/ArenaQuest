@@ -6,9 +6,10 @@ source of truth; this page only summarises how they hand work to one another.
 
 | Skill | Role |
 |---|---|
+| [`doc-start-briefing`](./doc-start-briefing/SKILL.md) | Orchestrate planning: briefing → route gate → planning branch per environment → open questions → clean-context refutation → owner approval → delegate `write-feature` / `write-tasks` → planning PR |
 | [`write-rfc`](./write-rfc/SKILL.md) | Scaffold and validate an RFC (`new-rfc.mjs` → `check-rfc.mjs`) |
 | [`write-feature`](./write-feature/SKILL.md) | Derive a milestone from an RFC (`new-feature.mjs` → `check-feature.mjs`) |
-| [`write-backlog-task`](./write-backlog-task/SKILL.md) | Light route: Step 0 gate, then one or two backlog `.task.md` files with no RFC (`new-backlog-task.mjs` → `check-backlog-task.mjs`) |
+| [`write-backlog-task`](./write-backlog-task/SKILL.md) | Light route: one or two backlog `.task.md` files with no RFC (`new-backlog-task.mjs` → `check-backlog-task.mjs`) |
 | [`write-tasks`](./write-tasks/SKILL.md) | Break a milestone into `NN-<slug>.task.md` files (`new-task.mjs` → `check-task.mjs`) |
 | [`developer`](./developer/SKILL.md) | Orchestrate task delivery: branches, plan, delegate, verify, commit, merge |
 | [`backend-developer`](./backend-developer/SKILL.md) | Implement `apps/api` / `packages/shared` work (usually as a subagent) |
@@ -23,21 +24,25 @@ source of truth; this page only summarises how they hand work to one another.
 
 ## 1. End to end: from a request to delivery
 
-Every request first passes the **Step 0** gate of `write-backlog-task`. If it fails
+Every request starts in `doc-start-briefing`, which owns the route gate. If it fails
 any criterion it takes the **heavy route** (RFC → milestone → tasks); otherwise the
 **light route** (one or two backlog task files). Both ship their planning in a
 docs-only PR before `developer` executes it.
 
 ```mermaid
 flowchart TD
-    START([New request]) --> GATE{"Fits the backlog?<br/>(Step 0 of write-backlog-task)"}
+    START([New request]) --> DSB["doc-start-briefing<br/>(conductor)"]
+    DSB --> GATE{"Fits the backlog?<br/>(route gate, step 2)"}
 
     GATE -->|"Fails any criterion:<br/>• more than 1 PR per layer<br/>• new entity / table / port<br/>• moves a security boundary<br/>• open product decision"| WT_RFC
     GATE -->|"All hold"| WT_BL
 
     subgraph HEAVY["Heavy route — RFC · docs/rfc-NNNN-slug → .worktrees/rfc-NNNN-slug"]
         WT_RFC["make worktree-open KIND=rfc<br/>pick the number (scan local + remote branches)"] --> RFC_DOC
-        RFC_DOC["write-rfc<br/>new-rfc.mjs → check-rfc.mjs<br/>RFC + README index row"] --> FEAT
+        RFC_DOC["write-rfc<br/>new-rfc.mjs → check-rfc.mjs<br/>RFC + README index row"]
+        RFC_DOC --> OQ["open-questions loop<br/>(owner answers)"] --> REF["refuter<br/>(subagent, clean context)"] --> APPROVE{"Owner approves?"}
+        APPROVE -->|"yes: Status Accepted"| FEAT
+        APPROVE -->|no| OQ
         FEAT["write-feature<br/>new-feature.mjs → check-feature.mjs<br/>milestone.md + §5 table"] --> TASKS
         TASKS["write-tasks<br/>new-task.mjs → check-task.mjs<br/>NN-slug.task.md (backend / frontend apart)"]
     end
@@ -149,8 +154,11 @@ flowchart TD
 - **Planning ships before code.** Both routes — the RFC → milestone → task chain and
   the backlog task files — merge through their own docs PR before the feature
   worktree is opened.
-- **Step 0 decides the route.** A request that fails any backlog criterion becomes
-  an RFC; the gate names the failed criterion instead of deciding silently.
+- **`doc-start-briefing` decides the route.** A request that fails any backlog
+  criterion becomes an RFC; the gate names the failed criterion instead of
+  deciding silently. The writing skills never decide the route.
+- **The owner approves an RFC, after a clean-context refutation.** The refuter
+  sees the RFC and the repository, never the briefing.
 - **`preview-candidate` never reaches production or a secret value.** It previews on
   staging only, checks secrets by name, and always reports the D1 bookmark that undoes
   its migrations. Teardown runs only after an explicit `AskUserQuestion` "Yes".
