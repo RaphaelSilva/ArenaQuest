@@ -10,14 +10,15 @@
 > `apps/web/src/app/(auth)/**` for the `/auth/confirm-email` page,
 > `apps/web/src/components/profile/**` (new), `components/layout/nav.tsx`,
 > `components/billing/standing-banner.tsx`, `components/dashboard/PaymentDueCard.tsx`,
-> `context/profile-context.tsx` (new), `lib/profile-api.ts` (new),
+> `context/profile-context.tsx` (new), `app/(protected)/layout.tsx` (mounting it), `lib/profile-api.ts` (new),
 > `lib/post-login-destination.ts` (comment), `lib/api-types.gen.ts`, `app/robots.ts`,
 > both i18n dictionaries; `apps/api/migrations/0035_*` and `0036_*`,
 > `apps/api/src/controllers/profile.controller.ts`, `routes/me/profile.ts`,
 > `routes/me/index.ts`, `routes/public/profiles.ts`, `routes/public/index.ts`,
-> `routes/auth/email-change.ts`, `adapters/db/d1-user-profile-repository.ts`,
+> `routes/auth/email-change.ts`, `routes/auth/index.ts`, the e-mail-change mail
+> templates, `adapters/db/d1-user-profile-repository.ts`,
 > `d1-email-change-repository.ts`, `d1-storage-reference-repository.ts`,
-> `jobs/sweep-pending-avatars.ts` and its call in the daily run, `container.ts`,
+> `jobs/sweep-pending-avatars.ts` and its single call in `src/index.ts`, `container.ts`,
 > `openapi/components/entities.ts`, the one line each in
 > `core/billing/billing-service.ts` and `core/payments/gateway-service.ts` that
 > builds the billing address; `packages/shared/domain/profile/**`,
@@ -156,35 +157,35 @@ Out of scope (explicit, from RFC 0031 Non-Goals):
 
 ## 5. Task Breakdown
 
-Planned split, in the RFC's three phases. The task files are authored with
-`write-tasks`, which fills this table with their links.
+Ten tasks in the RFC's three phases, backend and frontend in separate files.
 
 | # | Task File | Phase | Team | Status |
 |---|-----------|-------|------|--------|
-| 01 | Profile data: migration 0035, shared limits and sanitiser, `GET` / `PATCH /v1/me/profile` | 1 | Backend | ☐ Open |
-| 02 | Read-only view: `GET /v1/users/{id}/profile` | 1 | Backend | ☐ Open |
-| 03 | Billing address: `WEB_BILLING_PATH` and the two API builders | 1 | Backend | ☐ Open |
-| 04 | Profile page, password dialog, `ProfileContext` and nav chip | 1 | Frontend | ☐ Open |
-| 05 | Read-only page at `/profile/{userId}` | 1 | Frontend | ☐ Open |
-| 06 | Billing moved to `/billing`, `settings/` deleted, docs updated | 1 | Frontend | ☐ Open |
-| 07 | Avatar upload: presign, finalize, delete, storage registry, sweep | 2 | Backend | ☐ Open |
-| 08 | Avatar field: crop, upload, photo in the chip and the read-only view | 2 | Frontend | ☐ Open |
-| 09 | E-mail change: migration 0036, request, cancel, confirm, mails | 3 | Backend | ☐ Open |
-| 10 | E-mail change: editable field, pending state, confirmation page | 3 | Frontend | ☐ Open |
+| 01 | [Profile data and own-profile routes](./01-profile-data-and-own-profile-routes.task.md) | 1 | Backend | ☐ Open |
+| 02 | [Read-only profile view by user id](./02-read-only-profile-view.task.md) | 1 | Backend | ☐ Open |
+| 03 | [Billing address constant and API link builders](./03-billing-address-constant.task.md) | 1 | Backend | ☐ Open |
+| 04 | [Profile page, password dialog and nav chip](./04-profile-page-password-dialog-nav-chip.task.md) | 1 | Frontend | ☐ Open |
+| 05 | [Read-only profile page](./05-read-only-profile-page.task.md) | 1 | Frontend | ☐ Open |
+| 06 | [Billing at /billing and settings removed](./06-billing-route-and-settings-removal.task.md) | 1 | Frontend | ☐ Open |
+| 07 | [Avatar upload lifecycle](./07-avatar-upload-lifecycle.task.md) | 2 | Backend | ☐ Open |
+| 08 | [Avatar field and photo surfaces](./08-avatar-field-and-photo-surfaces.task.md) | 2 | Frontend | ☐ Open |
+| 09 | [E-mail change request and confirmation](./09-email-change-request-and-confirmation.task.md) | 3 | Backend | ☐ Open |
+| 10 | [E-mail change field and confirmation page](./10-email-change-field-and-confirmation-page.task.md) | 3 | Frontend | ☐ Open |
 
 Dependency graph:
 
 ```
-01 ──► 02 ──► 05
+01 ──► 02 ──► 05 ──► 08
  │
  ├───► 04 ──► 05
  │      │
+ │      ├───► 06
  │      ├───► 08
  │      └───► 10
  ├───► 07 ──► 08
  └───► 09 ──► 10
 
-03 ──► 06        (06 also needs 04: the back link returns to /profile)
+03 ──► 06        (same release, API first)
 ```
 
 **Recommended execution order:** `01` → `03` → `02` → `04` → `06` → `05` → `07` → `08` → `09` → `10`.
