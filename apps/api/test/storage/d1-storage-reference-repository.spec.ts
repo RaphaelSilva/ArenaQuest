@@ -69,6 +69,35 @@ async function insertSubmission(opts: {
   return id;
 }
 
+/** Sets (or clears, with `null`) the photo columns of one user's profile row. */
+async function setAvatar(
+  owner: string,
+  opts: { key?: string | null; pendingKey?: string | null },
+): Promise<void> {
+  await env.DB
+    .prepare(
+      `INSERT INTO user_profiles
+         (user_id, avatar_key, avatar_type, avatar_size_bytes, avatar_pending_key, avatar_pending_type, avatar_pending_at)
+       VALUES (?1, ?2, CASE WHEN ?2 IS NULL THEN NULL ELSE 'image/jpeg' END, CASE WHEN ?2 IS NULL THEN NULL ELSE 1234 END,
+               ?3, CASE WHEN ?3 IS NULL THEN NULL ELSE 'image/png' END, CASE WHEN ?3 IS NULL THEN NULL ELSE datetime('now') END)
+       ON CONFLICT (user_id) DO UPDATE SET
+         avatar_key = excluded.avatar_key, avatar_type = excluded.avatar_type,
+         avatar_size_bytes = excluded.avatar_size_bytes, avatar_pending_key = excluded.avatar_pending_key,
+         avatar_pending_type = excluded.avatar_pending_type, avatar_pending_at = excluded.avatar_pending_at`,
+    )
+    .bind(owner, opts.key ?? null, opts.pendingKey ?? null)
+    .run();
+}
+
+async function insertUser(name: string): Promise<string> {
+  const id = crypto.randomUUID();
+  await env.DB
+    .prepare("INSERT INTO users (id, name, email, password_hash) VALUES (?, ?, ?, 'h')")
+    .bind(id, name, `${id}@test.local`)
+    .run();
+  return id;
+}
+
 async function walkAll(repo: D1StorageReferenceRepository, limit: number) {
   const items: StorageReference[] = [];
   let cursor: string | undefined;
@@ -127,8 +156,8 @@ describe('D1StorageReferenceRepository', () => {
       try {
         const refs = await repo.resolveKeys(keys);
         expect(batchSpy).toHaveBeenCalledTimes(2);
-        // media + flyer_key + flyer_replaced_key + topic_submissions
-        for (const call of batchSpy.mock.calls) expect(call[0]).toHaveLength(4);
+        // media + flyer_key + flyer_replaced_key + topic_submissions + avatar_key + avatar_pending_key
+        for (const call of batchSpy.mock.calls) expect(call[0]).toHaveLength(6);
         expect(refs.size).toBe(91);
         for (const key of keys) {
           expect(refs.get(key)).toEqual([expect.objectContaining({ kind: 'submission', key, status: 'ready' })]);
@@ -158,6 +187,23 @@ describe('D1StorageReferenceRepository', () => {
         topic: { id: topicId, title: 'Kata Basics', status: 'published' },
       });
       expect(ref.kind === 'submission' && Number.isNaN(ref.createdAt.getTime())).toBe(false);
+    });
+
+    it('resolves a profile photo key to its owner, live and pending apart', async () => {
+      const owner = await insertUser('Ana Souza');
+      const live = `avatars/${owner}/live.jpg`;
+      const pending = `avatars/${owner}/pending.png`;
+      await setAvatar(owner, { key: live, pendingKey: pending });
+
+      const refs = await repo.resolveKeys([live, pending, `avatars/${owner}/gone.jpg`]);
+
+      expect(refs.get(live)).toEqual([
+        { kind: 'avatar', key: live, userId: owner, user: { id: owner, name: 'Ana Souza' }, contentType: 'image/jpeg' },
+      ]);
+      expect(refs.get(pending)).toEqual([
+        { kind: 'avatar-pending', key: pending, userId: owner, user: { id: owner, name: 'Ana Souza' }, contentType: 'image/png' },
+      ]);
+      expect(refs.has(`avatars/${owner}/gone.jpg`)).toBe(false);
     });
 
     it('issues no batch for an empty key list', async () => {
@@ -321,6 +367,29 @@ describe('D1StorageReferenceRepository', () => {
       expect(items).toHaveLength(8);
       expect(submissions.map((r) => r.kind === 'submission' && r.submissionId).sort()).toEqual([...live].sort());
       expect(submissions.some((r) => r.kind === 'submission' && r.submissionId === removedId)).toBe(false);
+    });
+
+    it('walks every non-null profile photo key exactly once, live and pending', async () => {
+      const owners: string[] = [];
+      for (let i = 0; i < 5; i++) owners.push(await insertUser(`Walker ${i}`));
+      // live only · pending only · both · neither (a profile with no photo) · no row at all
+      await setAvatar(owners[0], { key: `avatars/${owners[0]}/live-0.jpg` });
+      await setAvatar(owners[1], { pendingKey: `avatars/${owners[1]}/pending-1.png` });
+      await setAvatar(owners[2], { key: `avatars/${owners[2]}/live-2.jpg`, pendingKey: `avatars/${owners[2]}/pending-2.png` });
+      await setAvatar(owners[3], {});
+      await insertMedia({ key: `topics/${topicId}/walk-with-avatars.pdf` });
+
+      const { items, pages } = await walkAll(repo, 2);
+      const avatars = items.filter((r) => r.kind === 'avatar' || r.kind === 'avatar-pending');
+
+      expect(pages).toBeGreaterThan(1);
+      expect(items).toHaveLength(5);
+      expect(avatars.map((r) => `${r.kind}:${r.key}`).sort()).toEqual([
+        `avatar-pending:avatars/${owners[1]}/pending-1.png`,
+        `avatar-pending:avatars/${owners[2]}/pending-2.png`,
+        `avatar:avatars/${owners[0]}/live-0.jpg`,
+        `avatar:avatars/${owners[2]}/live-2.jpg`,
+      ].sort());
     });
 
     it('returns an empty last page without a cursor when nothing is referenced', async () => {

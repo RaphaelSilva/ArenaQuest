@@ -334,6 +334,59 @@
         ],
         "type": "object"
       },
+      "AvatarStorageReference": {
+        "properties": {
+          "contentType": {
+            "example": "image/jpeg",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "example": "avatars/3f2c…/9a1b…-photo.jpg",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`avatar`: the live profile photo. `avatar-pending`: an upload presigned but not yet finalized.",
+            "enum": [
+              "avatar",
+              "avatar-pending"
+            ],
+            "example": "avatar",
+            "type": "string"
+          },
+          "user": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "userId",
+          "user",
+          "contentType"
+        ],
+        "type": "object"
+      },
       "BillingAgingBucket": {
         "properties": {
           "bucket": {
@@ -6529,6 +6582,9 @@
           },
           {
             "$ref": "#/components/schemas/SubmissionStorageReference"
+          },
+          {
+            "$ref": "#/components/schemas/AvatarStorageReference"
           }
         ]
       },

@@ -276,8 +276,24 @@ export const SubmissionStorageReferenceSchema = z.object({
   createdAt: z.string().openapi({ example: '2026-09-29T12:00:00.000Z' }),
 }).openapi('SubmissionStorageReference');
 
+export const AvatarStorageReferenceSchema = z.object({
+  kind: z.enum(['avatar', 'avatar-pending']).openapi({
+    description: '`avatar`: the live profile photo. `avatar-pending`: an upload presigned but not yet finalized.',
+    example: 'avatar',
+  }),
+  key: z.string().openapi({ example: 'avatars/3f2c…/9a1b…-photo.jpg' }),
+  userId: z.string(),
+  user: z.object({ id: z.string(), name: z.string() }).nullable(),
+  contentType: z.string().nullable().openapi({ example: 'image/jpeg' }),
+}).openapi('AvatarStorageReference');
+
 export const StorageReferenceSchema = z
-  .union([MediaStorageReferenceSchema, EventFlyerStorageReferenceSchema, SubmissionStorageReferenceSchema])
+  .union([
+    MediaStorageReferenceSchema,
+    EventFlyerStorageReferenceSchema,
+    SubmissionStorageReferenceSchema,
+    AvatarStorageReferenceSchema,
+  ])
   .openapi('StorageReference');
 
 export const ClassifiedObjectSchema = z.object({
