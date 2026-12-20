@@ -23,6 +23,12 @@ export type UserProfileView = components['schemas']['UserProfileView'];
 
 export type ProfileField = keyof UpdateProfileInput;
 
+/** The fields of `POST /v1/me/email-change` a refusal may name (RFC 0031 §8). */
+export type EmailChangeField = 'newEmail' | 'currentPassword';
+
+/** The strict body of `POST /v1/me/email-change`. */
+export type RequestEmailChangeInput = { newEmail: string; currentPassword: string };
+
 /** The fixed codes a `400 BadRequest` carries in `detail`. */
 export type ProfileRefusal =
   | 'TooShort'
@@ -31,13 +37,23 @@ export type ProfileRefusal =
   | 'PhoneRequired'
   | 'UnknownField'
   | 'EmptyBody'
-  | 'Invalid';
+  | 'Invalid'
+  /** The new address is already the account's. */
+  | 'SameEmail';
 
 export type ProfileApiErrorCode =
   | 'BadRequest'
   | 'Unauthorized'
   | 'NotFound'
   | 'TooManyRequests'
+  /** `400` — the current password typed for an e-mail change does not match. */
+  | 'InvalidCurrentPassword'
+  /** `409` — the account has no password (Google only): its e-mail cannot be changed. */
+  | 'EmailChangeUnavailable'
+  /** `400` — the confirmation link is unknown, already used or expired. */
+  | 'InvalidToken'
+  /** `409` — another account took the address since the request; the link is spent. */
+  | 'EmailTaken'
   /** The presigned PUT to the storage did not succeed. */
   | 'UploadFailed'
   | 'NetworkError'
@@ -56,24 +72,35 @@ export class ProfileApiError extends Error {
   readonly code: ProfileApiErrorCode;
   readonly status: number;
   /** The offending field of a refusal, when the API names one. */
-  readonly field?: ProfileField;
+  readonly field?: ProfileField | EmailChangeField;
   readonly detail?: ProfileRefusal;
+  /** How long a `429` asks to wait, when the API says. */
+  readonly retryAfterSeconds?: number;
 
   constructor(
     code: ProfileApiErrorCode,
     status: number,
     message: string,
-    refusal?: { field?: ProfileField; detail?: ProfileRefusal },
+    refusal?: { field?: ProfileField | EmailChangeField; detail?: ProfileRefusal; retryAfterSeconds?: number },
   ) {
     super(message);
     this.code = code;
     this.status = status;
     this.field = refusal?.field;
     this.detail = refusal?.detail;
+    this.retryAfterSeconds = refusal?.retryAfterSeconds;
   }
 }
 
-const FIELDS: readonly ProfileField[] = ['name', 'phone', 'phoneWhatsapp', 'phoneTelegram', 'bio'];
+const FIELDS: readonly (ProfileField | EmailChangeField)[] = [
+  'name',
+  'phone',
+  'phoneWhatsapp',
+  'phoneTelegram',
+  'bio',
+  'newEmail',
+  'currentPassword',
+];
 const REFUSALS: readonly ProfileRefusal[] = [
   'TooShort',
   'TooLong',
@@ -82,10 +109,12 @@ const REFUSALS: readonly ProfileRefusal[] = [
   'UnknownField',
   'EmptyBody',
   'Invalid',
+  'SameEmail',
 ];
 
 const OWN_PROFILE = '/me/profile';
 const OWN_AVATAR = `${OWN_PROFILE}/avatar`;
+const OWN_EMAIL_CHANGE = '/me/email-change';
 
 async function send(http: HttpTransport, method: string, path: string, body?: unknown): Promise<Response> {
   try {
@@ -95,15 +124,34 @@ async function send(http: HttpTransport, method: string, path: string, body?: un
   }
 }
 
+async function readBody(res: Response): Promise<Record<string, unknown>> {
+  return (await res.json().catch(() => ({}))) as Record<string, unknown>;
+}
+
 async function throwForStatus(res: Response): Promise<never> {
   if (res.status === 401) throw new ProfileApiError('Unauthorized', 401, 'Unauthorized.');
   if (res.status === 404) throw new ProfileApiError('NotFound', 404, 'Profile not found.');
-  if (res.status === 429) throw new ProfileApiError('TooManyRequests', 429, 'Too many attempts.');
+  if (res.status === 429) {
+    const body = await readBody(res);
+    const retry = typeof body.retryAfterSeconds === 'number' ? body.retryAfterSeconds : undefined;
+    throw new ProfileApiError('TooManyRequests', 429, 'Too many attempts.', { retryAfterSeconds: retry });
+  }
   if (res.status === 400) {
-    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    const body = await readBody(res);
+    if (body.error === 'InvalidCurrentPassword') {
+      throw new ProfileApiError('InvalidCurrentPassword', 400, 'Wrong current password.', { field: 'currentPassword' });
+    }
+    if (body.error === 'InvalidToken') throw new ProfileApiError('InvalidToken', 400, 'Invalid or expired link.');
     const field = FIELDS.find((f) => f === body.field);
     const detail = REFUSALS.find((d) => d === body.detail);
     throw new ProfileApiError('BadRequest', 400, 'Profile update refused.', { field, detail });
+  }
+  if (res.status === 409) {
+    const body = await readBody(res);
+    if (body.error === 'EMAIL_CHANGE_UNAVAILABLE') {
+      throw new ProfileApiError('EmailChangeUnavailable', 409, 'This account has no password.');
+    }
+    if (body.error === 'EMAIL_TAKEN') throw new ProfileApiError('EmailTaken', 409, 'The address was taken.');
   }
   throw new ProfileApiError('Unknown', res.status, `Failed (${res.status})`);
 }
@@ -168,7 +216,53 @@ export function createProfileApi(http: HttpTransport) {
       if (!res.ok) await throwForStatus(res);
       return (await res.json()) as Profile;
     },
+
+    /**
+     * Asks for an e-mail change (RFC 0031 §8): a link goes to the new address,
+     * and the current one stays until it is opened. The `202` has no body — the
+     * same answer whether or not the address is free, so it tells nothing.
+     */
+    async requestEmailChange(input: RequestEmailChangeInput): Promise<void> {
+      const res = await send(http, 'POST', OWN_EMAIL_CHANGE, input);
+      if (!res.ok) await throwForStatus(res);
+    },
+
+    /** Forgets the pending change, so its link stops working. Idempotent; `204`. */
+    async cancelEmailChange(): Promise<void> {
+      const res = await send(http, 'DELETE', OWN_EMAIL_CHANGE);
+      if (!res.ok) await throwForStatus(res);
+    },
   };
+}
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? '';
+
+/**
+ * Confirms an e-mail change with the token of the mailed link. Anonymous, like
+ * activation and password reset: it is called with no session and sends none,
+ * so it is a plain `fetch` rather than a method of the session-bound client.
+ * The `200` has no body. Afterwards every session of the user is revoked.
+ */
+export async function confirmEmailChange(token: string): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}/v1/auth/confirm-email-change`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+  } catch {
+    throw new ProfileApiError('NetworkError', 0, 'Network failure.');
+  }
+  if (res.ok) return;
+  // A token that names a user who no longer exists is as dead as an expired one.
+  if (res.status === 404) throw new ProfileApiError('InvalidToken', 404, 'Invalid or expired link.');
+  if (res.status === 400) {
+    const body = await readBody(res);
+    // Any refusal of the body means the link is not one we sent.
+    throw new ProfileApiError('InvalidToken', 400, body.error === 'InvalidToken' ? 'Invalid or expired link.' : 'Malformed link.');
+  }
+  await throwForStatus(res);
 }
 
 /**

@@ -170,7 +170,7 @@ Ten tasks in the RFC's three phases, backend and frontend in separate files.
 | 07 | [Avatar upload lifecycle](./07-avatar-upload-lifecycle.task.md) | 2 | Backend | ✅ Done |
 | 08 | [Avatar field and photo surfaces](./08-avatar-field-and-photo-surfaces.task.md) | 2 | Frontend | ✅ Done |
 | 09 | [E-mail change request and confirmation](./09-email-change-request-and-confirmation.task.md) | 3 | Backend | ✅ Done |
-| 10 | [E-mail change field and confirmation page](./10-email-change-field-and-confirmation-page.task.md) | 3 | Frontend | ☐ Open |
+| 10 | [E-mail change field and confirmation page](./10-email-change-field-and-confirmation-page.task.md) | 3 | Frontend | ✅ Done |
 
 Dependency graph:
 
