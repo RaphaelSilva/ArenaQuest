@@ -1,6 +1,6 @@
 # Task 14 — Tooling: Migrate Google Drive markdown links to bucket media markers
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Kind:** Feature
 **Team:** Tooling
 **Priority:** Medium
@@ -60,15 +60,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Running `migrate-drive-links.mjs --label <label> -e <env> --dry-run` scans all topics (or `--topic <uuid>`), reports exact counts and per-link details for `matched`, `unmatched`, and `ambiguous` Drive links, and issues zero `PATCH` requests.
-- [ ] Normalized filename matching resolves `VID-20230511-WA0028.mp4` against a topic media record named `VID 20230511 WA0028` (or `VID-20230511-WA0028.mp4`), folds diacritics/case, and resolves a `.docx` link against a `.pdf` media record with the same normalized stem within the same topic only.
-- [ ] Replaced links use `[<original label>](media:<mediaId>)` while preserving link order, label text, surrounding descriptions, and all non-Drive links; `unmatched` and `ambiguous` links remain untouched in the Markdown.
-- [ ] Running the migration twice against the same data is idempotent: the second run detects zero Drive links to rewrite and performs zero `PATCH` requests without duplicating or corrupting `media:<id>` markers.
-- [ ] Every live run with at least one topic to update writes a local JSON snapshot under `.arenaquest/` before issuing the first `PATCH`, and `--rollback <snapshot>` restores each modified topic's `previousContent` (skipping topics already restored).
-- [ ] Live writes against `-e production` prompt via `confirmProduction` (bypassed only by `--yes` / `CONFIRM=1`), and no credential value reaches stdout, stderr, snapshot, or report files.
-- [ ] `Makefile` exposes `migrate-drive-links-staging` and `migrate-drive-links-prod` and runs `scripts/content/migrate-drive-links.test.mjs` inside `make test-scripts`.
-- [ ] Changed files lint clean; `make test-scripts` green.
-- [ ] No diff outside the scope guardrail.
+- [x] Running `migrate-drive-links.mjs --label <label> -e <env> --dry-run` scans all topics (or `--topic <uuid>`), reports exact counts and per-link details for `matched`, `unmatched`, and `ambiguous` Drive links, and issues zero `PATCH` requests.
+- [x] Normalized filename matching resolves `VID-20230511-WA0028.mp4` against a topic media record named `VID 20230511 WA0028` (or `VID-20230511-WA0028.mp4`), folds diacritics/case, and resolves a `.docx` link against a `.pdf` media record with the same normalized stem within the same topic only.
+- [x] Replaced links use `[<original label>](media:<mediaId>)` while preserving link order, label text, surrounding descriptions, and all non-Drive links; `unmatched` and `ambiguous` links remain untouched in the Markdown.
+- [x] Running the migration twice against the same data is idempotent: the second run detects zero Drive links to rewrite and performs zero `PATCH` requests without duplicating or corrupting `media:<id>` markers.
+- [x] Every live run with at least one topic to update writes a local JSON snapshot under `.arenaquest/` before issuing the first `PATCH`, and `--rollback <snapshot>` restores each modified topic's `previousContent` (skipping topics already restored).
+- [x] Live writes against `-e production` prompt via `confirmProduction` (bypassed only by `--yes` / `CONFIRM=1`), and no credential value reaches stdout, stderr, snapshot, or report files.
+- [x] `Makefile` exposes `migrate-drive-links-staging` and `migrate-drive-links-prod` and runs `scripts/content/migrate-drive-links.test.mjs` inside `make test-scripts`.
+- [x] Changed files lint clean; `make test-scripts` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
