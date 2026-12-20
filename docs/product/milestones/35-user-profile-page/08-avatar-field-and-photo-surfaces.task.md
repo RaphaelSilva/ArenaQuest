@@ -1,6 +1,6 @@
 # Task 08 — Frontend: Avatar field and photo surfaces (Phase 2)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Frontend Web
@@ -48,16 +48,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] A 4 MB photo is uploaded as a square JPEG of at most 512 px.
-- [ ] After a successful upload the page and the nav chip show the photo without a reload, and another user sees it on the read-only view.
-- [ ] A file the browser cannot decode produces a message and no request.
-- [ ] A failed finalize shows a message and the previous photo remains.
-- [ ] *Remover* returns the page and the chip to initials; it is absent when there is no photo.
-- [ ] A broken or expired image URL shows initials, never a broken image.
-- [ ] The photo actions fit one row at 390 px, each at least 44 px tall.
-- [ ] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green for the affected component tests.
-- [ ] No diff outside the scope guardrail.
+- [x] A 4 MB photo is uploaded as a square JPEG of at most 512 px.
+- [x] After a successful upload the page and the nav chip show the photo without a reload, and another user sees it on the read-only view.
+- [x] A file the browser cannot decode produces a message and no request.
+- [x] A failed finalize shows a message and the previous photo remains.
+- [x] *Remover* returns the page and the chip to initials; it is absent when there is no photo.
+- [x] A broken or expired image URL shows initials, never a broken image.
+- [x] The photo actions fit one row at 390 px, each at least 44 px tall.
+- [x] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green for the affected component tests.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
