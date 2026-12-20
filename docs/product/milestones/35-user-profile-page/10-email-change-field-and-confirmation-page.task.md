@@ -1,6 +1,6 @@
 # Task 10 — Frontend: E-mail change field and confirmation page (Phase 3)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Frontend Web
@@ -49,16 +49,16 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Submitting a new address with the current password shows that a link was sent to the new address and that the current one still applies.
-- [ ] A wrong password shows the field error and the pending state does not appear.
-- [ ] With `pendingEmail` set, the field shows it with *Cancelar*; cancelling returns the field to its normal state.
-- [ ] With `hasPassword: false` the field is read-only with the Google explanation and no action.
-- [ ] `/auth/confirm-email` with a valid token confirms and leads to sign-in; with an invalid or expired one it says so and offers the way back; it renders without a session.
-- [ ] After confirmation the user is signed out and can sign in with the new address only.
-- [ ] The field and its prompt are usable at 390 px with 44 px controls.
-- [ ] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green for the affected component tests.
-- [ ] No diff outside the scope guardrail.
+- [x] Submitting a new address with the current password shows that a link was sent to the new address and that the current one still applies.
+- [x] A wrong password shows the field error and the pending state does not appear.
+- [x] With `pendingEmail` set, the field shows it with *Cancelar*; cancelling returns the field to its normal state.
+- [x] With `hasPassword: false` the field is read-only with the Google explanation and no action.
+- [x] `/auth/confirm-email` with a valid token confirms and leads to sign-in; with an invalid or expired one it says so and offers the way back; it renders without a session.
+- [x] After confirmation the user is signed out and can sign in with the new address only.
+- [x] The field and its prompt are usable at 390 px with 44 px controls.
+- [x] No hardcoded user-facing string; the new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green for the affected component tests.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
