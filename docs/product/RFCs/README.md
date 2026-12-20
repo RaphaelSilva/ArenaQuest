@@ -37,7 +37,7 @@ it lives in the linked milestone, and is summarised in
 | [0028](./0028-topic-page-redesign-tabbed-topic-page-and-ordered-video-play.md) | Topic page redesign: tabbed topic page and ordered video playlist | ✅ Implemented | [M32](../milestones/32-topic-page-redesign/milestone.md) | 2026-12-03 |
 | [0029](./0029-topics-backoffice-redesign-one-page-per-topic.md) | Topics backoffice redesign: one page per topic | ✅ Implemented | [M33](../milestones/33-topics-backoffice-redesign-one-page-per-topic/milestone.md) | 2026-12-18 |
 | [0030](./0030-tasks-backoffice-redesign-one-page-per-task.md) | Tasks backoffice redesign: one page per task | ✅ Approved | [M34](../milestones/34-tasks-backoffice-redesign-one-page-per-task/milestone.md) | 2026-12-19 |
-| [0032](./0032-events-backoffice-redesign-one-page-per-event.md) | Events backoffice redesign: one page per event | 📝 Draft | — | 2026-12-20 |
+| [0032](./0032-events-backoffice-redesign-one-page-per-event.md) | Events backoffice redesign: one page per event | Proposed | — | 2026-12-20 |
 
 Milestones 1–7 predate this process and derive directly from
 [`../specification.md`](../specification.md).
