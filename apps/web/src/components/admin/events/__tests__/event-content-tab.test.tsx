@@ -19,6 +19,7 @@ vi.mock('@web/context/auth-context', async () => {
   const actual = await vi.importActual('@web/context/auth-context');
   return { ...actual, useApiClient: () => client };
 });
+vi.mock('@web/hooks/use-auth', () => ({ useHasRole: () => true }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin/events/e1' }));
 vi.mock('@web/lib/brand', () => ({ brand: { whatsapp: '5519999991155' } }));
 
@@ -181,7 +182,7 @@ describe('Event shell and Conteúdo tab', () => {
       </DictProvider>,
     );
     const sections = await screen.findByTestId('event-legacy-sections');
-    expect(sections).toHaveTextContent(d.flyer.sectionTitle);
+    expect(sections).not.toHaveTextContent(d.flyer.sectionTitle);
     expect(sections).toHaveTextContent(d.publish.sectionTitle);
     expect(sections).not.toHaveTextContent(d.contact.sectionTitle);
     expect(sections).not.toHaveTextContent(d.audience.sectionTitle);

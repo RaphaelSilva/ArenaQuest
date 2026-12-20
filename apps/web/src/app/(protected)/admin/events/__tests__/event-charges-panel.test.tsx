@@ -145,7 +145,7 @@ describe('EventChargesPanel', () => {
     expect(await screen.findByRole('region', { name: d.heading })).toBeInTheDocument();
   });
 
-  it('renders nothing for an event with no price and no charge', async () => {
+  it('shows the empty state with the Extras link for an event with no price and no charge', async () => {
     const { container } = mount({
       '/admin/billing/events/e1/summary': {
         status: 200,
@@ -154,7 +154,10 @@ describe('EventChargesPanel', () => {
       '/admin/billing/reports/aging': AGING,
     });
     await waitFor(() => expect(http).toHaveBeenCalledTimes(4));
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    expect(await screen.findByText(d.emptyTitle)).toBeInTheDocument();
+    expect(screen.getByText(d.empty)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: d.link })).toHaveAttribute('href', '/admin/billing?tab=extras&eventId=e1');
+    expect(container).not.toBeEmptyDOMElement();
     expect(screen.queryByText(d.heading)).not.toBeInTheDocument();
   });
 

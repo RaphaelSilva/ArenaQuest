@@ -39,8 +39,8 @@ type Loaded = {
  * from the events backoffice: every write lives on the Extras tab, which the
  * panel links to with this event pre-selected.
  *
- * It renders nothing for an event with no price and no charge, so a free
- * event's page is left as it was.
+ * An event with no price and no charge shows a short empty state with the
+ * same link.
  */
 export function EventChargesPanel({ eventId }: { eventId: string }) {
   const dict = useDict();
@@ -97,7 +97,7 @@ export function EventChargesPanel({ eventId }: { eventId: string }) {
 
   if (loading) {
     return (
-      <div className="mt-8 flex justify-center">
+      <div className="flex justify-center">
         <Spinner className="h-5 w-5 text-zinc-400" />
       </div>
     );
@@ -107,7 +107,7 @@ export function EventChargesPanel({ eventId }: { eventId: string }) {
     return (
       <p
         role="alert"
-        className="mt-8 rounded-lg px-4 py-3 text-sm"
+        className="rounded-lg px-4 py-3 text-sm"
         style={{ background: 'var(--error-bg)', color: 'var(--error)' }}
       >
         {d.loadError}
@@ -116,7 +116,24 @@ export function EventChargesPanel({ eventId }: { eventId: string }) {
   }
 
   const { summary, hasPrice, currency, pending } = loaded;
-  if (!hasPrice && summary.chargeCount === 0) return null;
+  if (!hasPrice && summary.chargeCount === 0) {
+    return (
+      <section
+        aria-labelledby="event-charges-heading"
+        className="space-y-3 rounded-xl border border-dashed p-4 md:p-6"
+        style={{ borderColor: 'var(--border)' }}
+        data-testid="event-charges-empty"
+      >
+        <h2 id="event-charges-heading" className="text-lg font-semibold" style={{ color: 'var(--text)' }}>
+          {d.emptyTitle}
+        </h2>
+        <p className="text-sm" style={{ color: 'var(--text2)' }}>{d.empty}</p>
+        <Link href={extrasTabHrefFor(eventId)} className="inline-flex min-h-11 items-center text-sm font-medium" style={{ color: 'var(--accent)' }}>
+          {d.link}
+        </Link>
+      </section>
+    );
+  }
 
   const figures = [
     { label: d.chargedLabel, amount: summary.chargedMinor },
@@ -128,7 +145,7 @@ export function EventChargesPanel({ eventId }: { eventId: string }) {
   return (
     <section
       aria-labelledby="event-charges-heading"
-      className="mt-8 space-y-4 rounded-xl border p-4 md:p-6"
+      className="space-y-4 rounded-xl border p-4 md:p-6"
       style={{ borderColor: 'var(--border)' }}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -180,7 +197,7 @@ export function EventChargesPanel({ eventId }: { eventId: string }) {
         </p>
       )}
 
-      <Link href={extrasTabHrefFor(eventId)} className="inline-block text-sm font-medium" style={{ color: 'var(--accent)' }}>
+      <Link href={extrasTabHrefFor(eventId)} className="inline-flex min-h-11 items-center text-sm font-medium" style={{ color: 'var(--accent)' }}>
         {d.link}
       </Link>
     </section>

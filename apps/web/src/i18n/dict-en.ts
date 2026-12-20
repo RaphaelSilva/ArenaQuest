@@ -357,6 +357,8 @@ export const dictEn = {
         },
         link: 'Open this event on the Extras tab',
         loadError: 'The charges summary could not be loaded.',
+        emptyTitle: 'Nothing charged for this event',
+        empty: 'This event has no price and no charge yet. Set a price on the Extras tab of the billing console.',
       },
       list: {
         newButton: 'New event',
@@ -400,6 +402,11 @@ export const dictEn = {
         navLabel: 'Event sections',
         content: 'Content',
         audience: 'Audience',
+        flyer: 'Flyer',
+        charges: 'Charges',
+      },
+      flyerTab: {
+        saveNote: 'Changes to the flyer are saved at once.',
       },
       audienceTab: {
         unsaved: 'Unsaved changes',
@@ -480,6 +487,7 @@ export const dictEn = {
         removeButton: 'Remove the flyer',
         removing: 'Removing…',
         removeFailed: 'Could not remove the flyer.',
+        removeConfirm: 'Remove the flyer? The event keeps no image until a new one is uploaded.',
         errorTooLarge: (maxMb: number) =>
           `Refused: the image is over the ${maxMb} MB ceiling. The API checks the bytes it actually stored, so a smaller export is the only fix.`,
         errorUnsupported: 'Refused: a flyer must be a JPEG, PNG or WebP image.',
