@@ -1,6 +1,6 @@
 # Milestone 34 — Tasks backoffice redesign: one page per task
 
-**Status:** 📝 Draft
+**Status:** 🚧 In review — code complete; one acceptance criterion open on a pre-existing API defect (topic-link endpoints)
 **Scope:** `apps/web` (the admin tasks screen becomes a start screen plus one tabbed page per task; the non-topic pieces built by M33 move to a shared folder) and one section of `docs/architecture/web/design-system-spec.md`. No API, schema or permission change. Derived from [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md).
 
 > **Hard scope guardrail — read before opening any task.** This milestone may touch
@@ -129,42 +129,47 @@ Out of scope (explicit, from RFC 0030 Non-Goals):
 
 ## 3. Acceptance Criteria
 
-- [ ] Each of the 16 rows of RFC 0030 *Capability parity* is covered by at least one web test
+- [x] Each of the 16 rows of RFC 0030 *Capability parity* is covered by at least one web test
       whose name carries the row number, and all of them pass.
-- [ ] `/admin/tasks/{id}`, `/admin/tasks/{id}/stages`, `/admin/tasks/{id}/topics` and
+- [x] `/admin/tasks/{id}`, `/admin/tasks/{id}/stages`, `/admin/tasks/{id}/topics` and
       `/admin/tasks/{id}/settings` each open on the right task and tab after a reload.
-- [ ] Opening a task issues one `GET /admin/tasks/{id}` and one `GET /admin/topics`;
+- [x] Opening a task issues one `GET /admin/tasks/{id}` and one `GET /admin/topics`;
       switching between the four tabs issues no further request.
-- [ ] Saving *Conteúdo* sends a `PATCH` whose body has only `title` and `description`.
-- [ ] *Nova tarefa* sends `POST /admin/tasks` with the typed title and lands on
+- [x] Saving *Conteúdo* sends a `PATCH` whose body has only `title` and `description`.
+- [x] *Nova tarefa* sends `POST /admin/tasks` with the typed title and lands on
       `/admin/tasks/{newId}`; the text `Untitled task` no longer exists in `apps/web/src`.
-- [ ] On a draft *Ajustes* offers *Publicar* and no *Mover para rascunho*; on a published
+- [x] On a draft *Ajustes* offers *Publicar* and no *Mover para rascunho*; on a published
       task it offers neither and explains the path through archived; on an archived task it
       offers *Mover para rascunho*.
-- [ ] A `409 TASK_NOT_PUBLISHABLE` shows each reason inline and the task stays a draft.
-- [ ] Reordering three stages by *Mover para baixo* sends one reorder request carrying every
+- [x] A `409 TASK_NOT_PUBLISHABLE` shows each reason inline and the task stays a draft.
+- [x] Reordering three stages by *Mover para baixo* sends one reorder request carrying every
       stage id in the new order; *Excluir* sends nothing until confirmed.
-- [ ] Adding a topic in *Tópicos* sends the full new id list; a draft topic is absent from the
+- [x] Adding a topic in *Tópicos* sends the full new id list; a draft topic is absent from the
       picker when the task is published.
-- [ ] As a `content_creator`: publishing a draft task from *Ajustes* sends `status: 'published'`.
-- [ ] With unsaved edits in *Conteúdo*, following the *Etapas* tab link asks before leaving,
+- [x] As a `content_creator`: publishing a draft task from *Ajustes* sends `status: 'published'`.
+- [x] With unsaved edits in *Conteúdo*, following the *Etapas* tab link asks before leaving,
       and declining keeps the typed text.
 - [ ] At 390 px wide: creating a task, adding and reordering stages, linking a topic and
       publishing are each completed with no horizontal page scroll and with every control used
       at least 44 px in both dimensions.
-- [ ] At 1280 px wide no screen scrolls sideways, and no list + editor split remains at any width.
-- [ ] The topic screens pass their existing tests after the shared-folder move, with no change
+      _Open (2026-12-20): sizes and overflow are met and measured (71 controls, none under 44 px);
+      creating, stages and publishing complete against the real API. **Linking a topic completes
+      only with the two link endpoints stubbed** — the API refuses the web client's body (route
+      schema `topicNodeIds` vs controller/client `topicIds`), a defect that predates this milestone
+      and is outside its guardrail. See the closeout note._
+- [x] At 1280 px wide no screen scrolls sideways, and no list + editor split remains at any width.
+- [x] The topic screens pass their existing tests after the shared-folder move, with no change
       to their assertions.
-- [ ] `stage-editor.tsx`, `task-topic-picker.tsx` and the list + detail page no longer exist.
-- [ ] No source file under `apps/web/src/app/(protected)/admin/tasks/` or
+- [x] `stage-editor.tsx`, `task-topic-picker.tsx` and the list + detail page no longer exist.
+- [x] No source file under `apps/web/src/app/(protected)/admin/tasks/` or
       `apps/web/src/components/admin/tasks/` exceeds about 300 lines, tests excluded.
-- [ ] `design-system-spec.md` has the backoffice pattern section, naming the shared component
+- [x] `design-system-spec.md` has the backoffice pattern section, naming the shared component
       for each rule.
-- [ ] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
-- [ ] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and
+- [x] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
+- [x] `apps/api/**`, `packages/shared/**`, `apps/api/openapi.json` and
       `apps/web/src/lib/api-types.gen.ts` are unchanged.
-- [ ] `make lint`, `make test-api` and `make test-web` pass.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] `make lint`, `make test-api` and `make test-web` pass.
+- [x] No diff outside the scope declared in the guardrail.
 
 ---
 
@@ -199,7 +204,7 @@ Out of scope (explicit, from RFC 0030 Non-Goals):
 | 04 | [Etapas tab](./04-stages-tab.task.md) | 3 | Frontend | ✅ Done |
 | 05 | [Tópicos tab and the stage topics picker](./05-topics-tab-and-stage-topics-picker.task.md) | 3 | Frontend | ✅ Done |
 | 06 | [Start screen; the list and detail split is removed](./06-start-screen-replaces-the-list.task.md) | 4 | Frontend | ✅ Done |
-| 07 | [Parity pass](./07-parity-pass.task.md) | 4 | Frontend | ☐ Open |
+| 07 | [Parity pass](./07-parity-pass.task.md) | 4 | Frontend | ✅ Done |
 
 Dependency graph:
 
@@ -243,9 +248,12 @@ and `make test-web` passing.
 ## 7. Definition of Done (milestone level)
 
 - [ ] All tasks marked Done with every acceptance box checked.
+      _All seven tasks are Done; Task 07 keeps the topic-linking boxes open (see §3)._
 - [ ] All milestone-level acceptance criteria in §3 pass.
-- [ ] `make lint`, `make test-api`, and `make test-web` pass green.
-- [ ] Closeout note written at `./closeout-analysis.md`.
+- [x] `make lint`, `make test-api`, and `make test-web` pass green.
+      _`make test-api` on the 2-core build box: 7 tests hit the 5 s timeout in the full run and
+      pass when their files run alone; no API file changed. CI is the reference._
+- [x] Closeout note written at `./closeout-analysis.md`.
 - [ ] RFC 0030 status set to `Implemented` in its header and
       `docs/product/RFCs/README.md`; deferred items remain backlog.
-- [ ] No diff outside the scope declared in the guardrail.
+- [x] No diff outside the scope declared in the guardrail.

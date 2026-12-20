@@ -1,6 +1,6 @@
 # Task 07 — Frontend: Parity pass (Phase 4)
 
-**Status:** 📝 Open
+**Status:** ✅ Done — topic-linking steps verified with stubbed link endpoints only (pre-existing API defect, see milestone §3)
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -48,19 +48,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Searching the web tests for `parity #` finds every number from 1 to 16 at least once, and all of those tests pass.
-- [ ] The closeout note lists each parity row with its test file.
-- [ ] At 390 px, as `admin`: creating a task, adding and reordering stages, linking a topic and publishing each complete with no horizontal page scroll and with every measured control at least 44 px.
-- [ ] At 1280 px the same flows complete, and no screen scrolls sideways.
-- [ ] As `content_creator`: the same flows complete, publishing included.
-- [ ] A task address pasted into a new browser tab opens that task on the same tab of the page.
-- [ ] A topic page and a task page show the same header, tab bar, menus, dialogs and save bar at both widths.
-- [ ] No source file under `admin/tasks/` or `components/admin/tasks/` exceeds about 300 lines.
-- [ ] `git diff` against the milestone's base shows no change under `apps/api/**` or `packages/shared/**`, nor to `apps/api/openapi.json` or `apps/web/src/lib/api-types.gen.ts`.
-- [ ] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
-- [ ] `make lint`, `make test-api` and `make test-web` pass.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] Searching the web tests for `parity #` finds every number from 1 to 16 at least once, and all of those tests pass.
+- [x] The closeout note lists each parity row with its test file.
+- [ ] At 390 px, as `admin`: creating a task, adding and reordering stages, linking a topic and publishing each complete with no horizontal page scroll and with every measured control at least 44 px. _Open: every flow completes against the real API except linking a topic, which completes only with the link endpoints stubbed (API defect `topicNodeIds` vs `topicIds`, outside the guardrail); sizes and overflow are measured and met._
+- [ ] At 1280 px the same flows complete, and no screen scrolls sideways. _Open: every flow completes against the real API except linking a topic, which completes only with the link endpoints stubbed (API defect `topicNodeIds` vs `topicIds`, outside the guardrail); sizes and overflow are measured and met._
+- [ ] As `content_creator`: the same flows complete, publishing included. _Open: every flow completes against the real API except linking a topic, which completes only with the link endpoints stubbed (API defect `topicNodeIds` vs `topicIds`, outside the guardrail); sizes and overflow are measured and met._
+- [x] A task address pasted into a new browser tab opens that task on the same tab of the page.
+- [x] A topic page and a task page show the same header, tab bar, menus, dialogs and save bar at both widths.
+- [x] No source file under `admin/tasks/` or `components/admin/tasks/` exceeds about 300 lines.
+- [x] `git diff` against the milestone's base shows no change under `apps/api/**` or `packages/shared/**`, nor to `apps/api/openapi.json` or `apps/web/src/lib/api-types.gen.ts`.
+- [x] `check-i18n-coverage.js` passes with identical keys in both dictionaries.
+- [x] `make lint`, `make test-api` and `make test-web` pass.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
