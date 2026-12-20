@@ -225,7 +225,7 @@ are on `main` (M34, PR #106).
 | 01 | [Event shell, tab routes and the Conteúdo tab](./01-event-shell-tab-routes-and-content-tab.task.md) | 1 | Frontend | ✅ Done |
 | 02 | [Público tab](./02-audience-tab.task.md) | 2 | Frontend | ✅ Done |
 | 03 | [Flyer and Cobranças tabs](./03-flyer-and-charges-tabs.task.md) | 2 | Frontend | ✅ Done |
-| 04 | [Ajustes tab and the event actions menu](./04-settings-tab-and-actions-menu.task.md) | 3 | Frontend | ☐ Open |
+| 04 | [Ajustes tab and the event actions menu](./04-settings-tab-and-actions-menu.task.md) | 3 | Frontend | ✅ Done |
 | 05 | [Start screen and create dialog; the old screens are removed](./05-start-screen-and-create-dialog.task.md) | 4 | Frontend | ☐ Open |
 | 06 | [Parity pass](./06-parity-pass.task.md) | 4 | Frontend | ☐ Open |
 
