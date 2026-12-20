@@ -92,7 +92,7 @@ export function normalizeStem(name) {
   const ext = knownExtension(text);
   if (ext) text = text.slice(0, text.lastIndexOf('.'));
   return text
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/\p{M}+/gu, '')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')

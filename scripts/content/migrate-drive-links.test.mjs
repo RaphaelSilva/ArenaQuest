@@ -81,6 +81,11 @@ test('normalizeStem folds hyphens, spaces, diacritics, case and extension', () =
   assert.equal(normalizeStem('  Jō   Ryu  '), 'jo ryu');
 });
 
+test('normalizeStem folds compatibility characters (ordinal indicators)', () => {
+  assert.equal(normalizeStem('Programa 9º Kyu.docx'), normalizeStem('Programa 9o Kyu.pdf'));
+  assert.equal(matchLink('Programa 9º Kyu.docx', [media('P', 'Programa 9o Kyu.pdf')]).state, 'matched');
+});
+
 test('matchLink: exact, title, docx to pdf, same topic list only, ready only', () => {
   assert.equal(matchLink('VID-20230511-WA0028.mp4', [media('1', 'VID 20230511 WA0028.mp4')]).state, 'matched');
   assert.equal(matchLink('Aula', [media('1', 'x.mp4', { title: 'aula' })]).state, 'matched');
