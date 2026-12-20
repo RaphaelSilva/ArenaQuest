@@ -10097,6 +10097,226 @@ export interface paths {
         };
         trace?: never;
     };
+    "/v1/me/profile/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove my profile photo
+         * @description Removes the photo and any upload still waiting, with their stored objects. Idempotent: with no photo it is still a `200`. Sent with `Cache-Control: private, no-store`.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile, `avatarUrl: null` */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile/avatar/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish a profile photo upload
+         * @description Takes no body. Checks the uploaded object — its length within the 5 MB ceiling, its stored type when the storage reports one, and the declared image type's signature in its first bytes — then makes it the photo and deletes the one it replaced. A failed check deletes the uploaded object and forgets the upload; the previous photo is untouched. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description The profile, `avatarUrl` pointing at the new photo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Profile"];
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `AVATAR_NOT_PENDING` — no upload is waiting (none presigned, already finalized, or replaced by a newer presign) */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `UPLOAD_MISMATCH` — the stored file is not an image of the declared type or is over the limit; it was deleted. `NotUploaded` — nothing was PUT yet; the upload is still waiting */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `StorageUnavailable` — the storage could not be reached; the upload is still waiting */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile/avatar/presign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a profile photo upload
+         * @description Reserves a key under `avatars/{userId}/` and returns a presigned PUT for it. The body is **strict**. `contentType` must be `image/jpeg`, `image/png` or `image/webp` and `sizeBytes` at most 5 MB. An earlier upload that was never finalized is deleted. The current photo keeps being shown until `finalize` succeeds. Limited to 10 per hour per user, every attempt counted. Sent with `Cache-Control: private, no-store`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PresignAvatarBody"];
+                };
+            };
+            responses: {
+                /** @description Where to PUT the file, and until when */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AvatarUpload"];
+                    };
+                };
+                /** @description `BadRequest` — `field` is `fileName`, `contentType` or `sizeBytes` when there is one; `detail` is `Invalid`, `UnknownField`, `UnsupportedMediaType` or `FileTooLarge` (with `maxBytes`) */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `NotFound` — the token names a user that no longer exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `TooManyRequests` — over 10 presigns in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+                /** @description `StorageUnavailable` — the storage could not be reached; nothing changed */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"] & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/progress/summary": {
         parameters: {
             query?: never;
@@ -12123,6 +12343,18 @@ export interface components {
             } | null;
             userId: string;
         };
+        AvatarUpload: {
+            /**
+             * @description ISO-8601 instant the URL stops working (one hour)
+             * @example 2026-12-20T13:00:00.000Z
+             */
+            expiresAt: string;
+            /**
+             * @description Presigned PUT. Send the file as the body, with `Content-Type` equal to the declared `contentType`
+             * @example https://storage.example.com/avatars/…?X-Amz-Signature=…
+             */
+            uploadUrl: string;
+        };
         BillingAgingBucket: {
             /** @enum {string} */
             bucket: "0-30" | "31-60" | "61-90" | "90+";
@@ -13897,6 +14129,23 @@ export interface components {
                 rankTitle: string;
                 totalXp: number;
             };
+        };
+        PresignAvatarBody: {
+            /**
+             * @example image/jpeg
+             * @enum {string}
+             */
+            contentType?: "image/jpeg" | "image/png" | "image/webp";
+            /**
+             * @description The original file name, 1 to 255 characters; it only names the stored object
+             * @example foto.jpg
+             */
+            fileName?: string;
+            /**
+             * @description The exact size of the file to upload, at most 5 MB (5 242 880 bytes)
+             * @example 48213
+             */
+            sizeBytes?: number;
         };
         PresignSubmissionBody: {
             /**
