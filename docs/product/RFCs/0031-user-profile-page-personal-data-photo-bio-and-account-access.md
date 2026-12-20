@@ -4,7 +4,8 @@
 **Status:** Draft
 **Author:** raphaelsilva
 **Affected:**
-- `apps/web/src/app/(protected)/profile/page.tsx` (new — the profile page at `/profile`: photo, personal data, *Sobre mim*, the *Financeiro* and *Senha* cards)
+- `apps/web/src/app/(protected)/profile/page.tsx` (new — the caller's own profile at `/profile`: photo, personal data, *Sobre mim*, the *Financeiro* and *Senha* cards)
+- `apps/web/src/app/(protected)/profile/[userId]/page.tsx` (new — `/profile/{userId}`: the editable page when the id is the caller's, the **read-only** view of that person otherwise)
 - `apps/web/src/app/(protected)/settings/page.tsx` (removed — its password form moves into the dialog and nothing replaces the page)
 - `apps/web/src/app/(protected)/billing/page.tsx`, `use-checkout-return.ts`, `__tests__/` (moved, unchanged, from `settings/billing/` — billing is served at `/billing`; its back link returns to `/profile`). The `settings/` folder is deleted: `/settings` and `/settings/billing` no longer resolve, with no redirect
 - `packages/shared/domain/billing/web-path.ts` (new — `WEB_BILLING_PATH = '/billing'`, the one place the address is written)
@@ -13,22 +14,23 @@
 - `apps/web/src/app/robots.ts` (`/settings` leaves the disallowed paths; `/profile` and `/billing` join them)
 - `apps/api/test/**` and `apps/web/src/**/__tests__/**` that assert the billing address, including the three recorded `apps/api/test/fixtures/mercadopago/preference-*.json`
 - `CLAUDE.md`, `docs/operations/payments.md`, `docs/product/FEATURES.md` (the billing address they quote)
-- `apps/web/src/components/profile/ProfileForm.tsx`, `AvatarField.tsx`, `AccountCards.tsx`, `ChangePasswordDialog.tsx` (new — the page's four blocks; the dialog carries today's password form unchanged)
+- `apps/web/src/components/profile/ProfileForm.tsx`, `AvatarField.tsx`, `AccountCards.tsx`, `ChangePasswordDialog.tsx` (new — the page's four blocks; the dialog carries today's password form unchanged), `ProfileReadView.tsx` (new — the read-only view)
 - `apps/web/src/components/layout/nav.tsx` (the *Configurações* link becomes a profile chip — photo or initials plus first name — on desktop and in the phone top bar; the drawer entry is renamed *Perfil*)
 - `apps/web/src/context/profile-context.tsx` (new — the caller's profile, loaded once per session and shared by the nav chip and the page)
-- `apps/web/src/lib/profile-api.ts` (new — `getProfile`, `updateProfile`, avatar `presign` / `finalize` / `remove`, e-mail change); `apps/web/src/lib/api-types.gen.ts` (regenerated)
+- `apps/web/src/lib/profile-api.ts` (new — `getProfile`, `getUserProfile`, `updateProfile`, avatar `presign` / `finalize` / `remove`, e-mail change); `apps/web/src/lib/api-types.gen.ts` (regenerated)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (new `profile.*` keys, `layout.nav.settings` → `layout.nav.profile`; identical keys)
-- `apps/api/migrations/0035_create_user_profiles.sql` (new — `user_profiles`: phone, bio, avatar columns)
+- `apps/api/migrations/0035_create_user_profiles.sql` (new — `user_profiles`: phone and its two app flags, bio, avatar columns)
 - `apps/api/migrations/0036_create_email_change_requests.sql` (new — Phase 3 only)
 - `packages/shared/types/entities.ts` (`Entities.Identity.Profile` redefined to match the table; it has no consumer today)
 - `packages/shared/ports/i-user-profile-repository.ts` (new), `i-email-change-repository.ts` (new, Phase 3), `i-storage-reference-repository.ts` (an `avatar` reference kind)
-- `packages/shared/domain/profile/limits.ts` (new — name and bio bounds, the avatar ceiling read from the media table), `packages/shared/domain/contact/phone.ts` (new — `normalizePhone`)
+- `packages/shared/domain/profile/limits.ts` (new — name and bio bounds, the avatar ceiling read from the media table), `packages/shared/domain/profile/bio.ts` (new — `sanitizeProfileBio`), `packages/shared/domain/contact/phone.ts` (new — `normalizePhone`)
 - `packages/shared/domain/storage/key-owners.ts` (registers `user_profiles.avatar_key` and `avatar_pending_key`; parses the `avatars/` prefix)
 - `apps/api/src/adapters/db/d1-user-profile-repository.ts` (new), `d1-storage-reference-repository.ts` (resolves avatar keys), `d1-email-change-repository.ts` (new, Phase 3)
 - `apps/api/src/controllers/profile.controller.ts` (new), `apps/api/src/routes/me/profile.ts` (new), `apps/api/src/routes/me/index.ts`, `apps/api/src/container.ts` (wiring, the `rl:avatar:` and `rl:email-change:` limiters)
+- `apps/api/src/routes/public/profiles.ts` (new — `GET /v1/users/{id}/profile`, the read-only view of another user), `apps/api/src/routes/public/index.ts`
 - `apps/api/src/routes/auth/email-change.ts` (new, Phase 3 — the anonymous confirmation route)
 - `apps/api/src/jobs/sweep-pending-avatars.ts` (new — abandoned avatar uploads, in the daily run)
-- `apps/api/src/openapi/components/entities.ts` (the `Profile` schema)
+- `apps/api/src/openapi/components/entities.ts` (the `Profile` and `UserProfileView` schemas)
 
 ---
 
@@ -36,14 +38,19 @@
 
 Replace the *Configurações* page — today a link to billing and a password form — with a **profile
 page for the logged-in user, at its own address `/profile`**: a photo, the personal data (name,
-phone, e-mail), a short *Sobre mim* text, a card that opens *Financeiro* and a card that opens the
-password change **in a dialog**. `/settings` disappears altogether: billing, its only other
-tenant, moves to `/billing`. The page is one design at every width: two columns on a desktop, one column on a phone, with the same
-blocks in the same order. Behind it, the API gains what it does not have at all today — a profile
-the caller can read and write (`GET` / `PATCH /v1/me/profile`), a photo upload on the existing
-`presign → PUT → finalize` lifecycle, and a confirmed e-mail change. The most important consequence:
-a user can correct their own name, phone, photo and e-mail without asking an admin, and the web
-finally knows the user's name after a page reload.
+phone — marked as WhatsApp, Telegram or both — and e-mail), a *Sobre mim* text of up to 500
+characters that accepts Markdown, a card that opens *Financeiro* and a card that opens the password
+change **in a dialog**. The same address with a user id, `/profile/{userId}`, shows **another
+person's profile read-only**: name, photo and *Sobre mim* to any logged-in user, phone and e-mail to
+staff only. `/settings` disappears altogether: billing, its only other tenant, moves to `/billing`.
+The page is one design at every width: two columns on a desktop, one column on a phone, with the
+same blocks in the same order. Behind it, the API gains what it does not have at all today — a
+profile the caller can read and write (`GET` / `PATCH /v1/me/profile`), a filtered read of someone
+else's (`GET /v1/users/{id}/profile`), a photo upload on the existing `presign → PUT → finalize`
+lifecycle, and a confirmed e-mail change. The most important consequence: a user can correct their
+own name, phone, photo and e-mail without asking an admin, the web finally knows the user's name
+after a page reload, and the product has the page that comments and the ranking will later link a
+person's name to.
 
 ## Motivation
 
@@ -55,7 +62,9 @@ editable only by an admin, and two of the fields the product owner asked for do 
 | A student's name was typed wrong at registration | Only an admin can change it (`PATCH /v1/admin/users/{id}`) | Yes — `PATCH /v1/me/profile` |
 | The school needs a phone number for a student | No column, no field | Yes — `phone` |
 | A student wants a photo instead of nothing | No avatar anywhere in the product | Yes — avatar upload |
-| A student wants to say who they are | No field | Yes — `bio` (*Sobre mim*) |
+| A student wants to say who they are | No field | Yes — `bio` (*Sobre mim*), 500 characters, Markdown |
+| The school wants to know whether a number answers on WhatsApp or Telegram | Nothing to record it | Yes — two marks stored with the phone |
+| A classmate, or staff, wants to see who a person is | No page shows a user to anyone but an admin | Yes — `/profile/{userId}`, read-only, contact data for staff only |
 | A student changes e-mail address | Nobody can change it — not even an admin (the admin update schema has no `email`) | Yes — Phase 3, confirmed by a link |
 | Open billing from the account page | A link inside *Configurações* | Yes — the *Financeiro* card, to billing's new address `/billing` |
 | The student's billing lives under an address called *settings* | `/settings/billing`, a child of a page that is going away | Yes — `/billing`, mirroring `/admin/billing` |
@@ -72,12 +81,16 @@ the design, not an afterthought** (owner requirement, 2026-12-19).
 - One page, at **`/profile`**, titled *Perfil*, holding: profile photo, name, phone, e-mail,
   *Sobre mim*, access to *Financeiro*, access to the password change. The address says what the
   page is.
+- The same page at **`/profile/{userId}`**: editable when the id is the caller's own, **read-only**
+  otherwise. Read-only shows name, photo and *Sobre mim* to any logged-in user; phone, its app marks
+  and e-mail only to `admin` and `content_creator`; *Financeiro* and *Senha* never.
 - **No `/settings` left.** The old page is removed and billing moves from `/settings/billing` to
   `/billing` (§9), with **no redirect** from either old address: every link the product renders or
   mails is updated, and an old bookmark is not worth a compatibility route.
 - The page works at 390 px exactly as designed: one column, 44 px touch targets, a full-width save
   button, the password dialog inside the viewport.
-- The caller reads and writes **only their own** profile. No route in this RFC takes a user id.
+- The caller **writes only their own** profile: no write route takes a user id. The one route that
+  does take an id is a read, and what it returns is decided on the server by who is asking.
 - The photo follows the upload lifecycle the product already trusts — presigned PUT, verified on
   finalize against the shared media limits — under its own key prefix.
 - An e-mail change is never applied on the user's word alone: it takes the current password and a
@@ -85,9 +98,12 @@ the design, not an afterthought** (owner requirement, 2026-12-19).
 - The password change keeps its endpoint, rules and messages; only its container changes.
 
 **Non-Goals**
-- **Showing the photo or the bio to anyone else** — comments, notes, the leaderboard, the admin user
-  detail. This RFC stores them and shows them to their owner. Who else sees them is *Open
-  Questions §1*; it changes the privacy model and is decided on its own.
+- **Linking to a profile from anywhere else** — an author's name in comments and shared notes, a row
+  of the ranking, the admin user list — and showing the photo in those places. The read-only page
+  exists and is reached by its address; what leads to it is a later RFC (owner decision,
+  2026-12-20: this one is the profile page only).
+- Moderating another person's photo or *Sobre mim* (*Open Questions §1*).
+- Images, headings sized as page titles and raw HTML in *Sobre mim* (§4).
 - Changing another user's profile. Admin user management is untouched.
 - Setting a first password on a Google-only account. That account uses *Esqueci minha senha*, which
   already works without a current password; the profile only points to it.
@@ -140,9 +156,12 @@ Portuguese strings, so it is implemented with the existing inline-style conventi
 | [Modal · Alterar senha](https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1#artboard-SenhaModal) | The password dialog alone |
 | [Perfil · Celular](https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1#artboard-Mobile) | The same page at 390 px |
 | [Perfil · Celular · Alterar senha](https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1#artboard-MobileSenha) | The dialog over the page on a 390 × 844 screen |
+| [Perfil · Leitura (colega)](https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1#artboard-Leitura) | Another person's profile as a student or tutor sees it, at 1280 px |
+| [Perfil · Leitura (equipe)](https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1#artboard-LeituraEquipe) | The same profile as staff see it: the *Contato* block is added |
+| [Perfil · Leitura · Celular (equipe)](https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1#artboard-LeituraMobile) | The staff read-only view at 390 px |
 
-The two phone artboards render the desktop artboard's own markup at 390 px — there is one layout,
-not two — which is the property the implementation must keep.
+The phone artboards render the desktop artboards' own markup at 390 px — there is one layout, not
+two — which is the property the implementation must keep.
 
 ### 1. Page anatomy
 
@@ -156,17 +175,19 @@ not two — which is the property the implementation must keep.
 │ ├──────────────────────────────────────────┤  ┌ Senha ──────────────────────┐  │
 │ │ Dados pessoais                           │  │ Ao trocar, outras sessões…  │  │
 │ │ [Nome]            [Telefone]             │  │ [      Alterar senha      ] │  │
-│ │ [E-mail                                ] │  └─────────────────────────────┘  │
+│ │        Este número tem ☑ WhatsApp ☐ Telegram  └─────────────────────────────┘  │
+│ │ [E-mail                                ] │                                   │
 │ ├──────────────────────────────────────────┤                                   │
 │ │ Sobre mim                                │                                   │
-│ │ [textarea                    ]   95 / 280│                                   │
+│ │ [textarea, Markdown          ]   99 / 500│                                   │
 │ ├──────────────────────────────────────────┤                                   │
 │ │                    [Salvar alterações]   │                                   │
 │ └──────────────────────────────────────────┘                                   │
 └───────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **One form, one save.** Name, phone and *Sobre mim* are saved together by *Salvar alterações*.
+- **One form, one save.** Name, phone, its two marks and *Sobre mim* are saved together by
+  *Salvar alterações*.
   The button is disabled until a field differs from the loaded profile and while a save is in
   flight. Field errors render under their field; a successful save shows *Alterações salvas* in the
   card footer as a `role="status"` message, which clears on the next edit.
@@ -181,6 +202,14 @@ not two — which is the property the implementation must keep.
   one button. When the profile says `hasPassword: false` (a Google-only account) the button is
   replaced by a line of text — *Você entra com o Google. Para criar uma senha, use "Esqueci minha
   senha" na tela de login.* — and no dialog opens.
+- **Under *Telefone*, two checkboxes** — *WhatsApp* and *Telegram*, in a group read as *Este número
+  tem* — say where the number answers: one, both or neither. They are disabled while the field is
+  empty, and clearing the number unticks both. Each is a real checkbox with its label, 44 px tall.
+- ***Sobre mim*** is a textarea of up to 500 characters with a live counter and the hint *Outras
+  pessoas da plataforma podem ler. Aceita Markdown: negrito, itálico e listas.* The field holds the Markdown source; how it
+  renders is seen in the read-only view (§10, and *Open Questions §2* for a preview).
+- **The page says who reads what.** Under *Dados pessoais*: *Seu nome aparece para todos. Telefone e
+  e-mail, só para você e para a equipe.* The *Sobre mim* hint says other people can read it (§10).
 - **Single `<h1>`** (*Perfil*); the card titles are `<h2>`. Every input has a visible `<label>`.
 
 ### 2. Phone, tablet and desktop
@@ -190,9 +219,9 @@ The page is fluid. There are no separate phone components and no user-agent chec
 | Width | Layout |
 |---|---|
 | ≥ ~930 px (the form's 560 px minimum + gap + the 300 px side column fit) | Two columns: the form card grows, the account cards keep ~300 px. Container `max-width: 1080px`. |
-| below that | One column, in source order: form card, *Financeiro*, *Senha*. The side column wraps under the form by `flex-wrap`, with no breakpoint of its own. |
+| below that | One column, in source order: form card, *Financeiro*, *Senha* — the form first, as the owner decided (2026-12-20). The side column wraps under the form by `flex-wrap`, with no breakpoint of its own. |
 | < 768 px (`md`, the bar's existing breakpoint) | The link row is replaced by the hamburger, as today. The top bar is hamburger · logo · profile chip. |
-| ≤ 560 px | Card padding 28 → 20 px and page gutter 24 → 16 px; *Nome* and *Telefone* stack (the grid is `repeat(auto-fit, minmax(min(240px, 100%), 1fr))`); *Trocar foto* / *Remover* take a full row and share it; *Salvar alterações* is full width. |
+| ≤ 560 px | Card padding 28 → 20 px and page gutter 24 → 16 px; *Nome* and *Telefone* stack (the grid is `repeat(auto-fit, minmax(min(240px, 100%), 1fr))`), the two marks staying on one row under *Telefone*; *Trocar foto* / *Remover* take a full row and share it; *Salvar alterações* is full width. |
 
 Rules that hold at every width:
 
@@ -231,7 +260,9 @@ One row per user, created on first write, in a table of its own (*Alternatives �
 CREATE TABLE IF NOT EXISTS user_profiles (
   user_id             TEXT NOT NULL PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   phone               TEXT,                      -- digits only, 10–15, or NULL
-  bio                 TEXT NOT NULL DEFAULT '',  -- plain text, at most 280 characters
+  phone_whatsapp      INTEGER NOT NULL DEFAULT 0 CHECK (phone_whatsapp IN (0, 1)),
+  phone_telegram      INTEGER NOT NULL DEFAULT 0 CHECK (phone_telegram IN (0, 1)),
+  bio                 TEXT NOT NULL DEFAULT '',  -- Markdown source, sanitised, at most 500 characters
   avatar_key          TEXT,                      -- the live photo, or NULL
   avatar_type         TEXT,
   avatar_size_bytes   INTEGER,
@@ -242,33 +273,46 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 );
 ```
 
-- A user with no row has `phone: null`, `bio: ''` and no photo; reads `LEFT JOIN` and never insert.
+- A user with no row has `phone: null`, both marks `false`, `bio: ''` and no photo; reads
+  `LEFT JOIN` and never insert.
 - `name` and `email` stay on `users`. The profile write updates `users.name` through the existing
   `IUserRepository.update`, which already refuses the `system` user.
 - **Phone** is stored as digits. `normalizePhone` (`packages/shared/domain/contact/phone.ts`) shares
   `normalizeWhatsapp`'s rule — strip non-digits, accept 10 to 15 — so the web validates with the
   function the API enforces. The page shows it formatted; the API returns digits.
-- **Bio** is plain text, not Markdown: it is trimmed, control characters other than a line break are
-  removed, and it is rendered as text. No sanitiser is needed because no markup is ever interpreted.
-- `Entities.Identity.Profile` becomes `{ userId, phone, bio, avatar: { key, type, sizeBytes } | null,
-  updatedAt }`, and `IUserProfileRepository` exposes `get`, `upsert`, `setPendingAvatar`,
+- **Phone marks.** `phone_whatsapp` and `phone_telegram` say where the number answers (owner
+  decision, 2026-12-20: *WhatsApp ou Telegram*, either, both or neither). They mean nothing without
+  a number: a write that leaves `phone` empty stores both as `0` in the same statement, and a write
+  that asks for a mark with no number is refused (§5).
+- **Bio is Markdown** (owner decision, 2026-12-20), stored as its source. On write it goes through
+  `sanitizeProfileBio` (`packages/shared/domain/profile/bio.ts`): the shared `sanitizeMarkdown`
+  that notes and topic content already use, then trimmed, and two things the shared sanitiser lets
+  through are removed — **image syntax** (`![alt](url)` becomes its alt text) and **raw HTML tags**.
+  A bio is read by other people (§10), and an image in it would make every viewer's browser call a
+  host the author chose. The 500-character limit is counted on the stored source, after
+  sanitising. It is rendered through the existing `MarkdownViewer` (`renderMarkdown`), with headings
+  styled as bold body text so a `#` line cannot outrank the page's own title.
+- `Entities.Identity.Profile` becomes `{ userId, phone, phoneWhatsapp, phoneTelegram, bio,
+  avatar: { key, type, sizeBytes } | null, updatedAt }`, and `IUserProfileRepository` exposes `get`, `getPublic`, `getContact`, `upsert`, `setPendingAvatar`,
   `promotePendingAvatar`, `clearAvatar` and `listStalePending`.
 - `packages/shared/domain/profile/limits.ts` holds `PROFILE_NAME_MIN = 2`, `PROFILE_NAME_MAX = 80`,
-  `PROFILE_BIO_MAX = 280`, and `AVATAR_MAX_BYTES`, **read from** `MEDIA_SIZE_LIMIT_BYTES` — the media
+  `PROFILE_BIO_MAX = 500`, and `AVATAR_MAX_BYTES`, **read from** `MEDIA_SIZE_LIMIT_BYTES` — the media
   table stays the single source of truth for a byte ceiling.
 
 ### 5. HTTP surface
 
-All under `/v1/me`, behind the sub-app's `authGuard`, for any role. No route takes a user id; the
-subject is always the token's `sub`. Every response carries `Cache-Control: private, no-store`.
+The caller's own profile lives under `/v1/me`, behind the sub-app's `authGuard`, for any role; the
+subject is always the token's `sub`. One more route, outside `/v1/me`, reads another user's profile
+(§10). Every response carries `Cache-Control: private, no-store`.
 
 ```
 GET    /v1/me/profile                    → 200 Profile
-PATCH  /v1/me/profile                    → 200 Profile          { name?, phone?, bio? }   (strict)
+PATCH  /v1/me/profile                    → 200 Profile          { name?, phone?, phoneWhatsapp?, phoneTelegram?, bio? }   (strict)
 POST   /v1/me/profile/avatar/presign     → 200 { uploadUrl, expiresAt }
 POST   /v1/me/profile/avatar/finalize    → 200 Profile
 DELETE /v1/me/profile/avatar             → 200 Profile          (idempotent)
 POST   /v1/me/change-password            unchanged
+GET    /v1/users/{id}/profile            → 200 UserProfileView  (§10)
 ```
 
 ```ts
@@ -277,7 +321,9 @@ interface Profile {
   name: string;
   email: string;
   phone: string | null;        // digits
-  bio: string;
+  phoneWhatsapp: boolean;
+  phoneTelegram: boolean;
+  bio: string;                 // Markdown source
   avatarUrl: string | null;    // presigned GET, 1 h
   hasPassword: boolean;        // false for an account created through Google and never given one
   pendingEmail: string | null; // Phase 3: an e-mail change waiting for its confirmation link
@@ -291,9 +337,11 @@ is a `400`, never silently dropped:
 |---|---|---|
 | `name` | trimmed, 2–80 characters | `400 BadRequest`, `meta.field = 'name'` |
 | `phone` | `null` or `''` clears it; otherwise `normalizePhone` must return 10–15 digits | `400`, `meta.field = 'phone'` |
-| `bio` | trimmed, at most 280 characters after normalisation | `400`, `meta.field = 'bio'` |
+| `phoneWhatsapp`, `phoneTelegram` | booleans. `true` needs a number — the one in the same body, or the stored one when `phone` is absent | `400`, `meta.field` names the mark |
+| `bio` | `sanitizeProfileBio`, then at most 500 characters | `400`, `meta.field = 'bio'` |
 
-Only the fields present are written; an empty body is a `400`. Validation uses `@ValidateBody` and
+A body that clears `phone` stores both marks as `false` whatever else it carries, in the same
+statement. Only the fields present are written; an empty body is a `400`. Validation uses `@ValidateBody` and
 the controller returns a `ControllerResult`, like every other controller.
 
 ### 6. The photo
@@ -353,7 +401,9 @@ of the name — on `--aq-accent`. That is also what the nav chip shows.
 
 ### 8. E-mail change (Phase 3)
 
-Until Phase 3 ships, the *E-mail* field is read-only with its helper line (*É com este e-mail que
+The flow below was confirmed by the product owner (2026-12-20): the current password, a
+confirmation link sent to the new address, and `users.email` rewritten only when that link is
+opened. It ships in this milestone, as its third phase. Until Phase 3 ships, the *E-mail* field is read-only with its helper line (*É com este e-mail que
 você entra na plataforma.*).
 
 The e-mail is the login identifier, the destination of a password reset and of the billing
@@ -434,6 +484,70 @@ CREATE INDEX IF NOT EXISTS idx_email_change_requests_user_id ON email_change_req
 - The API and the web are released by the same deploy run, API first, so for the minutes between
   the two a freshly built link can point at a page the web does not serve yet. Accepted.
 
+### 10. Read-only view: `/profile/{userId}`
+
+The profile is also the page that will identify a person elsewhere in the product — the author of a
+comment, a row of the ranking. Those links are not built here (*Non-Goals*); the page they will lead
+to is, so it can be reviewed and tested by typing an id into the address.
+
+```
+/profile             → the caller's own profile, editable
+/profile/{userId}    → userId is the caller's  → the same editable page
+                       anyone else's           → read-only
+```
+
+**What read-only shows** (owner decision, 2026-12-20):
+
+| Viewer | Name, photo, *Sobre mim* | Phone, its marks, e-mail | *Financeiro*, *Senha*, any edit control |
+|---|---|---|---|
+| The owner | editable page (§1) | editable page | yes |
+| `admin`, `content_creator` | yes | yes — the *Contato* block, tagged *Visível só para a equipe* | never |
+| `tutor`, `student` | yes | **no** | never |
+
+- **Layout.** One card, `max-width: 760px`: the photo (112 px) beside the person's name, which is
+  the page's `<h1>` under the eyebrow *Perfil*; *Sobre mim* rendered from its Markdown; for staff, a
+  *Contato* block with e-mail and phone as a `<dl>`, and a pill per mark (*WhatsApp*, *Telegram*)
+  beside the number. An empty *Sobre mim* shows *Ainda não escreveu sobre si.*; a missing phone
+  shows *Não informado*. The nav chip keeps showing the **viewer**, not the person viewed. At
+  390 px the card takes the full width and the *Contato* pairs stack.
+- **Route.** `profile/[userId]/page.tsx`, a client page on the edge runtime like the other dynamic
+  pages under `(protected)`. It compares the id with the session's and renders either the editor or
+  `ProfileReadView`; the comparison only picks a component — what data arrives is decided by the
+  API.
+
+```
+GET /v1/users/{id}/profile   → 200 UserProfileView
+```
+
+```ts
+interface UserProfileView {
+  id: string;
+  name: string;
+  bio: string;                 // Markdown source, already sanitised
+  avatarUrl: string | null;    // presigned GET, 1 h
+  contact: {                   // null unless the caller is the owner, an admin or a content creator
+    email: string;
+    phone: string | null;
+    phoneWhatsapp: boolean;
+    phoneTelegram: boolean;
+  } | null;
+}
+```
+
+- Mounted in `routes/public/` — the directory for authenticated, non-admin routes — behind
+  `authGuard`, for any role. With no token it is `401`.
+- **`contact` is a second statement, not a filtered field.** `getPublic(id)` selects name, bio and
+  the avatar columns and nothing else; `getContact(id)` selects e-mail, phone and the marks and is
+  **called only** when the caller is the owner or holds `admin` or `content_creator`. A student's
+  request never runs the statement that reads a phone number, so no mapping mistake can leak one.
+  `tutor` sees what a student sees, as with notes.
+- **`404` on any miss** — an unknown id, or a user whose status is not `active` (inactive, pending,
+  banned, and the `system` actor) — with the same body, so the route says nothing about which ids
+  exist. It never answers `403`.
+- `hasPassword`, `pendingEmail`, roles, status and timestamps are not part of the view, for any
+  caller.
+- No rate limit of its own: ids are UUIDs, and the route needs a session.
+
 ## Alternatives Considered
 
 1. **Columns on `users` instead of `user_profiles`.** One table fewer and no join. Rejected: it adds
@@ -448,7 +562,8 @@ CREATE INDEX IF NOT EXISTS idx_email_change_requests_user_id ON email_change_req
    step to an action that ends where it started.
 4. **Public avatar URLs under `R2_PUBLIC_BASE`.** No expiry to manage and cacheable. Rejected: no
    stored file in the product is public today, a face is personal data, and an unguessable key is
-   not access control. Revisit only if *Open Questions §1* puts photos on a high-volume listing.
+   not access control. Revisit when a later RFC puts photos on a high-volume listing (comments,
+   the ranking), where one signed URL per row becomes the cost.
 5. **Serving the photo through an API route (`GET /v1/me/avatar`).** Rejected: the web authenticates
    with a bearer token held in memory, which an `<img src>` cannot send.
 6. **Resizing in the Worker.** Rejected: no image codec is available without a new dependency or a
@@ -456,8 +571,10 @@ CREATE INDEX IF NOT EXISTS idx_email_change_requests_user_id ON email_change_req
    on what arrives.
 7. **Applying an e-mail change immediately, behind the current password only.** Simpler, no mail.
    Rejected: a mistyped address becomes the only way into the account, with no way back.
-8. **Bio as Markdown.** Consistent with notes. Rejected: a 280-character self-description does not
-   need formatting, and plain text removes a sanitising step and a rendering surface.
+8. **Bio as plain text, 280 characters.** The first draft: no sanitising step and no rendering
+   surface. Rejected by the product owner (2026-12-20): 500 characters and Markdown, as notes and
+   topic content already accept. What plain text gave for free — no remote image, no markup — is
+   kept by `sanitizeProfileBio` (§4).
 9. **Leaving billing at `/settings/billing`.** The second draft did: the address is built in the
    API and already sits in delivered e-mails. Rejected by the product owner (2026-12-19): it keeps
    a `settings/` folder alive for a single page that is not a setting.
@@ -466,20 +583,36 @@ CREATE INDEX IF NOT EXISTS idx_email_change_requests_user_id ON email_change_req
     the profile; `/billing` is its own area and mirrors `/admin/billing`.
 11. **A redirect from the old addresses.** It would keep delivered e-mails and bookmarks working.
     Rejected by the product owner (2026-12-19): no compatibility routes; the cost is in §9.
-12. **A separate phone layout.** Rejected: the canvas shows the single fluid layout holding at
+12. **A separate address for the read-only view (`/users/{id}`, `/people/{id}`).** Rejected: the
+    owner asked for `profile/<user_id>`, turning read-only when the id is not the caller's. One
+    address per person, whoever looks at it.
+13. **Showing phone and e-mail to every logged-in user.** Rejected by the product owner
+    (2026-12-20): contact data is for the school's staff. A classmate sees who the person is, not
+    how to reach them outside the platform.
+14. **One statement returning the whole profile, with contact removed in the controller.** Rejected:
+    it puts a phone number in memory on every student request and makes privacy depend on a mapping
+    line. Two statements, the second never run for a non-staff caller, is the pattern the anonymous
+    events listing already follows.
+15. **Phone app as a single choice (WhatsApp *or* Telegram), or as a second phone field.** Rejected
+    by the product owner (2026-12-20): two independent marks on the one number — a number can answer
+    on both, or on neither.
+16. **A separate phone layout.** Rejected: the canvas shows the single fluid layout holding at
    390 px; two layouts would have to be kept in step forever.
 
 ## Implementation Plan
 
-About **8.5 dev days** in three phases, each shippable on its own. The milestone and its task files
+About **10.5 dev days** in three phases, each shippable on its own. The milestone and its task files
 are written after this RFC is approved (`write-feature`, `write-tasks`).
 
-### Phase 1 — Profile data, the page and the addresses (~4 days, API then web)
+### Phase 1 — Profile data, the two views and the addresses (~6 days, API then web)
 
 Migration 0035, the port and its D1 adapter, `GET` / `PATCH /v1/me/profile` (`avatarUrl` and
-`pendingEmail` always `null`), the shared limits and `normalizePhone`. On the web: the new
-`/profile` route with the page layout at every width, `ProfileForm`, `AccountCards`, `ChangePasswordDialog` (moving the existing form),
-`ProfileContext`, the nav chip with initials, the dictionary keys. The photo row shows initials with
+`pendingEmail` always `null`), the phone marks, `sanitizeProfileBio`, the shared limits and
+`normalizePhone`, and `GET /v1/users/{id}/profile` with its two statements. On the web: the new
+`/profile` route with the page layout at every width, `ProfileForm` (with the two checkboxes and the
+Markdown bio), `AccountCards`, `ChangePasswordDialog` (moving the existing form), `ProfileContext`,
+the nav chip with initials, `/profile/[userId]` with `ProfileReadView` in its student and staff
+forms, the dictionary keys. The photo row shows initials with
 no buttons; *E-mail* is read-only. In the same release, §9: `WEB_BILLING_PATH`, the billing folder
 moved to `/billing`, the two API builders, the web links, `robots.ts`, the specs and fixtures that
 assert the address, the three documents that quote it, and the `settings/` folder deleted.
@@ -488,21 +621,26 @@ assert the address, the three documents that quote it, and the `settings/` folde
 
 Presign / finalize / delete, the `rl:avatar:` limiter, the storage registry and reference kind, the
 daily sweep. On the web: `AvatarField` with the client-side crop and resize, upload progress and
-errors, the photo in the nav chip, the expiry refresh.
+errors, the photo in the nav chip and in the read-only view, the expiry refresh.
 
 ### Phase 3 — E-mail change (~2 days, API then web)
 
 Migration 0036, the request / cancel / confirm routes, the two mails, the `rl:email-change:`
 limiter. On the web: the editable field with its password prompt, the pending state, the
-`/auth/confirm-email` page. Can be dropped from the milestone without touching Phases 1–2
-(*Open Questions §2*).
+`/auth/confirm-email` page. It is part of the milestone (owner decision, 2026-12-20) and is the
+last phase because nothing in Phases 1–2 depends on it.
 
 ## Tradeoffs & Risks
 
 | Risk | Mitigation |
 |---|---|
-| The product starts holding a phone number and a face — personal data it did not hold before | Both are optional, owner-only in this RFC, removable by the owner at any time (*Remover*, clearing the field), never logged, and served only through short-lived signed URLs. Backups already cover D1; the manual media mirror already covers the bucket. |
-| On a phone, *Financeiro* and *Senha* sit below a long form | The form is the page's purpose and is ~900 px tall at 390 px. Billing is also reached from every reminder e-mail. *Open Questions §4* keeps the order reviewable. |
+| The product starts holding a phone number and a face — personal data it did not hold before | Both are optional, removable by the owner at any time (*Remover*, clearing the field), never logged, and the photo is served only through short-lived signed URLs. The phone and the e-mail are read by the owner and by staff only (§10). Backups already cover D1; the manual media mirror already covers the bucket. |
+| Any logged-in user can open anyone's name, photo and *Sobre mim* by id | That is the decision (§10), and it is what comments and the ranking will need. Ids are UUIDs, nothing links to a profile yet, and the view carries no contact data, role or status. The page tells the owner who reads what, under *Dados pessoais* and beside *Sobre mim* (§1). |
+| A student writes something unacceptable in *Sobre mim*, or uploads an unacceptable photo, and staff cannot remove it | Not solved here: no route lets staff edit another person's profile. Until *Open Questions §1* is decided the only lever is deactivating the account, which turns the profile into a `404`. It must be decided before any page links to a profile. |
+| A bio's Markdown carries a remote image or a hostile link | Images and raw HTML are removed on write (`sanitizeProfileBio`); `javascript:` and `data:` links are already stripped by the shared sanitiser, on write and again on render. Ordinary links stay; the read-only view renders them with `target="_blank"` and `rel="noopener noreferrer nofollow"`, which is a success criterion. |
+| A phone number leaks to a student through the read-only route | It is never selected for that caller: contact is a separate statement run only for the owner and staff, and a test asserts the statement is not executed on a student request. |
+| A mark says *WhatsApp* for a number that is not on WhatsApp | It is the owner's declaration and is shown as one; the product never messages the number. |
+| On a phone, *Financeiro* and *Senha* sit below a long form | Decided: the form comes first (owner, 2026-12-20). The form is the page's purpose and is ~1 000 px tall at 390 px; billing is also reached from every reminder e-mail and from the dashboard's payment card. |
 | A signed photo URL expires while the app is open | Focus-triggered refresh at 50 minutes, initials on image error. |
 | Client-side resize produces a poor crop for an off-centre face | Accepted for v1: the crop is centred, and the user can replace the photo at once. A crop tool is a later refinement, not a blocker. |
 | The profile fetch adds one request to every session start | One small `no-store` request, made once per session, that also replaces the missing name. |
@@ -518,11 +656,25 @@ limiter. On the web: the editable field with its password prompt, the pending st
 ## Success Criteria
 
 **Phase 1**
-- `GET /v1/me/profile` returns the caller's name, e-mail, phone, bio and `hasPassword`; with no
-  token it is `401`. No request can read or write another user's profile — there is no id to pass.
+- `GET /v1/me/profile` returns the caller's name, e-mail, phone, its two marks, bio and
+  `hasPassword`; with no token it is `401`. No request can **write** another user's profile — no
+  write route takes an id.
 - `PATCH /v1/me/profile` with `{ "email": "x@y.z" }` is `400` and changes nothing.
 - A phone of 9 digits or 16 digits is `400`; `+55 (11) 98765-4321` is stored as `5511987654321`.
-- A 281-character bio is `400`; a bio containing `<b>` is stored and rendered as those characters.
+- `{ "phoneWhatsapp": true }` on a profile with no phone is `400`; clearing `phone` stores both
+  marks as `false`; a number can carry both marks, one or none.
+- A 501-character bio is `400` and a 500-character one is stored. `**terças**` renders bold in the
+  read-only view; `![x](https://example.com/p.png)` is stored as `x`; `<img src=…>`, `<script>` and
+  a `javascript:` link leave no element and no request behind; an ordinary link opens in a new tab
+  with `rel="noopener noreferrer nofollow"`.
+- `/profile/{ownId}` is the editable page. `/profile/{otherId}` is read-only: no input, no
+  *Salvar*, no *Financeiro*, no *Senha*, no *Trocar foto*.
+- `GET /v1/users/{id}/profile` as a student or a tutor returns `contact: null`, and the statement
+  that reads e-mail and phone is not executed; as an admin or a content creator it returns the
+  e-mail, the phone and both marks. An unknown id and an inactive, pending, banned or `system` user
+  are the same `404`. With no token it is `401`.
+- The staff read-only view shows the *Contato* block tagged *Visível só para a equipe*; a student's
+  view of the same person has no such block.
 - The profile is served at `/profile` and billing at `/billing`, including with a `?checkout=` query
   after a sign-in; billing's back link returns to `/profile`. `/settings` and `/settings/billing`
   have no page and no redirect.
@@ -531,8 +683,9 @@ limiter. On the web: the editable field with its password prompt, the pending st
   `docs/product/milestones`; `apps/web/src/app/(protected)/settings/` does not exist.
 - After a page reload the nav chip shows the user's first name and initials.
 - At 390 px: no horizontal scroll, every control at least 44 px tall, *Salvar alterações* full
-  width, and the password dialog fully inside the viewport — checked against the two phone
-  artboards. At 1280 px the page matches the desktop artboard.
+  width, the two marks on one row under *Telefone*, and the password dialog fully inside the
+  viewport — checked against the phone artboards. At 1280 px the page and the two read-only views
+  match their desktop artboards.
 - The password dialog changes a password with the same rules and messages as today, traps focus,
   closes on `Esc` and returns focus to its button.
 - A Google-only account sees the explanation instead of *Alterar senha*.
@@ -540,7 +693,7 @@ limiter. On the web: the editable field with its password prompt, the pending st
 
 **Phase 2**
 - A 4 MB phone photo is uploaded as a square JPEG of at most 512 px and appears in the page and in
-  the nav chip without a reload.
+  the nav chip without a reload, and in that person's read-only view for another user.
 - A text file renamed `.jpg` is refused: `422 UPLOAD_MISMATCH`, no object left in the bucket, the
   previous photo still shown.
 - Replacing a photo leaves exactly one object under `avatars/{userId}/`; *Remover* leaves none.
@@ -556,22 +709,32 @@ limiter. On the web: the editable field with its password prompt, the pending st
 
 ## Open Questions
 
-1. **Who else sees the photo, the phone and the bio?** This RFC stores them for their owner only. The
-   obvious next readers are staff, read-only, in the admin user detail (the school contacting a
-   student), and classmates wherever an author is named (comments, shared notes, the leaderboard).
-   Each widens what a student's upload is exposed to and needs its own decision. — product owner.
-2. **Does the e-mail change ship in this milestone?** Recommended: yes, as Phase 3. The alternative
-   is to keep the field read-only and leave the change to an admin tool that does not exist yet.
-   — product owner.
-3. **Is the phone a WhatsApp number?** The field is labelled *Telefone* and validated as any
-   international number. If the school will use it for WhatsApp, the label should say so. — product
-   owner.
-4. **Block order on a phone.** Form first, then *Financeiro* and *Senha* (as designed), or the two
-   account cards first. — product owner, on the phone artboard.
-5. **Bio length.** 280 characters is the design's proposal, not a requirement. — product owner.
+1. **Who can take down someone else's photo or *Sobre mim*, and how?** The read-only view makes both
+   visible to every logged-in user, and this RFC gives staff no way to remove them. Recommended: not
+   in this milestone — nothing links to a profile yet — but decided before the RFC that links
+   profiles from comments and the ranking, in the shape notes already use (a staff action that
+   clears the field and flags it, sticky until staff lift it). — product owner.
+2. **Does the owner get a preview of the rendered *Sobre mim*?** The owner's own id always opens the
+   editor, so today they see only the Markdown source. Recommended: a *Pré-visualizar* toggle on the
+   field, rendering with the same `MarkdownViewer` the read-only view uses (about half a day, not in
+   the estimate). — product owner.
 
 ### Resolved Decisions
 
+- **Another person's profile is read-only at `/profile/{userId}`.** The profile will later identify
+  a user in comments and in the ranking, and a colleague opening it lands on that address in
+  read-only mode; with the caller's own id it is the editable page. This RFC builds the page only —
+  nothing links to it yet. — product owner, 2026-12-20.
+- **Read-only shows name, photo and *Sobre mim* to any logged-in user**; phone and e-mail only to the
+  owner and to staff (`admin`, `content_creator`); *Financeiro* and *Senha* never. — product owner,
+  2026-12-20.
+- **The phone carries two marks, WhatsApp and Telegram** — one, both or neither — stored with the
+  number. — product owner, 2026-12-20.
+- **E-mail change: current password, then a confirmation link to the new address; the `users` row is
+  rewritten only after the link is opened.** A Google-only account cannot change its e-mail. It
+  ships in this milestone. — product owner, 2026-12-20.
+- ***Sobre mim* is 500 characters and accepts Markdown.** — product owner, 2026-12-20.
+- **On a phone the form comes first**, then *Financeiro* and *Senha*. — product owner, 2026-12-20.
 - **The profile lives at `/profile`** (`apps/web/src/app/(protected)/profile/page.tsx`), not at
   `/settings`. — product owner, 2026-12-19.
 - **No redirect from `/settings` to `/profile`**, for bookmarks, old tabs or any other reason; the
@@ -585,7 +748,7 @@ limiter. On the web: the editable field with its password prompt, the pending st
 
 ## References
 
-- Design canvas (desktop, dialog, and both at 390 px): https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1
+- Design canvas (the page, the dialog and the read-only views, at 1280 px and at 390 px): https://claude.ai/artifact/UNrpARrpHHCBqmRHePJNG1
 - Relevant code: `apps/web/src/app/(protected)/settings/page.tsx`,
   `apps/web/src/app/(protected)/settings/billing/page.tsx:326`, `apps/web/src/app/robots.ts`,
   `apps/api/src/core/billing/billing-service.ts` and `apps/api/src/core/payments/gateway-service.ts`
@@ -598,8 +761,12 @@ limiter. On the web: the editable field with its password prompt, the pending st
   `apps/api/src/controllers/admin-events.controller.ts` (the flyer lifecycle),
   `apps/api/src/controllers/submissions.controller.ts` (finalize and `readHead`),
   `packages/shared/domain/media/limits.ts`, `packages/shared/domain/storage/key-owners.ts`,
-  `packages/shared/domain/contact/whatsapp.ts`, `apps/api/migrations/0001_create_users.sql`
-- Related RFCs: RFC 0014 (events board — the flyer upload this photo mirrors), RFC 0018 (storage key
+  `packages/shared/domain/contact/whatsapp.ts`, `packages/shared/utils/sanitize-markdown.ts`,
+  `apps/web/src/components/catalog/MarkdownViewer.tsx`, `apps/api/src/routes/public/index.ts`,
+  `apps/api/src/adapters/db/d1-user-repository.ts` (the `system` user filter),
+  `apps/api/migrations/0001_create_users.sql`
+- Related RFCs: RFC 0014 (events board — the flyer upload this photo mirrors, and the separate-statement
+  rule for a narrower audience), RFC 0016 (student notes — Markdown sanitised on write, staff read-only), RFC 0018 (storage key
   ownership), RFC 0020 (student submissions — finalize verification and the pending sweep),
   RFC 0026 (payment gateway — the reminders and the checkout return whose address moves to `/billing`), RFC 0028 (topic page
   redesign — the precedent for a design canvas reviewed at phone and desktop widths)
