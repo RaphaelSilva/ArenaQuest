@@ -9,9 +9,11 @@ import { marina, renderWithDict } from './fixtures';
 
 const updateProfile = vi.fn<(input: UpdateProfileInput) => Promise<Profile>>();
 const removeAvatar = vi.fn<() => Promise<Profile>>();
+const requestEmailChange = vi.fn<() => Promise<void>>();
+const getProfile = vi.fn<() => Promise<Profile>>();
 
 vi.mock('@web/context/auth-context', () => ({
-  useApiClient: () => ({ profile: { updateProfile, removeAvatar } }),
+  useApiClient: () => ({ profile: { updateProfile, removeAvatar, requestEmailChange, getProfile } }),
 }));
 
 import { ProfileForm } from '../ProfileForm';
@@ -30,7 +32,12 @@ const whatsapp = () => screen.getByRole('checkbox', { name: copy.personal.whatsa
 const telegram = () => screen.getByRole('checkbox', { name: copy.personal.telegram });
 const saveButton = () => screen.getByRole('button', { name: dictEn.common.saveChanges });
 const bioSource = () => screen.getByRole('textbox', { name: copy.about.sourceLabel });
-const savedMessage = () => screen.getByRole('status');
+/** The save's own live region — the e-mail field has another, for its cancel. */
+const savedMessage = () => {
+  const outside = screen.getAllByRole('status').filter((el) => !screen.getByTestId('email-change-field').contains(el));
+  expect(outside).toHaveLength(1);
+  return outside[0];
+};
 
 /** The API's answer to a save: the stored profile with the sent fields applied. */
 function answerWith(base: Profile = marina) {
@@ -54,11 +61,13 @@ describe('ProfileForm — the loaded profile', () => {
     expect(screen.getByLabelText(copy.personal.emailLabel)).toHaveValue('marina@example.com');
   });
 
-  it('keeps the e-mail read-only, with its helper line', () => {
+  it('keeps the e-mail read-only, with its helper line and its own change action', () => {
     renderForm();
     const email = screen.getByLabelText(copy.personal.emailLabel);
     expect(email).toHaveAttribute('readonly');
     expect(email).toHaveAccessibleDescription(copy.personal.emailHelper);
+    // A plain button: it never submits the form.
+    expect(screen.getByRole('button', { name: copy.email.change })).toHaveAttribute('type', 'button');
   });
 
   it('says who reads what, under Personal details and above About me', () => {
@@ -73,6 +82,7 @@ describe('ProfileForm — the loaded profile', () => {
     // Change photo is offered; Remove only exists with a photo.
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
       copy.photo.change,
+      copy.email.change,
       copy.about.edit,
       dictEn.common.saveChanges,
     ]);
@@ -409,5 +419,28 @@ describe('ProfileForm — About me', () => {
 
     expect(bioSource()).toHaveAccessibleDescription(new RegExp(copy.errors.bioTooLong(PROFILE_BIO_MAX)));
     expect(updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+describe('ProfileForm — the e-mail is not part of the save', () => {
+  it('requests the change on its own, keeping what is being typed and the header address', async () => {
+    const user = userEvent.setup();
+    requestEmailChange.mockResolvedValue(undefined);
+    getProfile.mockResolvedValue({ ...marina, pendingEmail: 'new@example.org' });
+    renderForm();
+
+    await user.clear(nameInput());
+    await user.type(nameInput(), 'Marina T');
+    await user.click(screen.getByRole('button', { name: copy.email.change }));
+    await user.type(screen.getByLabelText(copy.email.newLabel), 'new@example.org');
+    await user.type(screen.getByLabelText(copy.email.passwordLabel), 'Student1234!{Enter}');
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ pendingEmail: 'new@example.org' })));
+    expect(requestEmailChange).toHaveBeenCalledTimes(1);
+    expect(updateProfile).not.toHaveBeenCalled();
+    expect(nameInput()).toHaveValue('Marina T');
+    expect(saveButton()).toBeEnabled();
+    // The header still shows the address in force.
+    expect(screen.getAllByText(marina.email).length).toBeGreaterThan(0);
   });
 });

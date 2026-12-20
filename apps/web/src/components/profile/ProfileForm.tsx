@@ -10,6 +10,7 @@ import { formatPhone } from '@web/lib/format-phone';
 import { ProfileApiError, type Profile, type UpdateProfileInput } from '@web/lib/profile-api';
 import { Avatar } from './Avatar';
 import { AvatarField } from './AvatarField';
+import { EmailChangeField } from './EmailChangeField';
 import { ProfileBio } from './ProfileBio';
 
 const FONT_BODY = 'var(--font-dm-sans), DM Sans, sans-serif';
@@ -40,7 +41,7 @@ type BioMode = 'preview' | 'edit';
 type ProfileFormProps = {
   /** The saved profile. The header block and the dirty check read it, never the typed values. */
   profile: Profile;
-  /** Called with the profile the API returned after a successful save, or a photo change. */
+  /** Called with the profile the API returned after a successful save, a photo change or an e-mail request. */
   onSaved: (profile: Profile) => void;
 };
 
@@ -191,7 +192,6 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   const nameId = `${id}-name`;
   const phoneId = `${id}-phone`;
   const marksId = `${id}-marks`;
-  const emailId = `${id}-email`;
   const bioId = `${id}-bio`;
   const personalId = `${id}-personal`;
   const aboutId = `${id}-about`;
@@ -276,16 +276,8 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
         </div>
 
         <div style={{ marginTop: 10 }}>
-          <label htmlFor={emailId} style={s.label}>{copy.personal.emailLabel}</label>
-          <input
-            id={emailId}
-            type="email"
-            value={profile.email}
-            readOnly
-            aria-describedby={`${emailId}-helper`}
-            style={{ ...s.input, background: 'transparent', color: 'var(--aq-text2)' }}
-          />
-          <p id={`${emailId}-helper`} style={s.helper}>{copy.personal.emailHelper}</p>
+          {/* Its own action and password prompt: never part of the save below (RFC 0031 §8). */}
+          <EmailChangeField profile={profile} onChanged={onSaved} />
         </div>
       </section>
 
