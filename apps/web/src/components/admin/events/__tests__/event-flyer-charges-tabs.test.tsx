@@ -157,7 +157,7 @@ describe('Cobranças tab', () => {
     expect(await screen.findByText(dictEn.admin.events.charges.emptyTitle)).toBeInTheDocument();
     const links = screen.getByTestId('admin-event-tabs').querySelectorAll('a');
     expect(links[links.length - 1]).toHaveTextContent(d.tabs.charges);
-    expect(links[links.length - 2]).toHaveTextContent(d.tabs.flyer);
+    expect(links[links.length - 2]).toHaveTextContent(d.tabs.settings);
     expect(screen.getByRole('link', { name: dictEn.admin.events.charges.link })).toHaveAttribute(
       'href',
       '/admin/billing?tab=extras&eventId=e1',

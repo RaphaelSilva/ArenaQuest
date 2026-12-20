@@ -6,7 +6,7 @@ import { useHasRole } from '@web/hooks/use-auth';
 import { ROLES } from '@arenaquest/shared/constants/roles';
 import { useDict } from '@web/context/dict-context';
 
-export type AdminEventTabKey = 'content' | 'audience' | 'flyer' | 'charges';
+export type AdminEventTabKey = 'content' | 'audience' | 'flyer' | 'settings' | 'charges';
 
 export type AdminEventTab = {
   key: AdminEventTabKey;
@@ -27,6 +27,7 @@ export const ADMIN_EVENT_TABS: readonly AdminEventTab[] = [
   { key: 'content', segment: null, routeExists: true },
   { key: 'audience', segment: 'audience', routeExists: true },
   { key: 'flyer', segment: 'flyer', routeExists: true },
+  { key: 'settings', segment: 'settings', routeExists: true },
   { key: 'charges', segment: 'charges', routeExists: true, adminOnly: true },
 ];
 

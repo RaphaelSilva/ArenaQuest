@@ -10,13 +10,11 @@ import {
   type AdminEvent,
   type AdminEventAudience,
   type AdminEventAudienceGrants,
-  type AdminEventStatus,
   type CreateEventInput,
   type UpdateEventInput,
 } from '@web/lib/admin-events-api';
 import { AudienceSelector } from './AudienceSelector';
 import { FlyerSection } from './FlyerSection';
-import { PublishControls } from './PublishControls';
 import { SlugField } from './SlugField';
 import { WhatsappFields } from './WhatsappFields';
 import { DEFAULT_EVENT_TIMEZONE, instantToWallTime, wallTimeToInstant } from './event-datetime';
@@ -60,7 +58,7 @@ class GrantsFailed extends Error {}
  *    while nobody has edited it. Once edited, a title change *warns* instead,
  *    because the stored text would otherwise keep advertising the old name.
  */
-export function EventForm({ event, canPublish, onCreated, onReload }: EventFormProps) {
+export function EventForm({ event, onCreated, onReload }: EventFormProps) {
   const dict = useDict();
   const d = dict.admin.events;
   const client = useApiClient();
@@ -107,8 +105,6 @@ export function EventForm({ event, canPublish, onCreated, onReload }: EventFormP
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState('');
-  const [transition, setTransition] = useState<AdminEventStatus | null>(null);
-  const [transitionError, setTransitionError] = useState('');
 
   const startsAtIso = wallTimeToInstant(startsAt, timezone);
   const endsAtIso = endsAt ? wallTimeToInstant(endsAt, timezone) : null;
@@ -232,26 +228,6 @@ export function EventForm({ event, canPublish, onCreated, onReload }: EventFormP
       setFormError(describeError(error));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleTransition = async (next: AdminEventStatus) => {
-    if (!event) return;
-    setTransition(next);
-    setTransitionError('');
-    try {
-      await client.adminEvents.update(event.id, { status: next });
-      onReload();
-    } catch (error) {
-      // The client hides the publish control from a non-admin, but the API's
-      // 403 is what makes the rule true — so it is surfaced, not swallowed.
-      setTransitionError(
-        error instanceof AdminEventsApiError && error.status === 403
-          ? d.publish.forbidden
-          : d.publish.errorTransition,
-      );
-    } finally {
-      setTransition(null);
     }
   };
 
@@ -449,16 +425,6 @@ export function EventForm({ event, canPublish, onCreated, onReload }: EventFormP
           </span>
         )}
       </div>
-
-      {event !== null && (
-        <PublishControls
-          status={event.status}
-          canPublish={canPublish}
-          pending={transition}
-          error={transitionError}
-          onTransition={handleTransition}
-        />
-      )}
     </form>
   );
 }

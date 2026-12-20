@@ -13,7 +13,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { dictPt } from '@web/i18n';
 import type { AdminEvent } from '@web/lib/admin-events-api';
-import { AdminEventsApiError } from '@web/lib/admin-events-api';
 
 const d = dictPt.admin.events;
 
@@ -254,34 +253,6 @@ describe('EventForm — the WhatsApp message prefill', () => {
 // ---------------------------------------------------------------------------
 
 describe('EventForm — the gates it mirrors', () => {
-  it('offers a content_creator no usable publish control, and says why', () => {
-    renderForm({ event: makeEvent(), canPublish: false });
-
-    expect(screen.getByRole('button', { name: d.publish.publishButton })).toBeDisabled();
-    expect(screen.getByText(d.publish.adminOnly)).toBeInTheDocument();
-  });
-
-  it('lets an admin publish, and surfaces the API 403 if it still refuses', async () => {
-    const user = userEvent.setup();
-    const onReload = vi.fn();
-    mockAdminEvents.update.mockResolvedValueOnce(makeEvent({ status: 'published' }));
-
-    renderForm({ event: makeEvent(), canPublish: true, onReload });
-
-    const publish = screen.getByRole('button', { name: d.publish.publishButton });
-    expect(publish).toBeEnabled();
-    await user.click(publish);
-
-    await waitFor(() =>
-      expect(mockAdminEvents.update).toHaveBeenCalledWith('event-1', { status: 'published' }),
-    );
-    expect(onReload).toHaveBeenCalled();
-
-    mockAdminEvents.update.mockRejectedValueOnce(new AdminEventsApiError(403, 'Forbidden'));
-    await user.click(screen.getByRole('button', { name: d.publish.publishButton }));
-    expect(await screen.findByText(d.publish.forbidden)).toBeInTheDocument();
-  });
-
   it('renders no delete control anywhere — removal is the archive action', () => {
     const { container } = renderForm({ event: makeEvent(), canPublish: true });
 
@@ -291,6 +262,5 @@ describe('EventForm — the gates it mirrors', () => {
     for (const node of [...controls, ...links]) {
       expect(node.textContent ?? '').not.toMatch(destructive);
     }
-    expect(screen.getByRole('button', { name: d.publish.archiveButton })).toBeInTheDocument();
   });
 });
