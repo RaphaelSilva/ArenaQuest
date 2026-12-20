@@ -393,8 +393,8 @@ The wireframes focus on visual fidelity — the production app must add:
 ## 7. Backoffice: start screen + one page per item
 
 The shape of an admin menu that manages a list of items (RFC 0029 for *Tópicos*, RFC 0030 for
-*Tarefas*). **It applies to *Tópicos* and *Tarefas*.** Every other backoffice menu — events,
-users, missions, groups, billing — adopts it through its own RFC; until then it keeps the shape
+*Tarefas*, RFC 0032 for *Eventos*). **It applies to *Tópicos*, *Tarefas* and *Eventos*.** Every
+other backoffice menu — users, missions, groups, billing — adopts it through its own RFC; until then it keeps the shape
 it has.
 
 The building blocks live in `apps/web/src/components/admin/shared/` (plus `ActionMenu` in
