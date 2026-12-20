@@ -1,6 +1,6 @@
 # Task 13 — Frontend: View full event flyer in a modal on click
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Kind:** Feature
 **Team:** Frontend Web
 **Priority:** Medium
@@ -45,15 +45,15 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] On `/events/[slug]` for an event with `hasFlyer: true` (both upcoming and past events), the inline flyer retains its standardized `16:9` / `sm:3:2` cropped presentation, renders inside an accessible button trigger naming the event, and displays a subtle corner expand indicator.
-- [ ] Clicking or activating (Enter/Space) the detail flyer opens a modal dialog (`role="dialog"`, `aria-modal="true"`) showing the full flyer image with uncropped containment (`object-contain`) and moves focus to the Close button.
-- [ ] Dismissing the modal works via the Close button, clicking/tapping the backdrop outside the flyer panel, or pressing `Escape`, unmounts the dialog, restores body scrolling, and returns focus to the flyer trigger button.
-- [ ] On a mobile phone viewport (for example 360x800 or Pixel 7 width) with a tall portrait flyer (for example 9:16 or A4), the entire flyer and the Close button fit inside the visible `dvh` viewport without horizontal scroll or off-screen clipping, and the Close button has at least a 44x44 CSS px hit area.
-- [ ] When `hasFlyer` is `false` or when the flyer `<img>` fails to load (`onError`), the placeholder renders with no expand button, no corner icon, and clicking it opens no dialog.
-- [ ] On `/events` (`variant="card"`), `EventCard` renders no nested `<button>` inside its `<Link>` and clicking the card flyer navigates to `/events/[slug]` without opening a modal.
-- [ ] `dict-pt.ts` and `dict-en.ts` maintain identical keys and pass i18n coverage checks.
-- [ ] Changed files lint clean; `make test-web` and `make lint` green.
-- [ ] No diff outside the scope guardrail.
+- [x] On `/events/[slug]` for an event with `hasFlyer: true` (both upcoming and past events), the inline flyer retains its standardized `16:9` / `sm:3:2` cropped presentation, renders inside an accessible button trigger naming the event, and displays a subtle corner expand indicator.
+- [x] Clicking or activating (Enter/Space) the detail flyer opens a modal dialog (`role="dialog"`, `aria-modal="true"`) showing the full flyer image with uncropped containment (`object-contain`) and moves focus to the Close button.
+- [x] Dismissing the modal works via the Close button, clicking/tapping the backdrop outside the flyer panel, or pressing `Escape`, unmounts the dialog, restores body scrolling, and returns focus to the flyer trigger button.
+- [x] On a mobile phone viewport (for example 360x800 or Pixel 7 width) with a tall portrait flyer (for example 9:16 or A4), the entire flyer and the Close button fit inside the visible `dvh` viewport without horizontal scroll or off-screen clipping, and the Close button has at least a 44x44 CSS px hit area.
+- [x] When `hasFlyer` is `false` or when the flyer `<img>` fails to load (`onError`), the placeholder renders with no expand button, no corner icon, and clicking it opens no dialog.
+- [x] On `/events` (`variant="card"`), `EventCard` renders no nested `<button>` inside its `<Link>` and clicking the card flyer navigates to `/events/[slug]` without opening a modal.
+- [x] `dict-pt.ts` and `dict-en.ts` maintain identical keys and pass i18n coverage checks.
+- [x] Changed files lint clean; `make test-web` and `make lint` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 
