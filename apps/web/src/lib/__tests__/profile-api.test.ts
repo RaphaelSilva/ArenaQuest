@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpTransport } from '../api-client';
-import { ProfileApiError, createProfileApi, profileFirstName, profileInitials } from '../profile-api';
+import { ProfileApiError, confirmEmailChange, createProfileApi, profileFirstName, profileInitials } from '../profile-api';
 
 const profile = {
   id: 'u1',
@@ -162,5 +162,92 @@ describe('createProfileApi — the photo', () => {
     const http = transport(200, profile);
     await expect(createProfileApi(http).removeAvatar()).resolves.toEqual(profile);
     expect(http).toHaveBeenCalledWith('DELETE', '/me/profile/avatar', undefined);
+  });
+});
+
+describe('createProfileApi — the e-mail change', () => {
+  const input = { newEmail: 'new@example.org', currentPassword: 'Student1234!' };
+
+  async function refusal(status: number, body: unknown) {
+    const http = vi.fn<HttpTransport>(async () => new Response(JSON.stringify(body), { status }));
+    return (await createProfileApi(http).requestEmailChange(input).catch((e: unknown) => e)) as ProfileApiError;
+  }
+
+  it('POSTs the new address and the current password, and reads no body from the 202', async () => {
+    const http = vi.fn<HttpTransport>(async () => new Response(null, { status: 202 }));
+    await expect(createProfileApi(http).requestEmailChange(input)).resolves.toBeUndefined();
+    expect(http).toHaveBeenCalledWith('POST', '/me/email-change', { body: JSON.stringify(input) });
+  });
+
+  it('maps a wrong password onto InvalidCurrentPassword, on the password field', async () => {
+    const error = await refusal(400, { error: 'InvalidCurrentPassword' });
+    expect(error.code).toBe('InvalidCurrentPassword');
+    expect(error.field).toBe('currentPassword');
+  });
+
+  it('keeps the field and detail of a BadRequest', async () => {
+    const error = await refusal(400, { error: 'BadRequest', field: 'newEmail', detail: 'SameEmail' });
+    expect(error.code).toBe('BadRequest');
+    expect(error.field).toBe('newEmail');
+    expect(error.detail).toBe('SameEmail');
+  });
+
+  it('maps a passwordless account onto EmailChangeUnavailable', async () => {
+    expect((await refusal(409, { error: 'EMAIL_CHANGE_UNAVAILABLE' })).code).toBe('EmailChangeUnavailable');
+  });
+
+  it('carries the wait of a 429', async () => {
+    const error = await refusal(429, { error: 'TooManyRequests', retryAfterSeconds: 1200 });
+    expect(error.code).toBe('TooManyRequests');
+    expect(error.retryAfterSeconds).toBe(1200);
+  });
+
+  it('cancels with DELETE and reads no body from the 204', async () => {
+    const http = vi.fn<HttpTransport>(async () => new Response(null, { status: 204 }));
+    await expect(createProfileApi(http).cancelEmailChange()).resolves.toBeUndefined();
+    expect(http).toHaveBeenCalledWith('DELETE', '/me/email-change', undefined);
+  });
+});
+
+describe('confirmEmailChange', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function answer(status: number, body?: unknown) {
+    const fetchMock = vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('POSTs the token with no credentials and reads no body from the 200', async () => {
+    const fetchMock = answer(200);
+    await expect(confirmEmailChange('tok')).resolves.toBeUndefined();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/v1\/auth\/confirm-email-change$/);
+    expect(init.method).toBe('POST');
+    expect(init.body).toBe(JSON.stringify({ token: 'tok' }));
+    expect(init.credentials).toBeUndefined();
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+
+  it.each([
+    [400, { error: 'InvalidToken' }, 'InvalidToken'],
+    [400, { error: 'BadRequest', detail: 'Invalid' }, 'InvalidToken'],
+    [404, { error: 'NotFound' }, 'InvalidToken'],
+    [409, { error: 'EMAIL_TAKEN' }, 'EmailTaken'],
+    [429, { error: 'TooManyRequests' }, 'TooManyRequests'],
+    [500, { error: 'Boom' }, 'Unknown'],
+  ])('maps %i %j onto %s', async (status, body, code) => {
+    answer(status, body);
+    const error = (await confirmEmailChange('tok').catch((e: unknown) => e)) as ProfileApiError;
+    expect(error).toBeInstanceOf(ProfileApiError);
+    expect(error.code).toBe(code);
+  });
+
+  it('reports an unreachable API as NetworkError', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const error = (await confirmEmailChange('tok').catch((e: unknown) => e)) as ProfileApiError;
+    expect(error.code).toBe('NetworkError');
   });
 });
