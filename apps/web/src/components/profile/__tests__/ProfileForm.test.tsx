@@ -1,20 +1,23 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROFILE_BIO_MAX, PROFILE_NAME_MIN } from '@arenaquest/shared/domain/profile/limits';
+import { DictProvider } from '@web/context/dict-context';
 import { dictEn } from '@web/i18n/dict-en';
 import { ProfileApiError, type Profile, type UpdateProfileInput } from '@web/lib/profile-api';
 import { marina, renderWithDict } from './fixtures';
 
 const updateProfile = vi.fn<(input: UpdateProfileInput) => Promise<Profile>>();
+const removeAvatar = vi.fn<() => Promise<Profile>>();
 
 vi.mock('@web/context/auth-context', () => ({
-  useApiClient: () => ({ profile: { updateProfile } }),
+  useApiClient: () => ({ profile: { updateProfile, removeAvatar } }),
 }));
 
 import { ProfileForm } from '../ProfileForm';
 
 const copy = dictEn.profile;
+const PHOTO = 'https://storage.example.com/avatars/u1/a.jpg?sig=1';
 const onSaved = vi.fn();
 
 function renderForm(profile: Profile = marina) {
@@ -64,14 +67,54 @@ describe('ProfileForm — the loaded profile', () => {
     expect(screen.getByText(copy.about.audience)).toBeInTheDocument();
   });
 
-  it('shows the initials of the first and last word of the name, and no photo button', () => {
+  it('shows the initials of the first and last word of the name while there is no photo', () => {
     renderForm({ ...marina, name: 'Marina de Souza Tavares' });
-    expect(screen.getByText('MT')).toBeInTheDocument();
-    // Change photo / Remove arrive with the upload task: only the bio and save buttons exist.
+    expect(screen.getByTestId('profile-photo')).toHaveTextContent('MT');
+    // Change photo is offered; Remove only exists with a photo.
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      copy.photo.change,
       copy.about.edit,
       dictEn.common.saveChanges,
     ]);
+    expect(screen.getByText(copy.photo.helper)).toBeInTheDocument();
+  });
+
+  it('shows the photo, with Remove beside Change photo, when the profile has one', () => {
+    renderForm({ ...marina, avatarUrl: PHOTO });
+    expect(screen.getByTestId('profile-photo').querySelector('img')).toHaveAttribute('src', PHOTO);
+    expect(screen.getByRole('button', { name: copy.photo.remove })).toBeInTheDocument();
+  });
+
+  it('falls back to the initials when the photo address fails', () => {
+    renderForm({ ...marina, avatarUrl: PHOTO });
+    fireEvent.error(screen.getByTestId('profile-photo').querySelector('img')!);
+    expect(screen.getByTestId('profile-photo')).toHaveTextContent('MT');
+    expect(screen.getByTestId('profile-photo').querySelector('img')).toBeNull();
+  });
+
+  it('removes the photo outside the save, keeping what is being typed', async () => {
+    const user = userEvent.setup();
+    const withPhoto = { ...marina, avatarUrl: PHOTO };
+    removeAvatar.mockResolvedValue(marina);
+    const { rerender } = renderForm(withPhoto);
+
+    await user.clear(nameInput());
+    await user.type(nameInput(), 'Marina Souza');
+    await user.click(screen.getByRole('button', { name: copy.photo.remove }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(marina));
+    expect(updateProfile).not.toHaveBeenCalled();
+
+    // The page hands the new saved profile back, as `ProfileContext` does.
+    rerender(
+      <DictProvider value={dictEn}>
+        <ProfileForm profile={marina} onSaved={onSaved} />
+      </DictProvider>,
+    );
+    expect(screen.getByTestId('profile-photo')).toHaveTextContent('MT');
+    expect(screen.queryByRole('button', { name: copy.photo.remove })).not.toBeInTheDocument();
+    expect(nameInput()).toHaveValue('Marina Souza');
+    expect(saveButton()).toBeEnabled();
   });
 
   it('titles its sections with h2, leaving the h1 to the page', () => {
@@ -324,6 +367,21 @@ describe('ProfileForm — About me', () => {
     await user.click(saveButton());
 
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith({ bio: `${marina.bio} More.` }));
+  });
+
+  it('previews a Markdown heading as bold text, never as a second page title', () => {
+    renderForm({ ...marina, bio: '# Sensei\n\nTeaches on Tuesdays.' });
+    const preview = screen.getByTestId('profile-bio-preview');
+    expect(preview.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+    expect(preview.querySelector('p > strong')).toHaveTextContent('Sensei');
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+  });
+
+  it('opens a previewed link in a new tab, as the read-only view does', () => {
+    renderForm({ ...marina, bio: 'See [my dojo](https://example.com/dojo).' });
+    const link = within(screen.getByTestId('profile-bio-preview')).getByRole('link', { name: 'my dojo' });
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer nofollow');
   });
 
   it('opens an empty text in the textarea, with nothing to preview', () => {

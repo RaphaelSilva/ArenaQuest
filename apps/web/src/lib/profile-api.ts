@@ -33,7 +33,24 @@ export type ProfileRefusal =
   | 'EmptyBody'
   | 'Invalid';
 
-export type ProfileApiErrorCode = 'BadRequest' | 'Unauthorized' | 'NotFound' | 'NetworkError' | 'Unknown';
+export type ProfileApiErrorCode =
+  | 'BadRequest'
+  | 'Unauthorized'
+  | 'NotFound'
+  | 'TooManyRequests'
+  /** The presigned PUT to the storage did not succeed. */
+  | 'UploadFailed'
+  | 'NetworkError'
+  | 'Unknown';
+
+/** The types a profile photo may be declared as (`POST …/avatar/presign`). */
+export type AvatarContentType = 'image/jpeg' | 'image/png' | 'image/webp';
+
+/** The strict body of `POST …/avatar/presign`: all three are required. */
+export type PresignAvatarInput = { fileName: string; contentType: AvatarContentType; sizeBytes: number };
+
+/** Where to PUT the photo, and until when that address is valid. */
+export type AvatarUpload = components['schemas']['AvatarUpload'];
 
 export class ProfileApiError extends Error {
   readonly code: ProfileApiErrorCode;
@@ -68,6 +85,7 @@ const REFUSALS: readonly ProfileRefusal[] = [
 ];
 
 const OWN_PROFILE = '/me/profile';
+const OWN_AVATAR = `${OWN_PROFILE}/avatar`;
 
 async function send(http: HttpTransport, method: string, path: string, body?: unknown): Promise<Response> {
   try {
@@ -80,6 +98,7 @@ async function send(http: HttpTransport, method: string, path: string, body?: un
 async function throwForStatus(res: Response): Promise<never> {
   if (res.status === 401) throw new ProfileApiError('Unauthorized', 401, 'Unauthorized.');
   if (res.status === 404) throw new ProfileApiError('NotFound', 404, 'Profile not found.');
+  if (res.status === 429) throw new ProfileApiError('TooManyRequests', 429, 'Too many attempts.');
   if (res.status === 400) {
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     const field = FIELDS.find((f) => f === body.field);
@@ -112,6 +131,42 @@ export function createProfileApi(http: HttpTransport) {
       const res = await send(http, 'GET', `/users/${encodeURIComponent(id)}/profile`);
       if (!res.ok) await throwForStatus(res);
       return (await res.json()) as UserProfileView;
+    },
+
+    /** Step 1 of a photo upload: reserves the key and returns the presigned PUT. */
+    async presignAvatar(input: PresignAvatarInput): Promise<AvatarUpload> {
+      const res = await send(http, 'POST', `${OWN_AVATAR}/presign`, input);
+      if (!res.ok) await throwForStatus(res);
+      return (await res.json()) as AvatarUpload;
+    },
+
+    /**
+     * Step 2: the bytes, straight to the storage. A plain `fetch` on purpose —
+     * the address is already signed, and it must not receive the API token.
+     * The signature covers the type and the length, so the blob is sent as it is.
+     */
+    async uploadAvatar(uploadUrl: string, blob: Blob): Promise<void> {
+      let res: Response;
+      try {
+        res = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': blob.type }, body: blob });
+      } catch {
+        throw new ProfileApiError('UploadFailed', 0, 'Upload failed.');
+      }
+      if (!res.ok) throw new ProfileApiError('UploadFailed', res.status, `Upload failed (${res.status})`);
+    },
+
+    /** Step 3: the API checks the stored object and returns the profile with its new photo. */
+    async finalizeAvatar(): Promise<Profile> {
+      const res = await send(http, 'POST', `${OWN_AVATAR}/finalize`);
+      if (!res.ok) await throwForStatus(res);
+      return (await res.json()) as Profile;
+    },
+
+    /** Removes the photo; the profile comes back with `avatarUrl: null`. */
+    async removeAvatar(): Promise<Profile> {
+      const res = await send(http, 'DELETE', OWN_AVATAR);
+      if (!res.ok) await throwForStatus(res);
+      return (await res.json()) as Profile;
     },
   };
 }

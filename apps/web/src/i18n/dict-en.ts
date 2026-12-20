@@ -3341,6 +3341,29 @@ export const dictEn = {
     subtitle: 'Your details, your photo and access to your account.',
     loading: 'Loading your profile…',
     loadError: 'Your profile could not be loaded. Please try again.',
+    photo: {
+      change: 'Change photo',
+      remove: 'Remove',
+      inputLabel: 'Choose a profile photo',
+      helper: 'JPG, PNG or WebP.',
+      progress: {
+        preparing: 'Preparing the photo…',
+        uploading: 'Uploading…',
+        finishing: 'Almost there…',
+        removing: 'Removing the photo…',
+      },
+      done: {
+        updated: 'Photo updated',
+        removed: 'Photo removed',
+      },
+      errors: {
+        type: 'Choose a JPG, PNG or WebP image.',
+        decode: 'This file could not be read as an image. Choose another one.',
+        rateLimited: 'Too many attempts. Wait a while before trying again.',
+        upload: 'The photo could not be uploaded. Your current photo was kept. Please try again.',
+        remove: 'The photo could not be removed. Please try again.',
+      },
+    },
     personal: {
       title: 'Personal details',
       audience: 'Your name is shown to everyone. Phone and e-mail, only to you and the staff.',

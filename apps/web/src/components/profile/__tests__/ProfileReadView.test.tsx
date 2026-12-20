@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DictProvider } from '@web/context/dict-context';
 import { dictEn } from '@web/i18n/dict-en';
@@ -32,6 +32,19 @@ describe('ProfileReadView', () => {
     expect(headings[0]).toHaveTextContent('Ana Souza');
     expect(screen.getByText(copy.view.eyebrow)).toBeInTheDocument();
     expect(screen.getByTestId('profile-view-photo')).toHaveTextContent('AS');
+  });
+
+  it('shows the photo when the profile has one, and the initials if its address fails', () => {
+    const photo = 'https://storage.example.com/avatars/u2/a.jpg?sig=1';
+    renderWithDict(<ProfileReadView profile={{ ...ana, avatarUrl: photo }} />);
+
+    const circle = screen.getByTestId('profile-view-photo');
+    expect(circle.querySelector('img')).toHaveAttribute('src', photo);
+    expect(circle).toHaveTextContent('');
+
+    fireEvent.error(circle.querySelector('img')!);
+    expect(circle.querySelector('img')).toBeNull();
+    expect(circle).toHaveTextContent('AS');
   });
 
   it('renders About me from its Markdown', () => {

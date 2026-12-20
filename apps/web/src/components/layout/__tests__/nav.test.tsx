@@ -11,7 +11,7 @@
  * already does — and only the target tells the two entries apart.
  */
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ROLES, type RoleName } from '@arenaquest/shared/constants/roles';
 import { DictProvider } from '@web/context/dict-context';
@@ -296,6 +296,19 @@ describe('Nav — the profile chip', () => {
     renderNav();
     expect(chip()).toHaveTextContent(/^MTMarina$/);
     expect(chip()).toHaveAccessibleName(navCopy.profileOf('Marina'));
+  });
+
+  it('shows the photo in place of the initials when the profile has one', () => {
+    const photo = 'https://storage.example.com/avatars/u1/a.jpg?sig=1';
+    profile = { ...marina, avatarUrl: photo };
+    renderNav();
+    expect(chip().querySelector('img')).toHaveAttribute('src', photo);
+    expect(chip()).toHaveTextContent(/^Marina$/);
+    // The photo is decorative: the link is still named after the person.
+    expect(chip()).toHaveAccessibleName(navCopy.profileOf('Marina'));
+
+    fireEvent.error(chip().querySelector('img')!);
+    expect(chip()).toHaveTextContent(/^MTMarina$/);
   });
 
   it('is a neutral circle with no name while the profile loads', () => {

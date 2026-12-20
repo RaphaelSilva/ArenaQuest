@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { HttpTransport } from '../api-client';
 import { ProfileApiError, createProfileApi, profileFirstName, profileInitials } from '../profile-api';
 
@@ -93,5 +93,74 @@ describe('profileInitials / profileFirstName', () => {
   ])('%j → %j, %j', (name, initials, first) => {
     expect(profileInitials(name)).toBe(initials);
     expect(profileFirstName(name)).toBe(first);
+  });
+});
+
+describe('createProfileApi — the photo', () => {
+  const UPLOAD_URL = 'https://storage.example.com/avatars/u1/a.jpg?X-Amz-Signature=abc';
+  const blob = new Blob([new Uint8Array(10)], { type: 'image/jpeg' });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('presigns with the declared name, type and size', async () => {
+    const upload = { uploadUrl: UPLOAD_URL, expiresAt: '2026-01-01T00:00:00.000Z' };
+    const http = transport(200, upload);
+    const input = { fileName: 'avatar.jpg', contentType: 'image/jpeg' as const, sizeBytes: 10 };
+    await expect(createProfileApi(http).presignAvatar(input)).resolves.toEqual(upload);
+    expect(http).toHaveBeenCalledWith('POST', '/me/profile/avatar/presign', { body: JSON.stringify(input) });
+  });
+
+  it('reports a rate-limited presign as TooManyRequests', async () => {
+    const http = transport(429, { error: 'TooManyRequests', retryAfterSeconds: 120 });
+    const error = await createProfileApi(http)
+      .presignAvatar({ fileName: 'avatar.jpg', contentType: 'image/jpeg', sizeBytes: 10 })
+      .catch((e: unknown) => e);
+    expect((error as ProfileApiError).code).toBe('TooManyRequests');
+  });
+
+  it('PUTs the blob straight to the signed address, outside the API transport and with no token', async () => {
+    const put = vi.fn(async () => new Response(null, { status: 200 }));
+    vi.stubGlobal('fetch', put);
+    const http = transport(200, {});
+
+    await createProfileApi(http).uploadAvatar(UPLOAD_URL, blob);
+
+    expect(http).not.toHaveBeenCalled();
+    expect(put).toHaveBeenCalledWith(UPLOAD_URL, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+  });
+
+  it('reports a refused or unreachable PUT as UploadFailed', async () => {
+    const api = createProfileApi(transport(200, {}));
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 403 })));
+    const refused = await api.uploadAvatar(UPLOAD_URL, blob).catch((e: unknown) => e);
+    expect((refused as ProfileApiError).code).toBe('UploadFailed');
+    expect((refused as ProfileApiError).status).toBe(403);
+
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+    const unreachable = await api.uploadAvatar(UPLOAD_URL, blob).catch((e: unknown) => e);
+    expect((unreachable as ProfileApiError).code).toBe('UploadFailed');
+  });
+
+  it('finalizes with no body and returns the profile', async () => {
+    const withPhoto = { ...profile, avatarUrl: 'https://storage.example.com/a.jpg' };
+    const http = transport(200, withPhoto);
+    await expect(createProfileApi(http).finalizeAvatar()).resolves.toEqual(withPhoto);
+    expect(http).toHaveBeenCalledWith('POST', '/me/profile/avatar/finalize', undefined);
+  });
+
+  it('throws on a finalize the API refused', async () => {
+    const http = transport(422, { error: 'UPLOAD_MISMATCH' });
+    const error = await createProfileApi(http).finalizeAvatar().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ProfileApiError);
+    expect((error as ProfileApiError).status).toBe(422);
+  });
+
+  it('removes the photo with DELETE and returns the profile', async () => {
+    const http = transport(200, profile);
+    await expect(createProfileApi(http).removeAvatar()).resolves.toEqual(profile);
+    expect(http).toHaveBeenCalledWith('DELETE', '/me/profile/avatar', undefined);
   });
 });

@@ -4,11 +4,13 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent 
 import { normalizePhone } from '@arenaquest/shared/domain/contact/phone';
 import { sanitizeProfileBio } from '@arenaquest/shared/domain/profile/bio';
 import { PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_NAME_MIN } from '@arenaquest/shared/domain/profile/limits';
-import { MarkdownViewer } from '@web/components/catalog/MarkdownViewer';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import { formatPhone } from '@web/lib/format-phone';
-import { ProfileApiError, profileInitials, type Profile, type UpdateProfileInput } from '@web/lib/profile-api';
+import { ProfileApiError, type Profile, type UpdateProfileInput } from '@web/lib/profile-api';
+import { Avatar } from './Avatar';
+import { AvatarField } from './AvatarField';
+import { ProfileBio } from './ProfileBio';
 
 const FONT_BODY = 'var(--font-dm-sans), DM Sans, sans-serif';
 const FONT_TITLE = 'var(--font-space-grotesk), Space Grotesk, sans-serif';
@@ -18,23 +20,6 @@ const FONT_TITLE = 'var(--font-space-grotesk), Space Grotesk, sans-serif';
  * value: the form has no breakpoint of its own for spacing.
  */
 const CARD_PADDING = 'clamp(20px, calc(20px + (100vw - 560px) * 0.1), 28px)';
-
-/**
- * The rendered bio takes its colours from the `--aq-*` tokens, like the rest of
- * the card, instead of the typography plugin's own light / inverted palettes.
- */
-const BIO_PROSE = [
-  '[&_.prose]:[--tw-prose-body:var(--aq-text)]',
-  '[&_.prose]:[--tw-prose-headings:var(--aq-text)]',
-  '[&_.prose]:[--tw-prose-bold:var(--aq-text)]',
-  '[&_.prose]:[--tw-prose-links:var(--aq-accent2)]',
-  '[&_.prose]:[--tw-prose-bullets:var(--aq-text2)]',
-  '[&_.prose]:[--tw-prose-counters:var(--aq-text2)]',
-  '[&_.prose]:[--tw-prose-quotes:var(--aq-text)]',
-  '[&_.prose]:[--tw-prose-quote-borders:var(--aq-border3)]',
-  '[&_.prose]:[--tw-prose-code:var(--aq-text)]',
-  '[&_.prose]:[--tw-prose-hr:var(--aq-border2)]',
-].join(' ');
 
 const s = {
   card: { background: 'var(--aq-bg2)', border: '1px solid var(--aq-border)', borderRadius: 14, fontFamily: FONT_BODY, fontSize: 14, color: 'var(--aq-text)', minWidth: 0 },
@@ -55,7 +40,7 @@ type BioMode = 'preview' | 'edit';
 type ProfileFormProps = {
   /** The saved profile. The header block and the dirty check read it, never the typed values. */
   profile: Profile;
-  /** Called with the profile the API returned after a successful save. */
+  /** Called with the profile the API returned after a successful save, or a photo change. */
   onSaved: (profile: Profile) => void;
 };
 
@@ -214,20 +199,17 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate style={s.card} aria-label={copy.title}>
-      {/* Photo row. It mirrors the saved profile; the buttons arrive with the upload. */}
-      <div style={{ ...s.section, display: 'flex', alignItems: 'center', gap: 18 }}>
-        <div
-          aria-hidden="true"
-          style={{ flexShrink: 0, width: 96, height: 96, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--aq-accent)', color: '#0B0E17', fontFamily: FONT_TITLE, fontSize: 34, fontWeight: 700, letterSpacing: '0.5px' }}
-        >
-          {profileInitials(profile.name)}
-        </div>
-        <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+      {/* Photo row. It mirrors the saved profile, and its two actions are not part of the save:
+          `onSaved` replaces the saved profile only — what is being typed below stays. */}
+      <div style={{ ...s.section, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 18px' }}>
+        <Avatar name={profile.name} url={profile.avatarUrl} size={96} fontSize={34} testId="profile-photo" />
+        <div style={{ flex: '1 1 140px', minWidth: 0, overflowWrap: 'anywhere' }}>
           <p style={{ fontFamily: FONT_TITLE, fontSize: 20, fontWeight: 700, lineHeight: 1.25, margin: 0 }} data-testid="profile-saved-name">
             {profile.name}
           </p>
           <p style={{ fontSize: 14, color: 'var(--aq-text2)', margin: '4px 0 0' }}>{profile.email}</p>
         </div>
+        <AvatarField profile={profile} onChanged={onSaved} />
       </div>
 
       <section aria-labelledby={personalId} style={s.section}>
@@ -313,8 +295,9 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
 
         {bioMode === 'preview' ? (
           <>
-            <div data-testid="profile-bio-preview" className={BIO_PROSE} style={{ padding: '14px 16px', borderRadius: 10, border: '1px solid var(--aq-border)', background: 'var(--aq-bg)', overflowWrap: 'anywhere' }}>
-              <MarkdownViewer content={cleanBio} className="prose-sm" />
+            {/* The read-only view's own rendering: a `#` is bold text here too, never a second h1. */}
+            <div data-testid="profile-bio-preview" style={{ padding: '14px 16px', borderRadius: 10, border: '1px solid var(--aq-border)', background: 'var(--aq-bg)', minWidth: 0 }}>
+              <ProfileBio content={cleanBio} />
             </div>
             <div style={{ marginTop: 12 }}>
               <button ref={bioEditRef} type="button" onClick={() => switchBio('edit')} style={{ ...s.secondary, cursor: 'pointer' }}>

@@ -8,7 +8,8 @@ import { Logo } from '@web/components/design-system';
 import { useSidebar } from '@web/context/sidebar-context';
 import { useDict } from '@web/context/dict-context';
 import { useProfile } from '@web/context/profile-context';
-import { profileFirstName, profileInitials } from '@web/lib/profile-api';
+import { Avatar } from '@web/components/profile/Avatar';
+import { profileFirstName } from '@web/lib/profile-api';
 import { ThemeToggle } from './theme-toggle';
 
 function MobileDrawer({ onClose }: { onClose: () => void }) {
@@ -137,7 +138,7 @@ function MobileDrawer({ onClose }: { onClose: () => void }) {
 }
 
 /**
- * The profile chip (RFC 0031 §7): initials and first name, linking to `/profile`.
+ * The profile chip (RFC 0031 §7): the photo — or the initials — and first name, linking to `/profile`.
  *
  * It reads the profile, never the token: until the profile arrives it is a
  * neutral circle with no name, and it never shows an e-mail address.
@@ -162,13 +163,7 @@ function ProfileChip() {
       }`}
     >
       {profile ? (
-        <span
-          aria-hidden="true"
-          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold"
-          style={{ background: 'var(--aq-accent)', color: '#0B0E17' }}
-        >
-          {profileInitials(profile.name)}
-        </span>
+        <Avatar name={profile.name} url={profile.avatarUrl} size={32} fontSize={12} />
       ) : (
         <span aria-hidden="true" className="h-8 w-8 flex-shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700" />
       )}
