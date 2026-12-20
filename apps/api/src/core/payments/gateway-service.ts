@@ -82,6 +82,7 @@ import {
   type Receivable,
   type ReceivableKind,
 } from '@arenaquest/shared/domain/billing/receivable';
+import { WEB_BILLING_PATH } from '@arenaquest/shared/domain/billing/web-path';
 import {
   GATEWAY_DISPUTE_DETAIL_PREFIX,
   SYSTEM_PAYMENT_ACTOR_ID,
@@ -1583,7 +1584,7 @@ export class GatewayService {
 
   /** Hints only: the page that reads them asks `getCheckoutStatus` and believes that. */
   private returnUrls(webBaseUrl: string, checkoutId: string): { success: string; cancel: string } {
-    const base = `${webBaseUrl.replace(/\/+$/, '')}/settings/billing?checkout=${encodeURIComponent(checkoutId)}`;
+    const base = `${webBaseUrl.replace(/\/+$/, '')}${WEB_BILLING_PATH}?checkout=${encodeURIComponent(checkoutId)}`;
     return { success: `${base}&outcome=success`, cancel: `${base}&outcome=cancel` };
   }
 }

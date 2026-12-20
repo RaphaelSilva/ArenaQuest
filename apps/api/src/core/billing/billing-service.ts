@@ -27,6 +27,7 @@ import {
 } from '@arenaquest/shared/domain/billing/standing-resolver';
 import { fromInvoice, resolveRailStanding } from '@arenaquest/shared/domain/billing/receivable';
 import { providerMethodsForCurrency, splitGatewayReference } from '@arenaquest/shared/domain/billing/gateway-money';
+import { WEB_BILLING_PATH } from '@arenaquest/shared/domain/billing/web-path';
 import {
   gatewayPaidDay,
   isUniqueFailure,
@@ -736,7 +737,7 @@ export function statementPayLink(
   payOptions: () => ReadonlyArray<PayLinkOption>,
   webBaseUrl: string,
 ): PayLinkResolver {
-  const url = `${webBaseUrl.replace(/\/+$/, '')}/settings/billing`;
+  const url = `${webBaseUrl.replace(/\/+$/, '')}${WEB_BILLING_PATH}`;
   return (currency) => {
     const payable = payOptions().some(({ provider, methods }) => {
       const settles: ReadonlyArray<string> = providerMethodsForCurrency(provider, currency);

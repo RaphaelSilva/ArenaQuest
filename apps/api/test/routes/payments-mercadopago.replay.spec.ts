@@ -732,7 +732,7 @@ describe('POST /v1/me/billing/checkouts with the real adapter', () => {
     // The label offers all three methods: only what no method stands for is excluded.
     expect(sent.payment_methods.excluded_payment_types).toEqual([{ id: 'atm' }]);
     expect(sent.payer.email).toMatch(/^s-.*@example\.com$/);
-    expect(sent.back_urls.success).toContain(`/settings/billing?checkout=${session.checkoutId}&outcome=success`);
+    expect(sent.back_urls.success).toContain(`/billing?checkout=${session.checkoutId}&outcome=success`);
     expect(sent.back_urls.failure).toContain(`checkout=${session.checkoutId}&outcome=cancel`);
 
     // The provider granted one hour less than the 24 h asked for: that is the stored expiry.
