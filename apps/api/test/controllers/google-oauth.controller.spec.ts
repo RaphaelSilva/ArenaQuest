@@ -54,6 +54,7 @@ function makeUserRepo(byEmail: Entities.Identity.User | null = null): IUserRepos
     list: vi.fn(async () => []),
     count: vi.fn(async () => 0),
     countActiveAdmins: vi.fn(async () => 1),
+    updateEmail: async () => 'updated' as const,
     updatePasswordHash: vi.fn(async () => {}),
   };
 }

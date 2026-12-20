@@ -2670,6 +2670,17 @@
           }
         ]
       },
+      "ConfirmEmailChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "description": "The `token` query parameter of the link mailed to the new address",
+            "example": "some-email-change-token",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CreateBadgeBody": {
         "properties": {
           "description": {
@@ -6009,6 +6020,23 @@
         "required": [
           "requirements"
         ],
+        "type": "object"
+      },
+      "RequestEmailChangeBody": {
+        "additionalProperties": false,
+        "properties": {
+          "currentPassword": {
+            "description": "The account's current password",
+            "example": "password123",
+            "type": "string"
+          },
+          "newEmail": {
+            "description": "The address to sign in with from now on. Trimmed and lower-cased; at most 254 characters; not the current one",
+            "example": "ana.nova@example.com",
+            "format": "email",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "ResetPasswordRequest": {
@@ -18077,6 +18105,81 @@
         ]
       }
     },
+    "/v1/auth/confirm-email-change": {
+      "post": {
+        "description": "Anonymous: the token is the credential. A valid token makes the requested address the one the account signs in with, is spent, revokes every refresh token of the user (every session must sign in again; an access token already issued lives out its 15 minutes) and mails a notice to the old address. The body is **strict**. Limited per IP, like `activate`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The e-mail was changed — no body"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`InvalidToken` — the token is unknown, already used or expired; nothing changed. `BadRequest` — the body is not `{ token }`; `detail` is `Invalid` or `UnknownField`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`EMAIL_TAKEN` — another account took the address since the request; nothing changed and the token is spent"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`TooManyRequests` — too many attempts from this address; the `Retry-After` header says when to try again"
+          }
+        },
+        "summary": "Confirm an e-mail change",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/v1/auth/forgot-password": {
       "post": {
         "description": "Initiates a password reset flow, sending an email if the account exists.",
@@ -19313,6 +19416,120 @@
         "summary": "Get Dashboard Summary",
         "tags": [
           "me:gamification"
+        ]
+      }
+    },
+    "/v1/me/email-change": {
+      "delete": {
+        "description": "Forgets the pending request: its link stops working and `pendingEmail` goes back to `null`. Idempotent: with nothing pending it is still a `204`. Sent with `Cache-Control: private, no-store`.",
+        "responses": {
+          "204": {
+            "description": "No pending e-mail change — no body"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Cancel my pending e-mail change",
+        "tags": [
+          "me:profile"
+        ]
+      },
+      "post": {
+        "description": "Starts a change of the e-mail the caller signs in with. Nothing changes yet: a link, good for one hour and usable once, is mailed to the **new** address, and `POST /v1/auth/confirm-email-change` applies it. A new request replaces the earlier one, whose link stops working; until it is confirmed, cancelled or expired, `GET /v1/me/profile` reports the address as `pendingEmail`. The body is **strict**. The answer is `202` with no body whether or not the address already belongs to another account — in that case no mail is sent. Limited to 3 per hour per user; every attempt that reaches the password check counts, a wrong password included. Sent with `Cache-Control: private, no-store`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestEmailChangeBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted — no body. The link was mailed to the new address, unless another account holds it"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`InvalidCurrentPassword` — the password does not match; nothing stored, no mail. `BadRequest` — `field` is `newEmail` or `currentPassword` when there is one; `detail` is `Invalid`, `UnknownField` or `SameEmail` (the address is already the account's)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`NotFound` — the token names a user that no longer exists"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`EMAIL_CHANGE_UNAVAILABLE` — the account has no password (it signs in through Google), so its e-mail cannot be changed here"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`TooManyRequests` — over 3 requests in an hour; `retryAfterSeconds` and the `Retry-After` header say when to try again"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Ask to change my e-mail",
+        "tags": [
+          "me:profile"
         ]
       }
     },

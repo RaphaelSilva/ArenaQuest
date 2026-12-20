@@ -36,6 +36,7 @@ function makeUserRepo(seed?: { id: string; name: string; email: string }): IUser
     list: async () => [],
     count: async () => 0,
     countActiveAdmins: async () => 0,
+    updateEmail: async () => 'updated' as const,
     updatePasswordHash: async () => {},
   } as IUserRepository;
 }

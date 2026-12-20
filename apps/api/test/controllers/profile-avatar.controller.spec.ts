@@ -3,6 +3,7 @@ import {
   AVATAR_DOWNLOAD_URL_TTL_SECONDS,
   AVATAR_UPLOAD_URL_TTL_SECONDS,
   ProfileController,
+  type EmailChangeDeps,
 } from '@api/controllers/profile.controller';
 import type {
   ClearAvatarScope,
@@ -161,6 +162,8 @@ function makeDeps(opts: { exists?: boolean; avatar?: Slot; pending?: Slot } = {}
     {} as unknown as IUserRepository,
     storage as unknown as IStorageAdapter,
     limiter,
+    // Nothing is pending: the e-mail change has its own spec.
+    { requests: { findPendingForUser: async () => null } } as unknown as EmailChangeDeps,
   );
   const put = (key: string, bytes: Uint8Array, contentType?: string) => objects.set(key, { bytes, contentType });
   return { controller, state, ops, objects, storage, failing, hits, put };
