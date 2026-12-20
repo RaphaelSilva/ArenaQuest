@@ -14,6 +14,13 @@ export type UpdateProfileInput = {
   bio?: string;
 };
 
+/**
+ * Another person's profile, as `GET /v1/users/{id}/profile` returns it
+ * (RFC 0031 §10). `contact` is `null` unless the API decided the caller may
+ * read it — the web never asks for it separately and never hides it.
+ */
+export type UserProfileView = components['schemas']['UserProfileView'];
+
 export type ProfileField = keyof UpdateProfileInput;
 
 /** The fixed codes a `400 BadRequest` carries in `detail`. */
@@ -60,9 +67,11 @@ const REFUSALS: readonly ProfileRefusal[] = [
   'Invalid',
 ];
 
-async function send(http: HttpTransport, method: string, body?: unknown): Promise<Response> {
+const OWN_PROFILE = '/me/profile';
+
+async function send(http: HttpTransport, method: string, path: string, body?: unknown): Promise<Response> {
   try {
-    return await http(method, '/me/profile', body === undefined ? undefined : { body: JSON.stringify(body) });
+    return await http(method, path, body === undefined ? undefined : { body: JSON.stringify(body) });
   } catch {
     throw new ProfileApiError('NetworkError', 0, 'Network failure.');
   }
@@ -83,16 +92,26 @@ async function throwForStatus(res: Response): Promise<never> {
 export function createProfileApi(http: HttpTransport) {
   return {
     async getProfile(): Promise<Profile> {
-      const res = await send(http, 'GET');
+      const res = await send(http, 'GET', OWN_PROFILE);
       if (!res.ok) await throwForStatus(res);
       return (await res.json()) as Profile;
     },
 
     /** Writes the fields present and returns the profile after the write. */
     async updateProfile(input: UpdateProfileInput): Promise<Profile> {
-      const res = await send(http, 'PATCH', input);
+      const res = await send(http, 'PATCH', OWN_PROFILE, input);
       if (!res.ok) await throwForStatus(res);
       return (await res.json()) as Profile;
+    },
+
+    /**
+     * Someone's read-only profile. Any miss — an unknown id, a user who is not
+     * active — is the same `NotFound`.
+     */
+    async getUserProfile(id: string): Promise<UserProfileView> {
+      const res = await send(http, 'GET', `/users/${encodeURIComponent(id)}/profile`);
+      if (!res.ok) await throwForStatus(res);
+      return (await res.json()) as UserProfileView;
     },
   };
 }
