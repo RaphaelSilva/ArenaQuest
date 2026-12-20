@@ -7,6 +7,7 @@ import { PROFILE_BIO_MAX, PROFILE_NAME_MAX, PROFILE_NAME_MIN } from '@arenaquest
 import { MarkdownViewer } from '@web/components/catalog/MarkdownViewer';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
+import { formatPhone } from '@web/lib/format-phone';
 import { ProfileApiError, profileInitials, type Profile, type UpdateProfileInput } from '@web/lib/profile-api';
 
 const FONT_BODY = 'var(--font-dm-sans), DM Sans, sans-serif';
@@ -75,7 +76,9 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
   const id = useId();
 
   const [name, setName] = useState(profile.name);
-  const [phone, setPhone] = useState(profile.phone ?? '');
+  // Shown formatted (RFC 0031 §4); the dirty check below compares normalised
+  // digits, so an untouched formatted value is not a change.
+  const [phone, setPhone] = useState(formatPhone(profile.phone));
   const [whatsapp, setWhatsapp] = useState(profile.phoneWhatsapp);
   const [telegram, setTelegram] = useState(profile.phoneTelegram);
   const [bio, setBio] = useState(profile.bio);
@@ -180,7 +183,7 @@ export function ProfileForm({ profile, onSaved }: ProfileFormProps) {
     try {
       const next = await client.profile.updateProfile(input);
       setName(next.name);
-      setPhone(next.phone ?? '');
+      setPhone(formatPhone(next.phone));
       setWhatsapp(next.phoneWhatsapp);
       setTelegram(next.phoneTelegram);
       setBio(next.bio);
