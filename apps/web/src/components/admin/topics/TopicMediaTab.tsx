@@ -7,7 +7,7 @@ import { Button } from '@web/components/design-system';
 import { Spinner } from '@web/components/spinner';
 import { useAdminTopics } from '@web/context/admin-topic-context';
 import { useDict } from '@web/context/dict-context';
-import { Toast, useToast } from './Toast';
+import { Toast, useToast } from '@web/components/admin/shared/Toast';
 import { useTopicMedia } from './use-topic-media';
 
 /**

@@ -1,6 +1,6 @@
 # Task 06 — Frontend: Start screen; the list and detail split is removed (Phase 4)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [34 — Tasks backoffice redesign: one page per task](./milestone.md)
 **RFC:** [RFC 0030](../../RFCs/0030-tasks-backoffice-redesign-one-page-per-task.md)
 **Team:** Frontend Web
@@ -57,18 +57,18 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] `/admin/tasks` shows search, the status filter, the tasks and *Nova tarefa*; no editor pane remains at any width.
-- [ ] Typing part of a title, in any case and without its accents, lists the task; choosing a status lists only tasks in it; a search with no match says so.
-- [ ] Each row shows the title, the translated status and the last update, and its title opens `/admin/tasks/{id}`.
-- [ ] *Renomear* from a row sends a `PATCH` with only `title`; *Arquivar* asks for confirmation and calls `DELETE` once.
-- [ ] An archived task is dimmed and listed after the live ones; the toggle hides it and the choice survives a reload.
-- [ ] *Nova tarefa* with a typed title sends `POST /admin/tasks` with that title and lands on `/admin/tasks/{newId}`; the text `Untitled task` no longer exists under `apps/web/src`.
-- [ ] With no tasks at all the screen shows an empty state with *Nova tarefa*; a failed load shows an error with a retry.
-- [ ] `stage-editor.tsx`, `task-topic-picker.tsx` and the inline double-click rename no longer exist, and no dictionary key is left without a user.
-- [ ] At 390 px the screen has no horizontal scroll and every control is at least 44 px.
-- [ ] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] `/admin/tasks` shows search, the status filter, the tasks and *Nova tarefa*; no editor pane remains at any width.
+- [x] Typing part of a title, in any case and without its accents, lists the task; choosing a status lists only tasks in it; a search with no match says so.
+- [x] Each row shows the title, the translated status and the last update, and its title opens `/admin/tasks/{id}`.
+- [x] *Renomear* from a row sends a `PATCH` with only `title`; *Arquivar* asks for confirmation and calls `DELETE` once.
+- [x] An archived task is dimmed and listed after the live ones; the toggle hides it and the choice survives a reload.
+- [x] *Nova tarefa* with a typed title sends `POST /admin/tasks` with that title and lands on `/admin/tasks/{newId}`; the text `Untitled task` no longer exists under `apps/web/src`.
+- [x] With no tasks at all the screen shows an empty state with *Nova tarefa*; a failed load shows an error with a retry.
+- [x] `stage-editor.tsx`, `task-topic-picker.tsx` and the inline double-click rename no longer exist, and no dictionary key is left without a user.
+- [x] At 390 px the screen has no horizontal scroll and every control is at least 44 px.
+- [x] No hardcoded user-facing string; new keys exist in both `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

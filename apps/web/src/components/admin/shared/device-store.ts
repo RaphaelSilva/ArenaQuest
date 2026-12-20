@@ -1,5 +1,5 @@
 /**
- * Per-device choices of the admin topics screens, kept in `localStorage`.
+ * Per-device choices of the backoffice screens, kept in `localStorage`.
  * Storage that is missing, blocked or unreadable behaves as empty: a read
  * gives `null` and a write does nothing — the screens never fail on it.
  */

@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { TabBar, type TabBarTab } from '@web/components/admin/shared/TabBar';
 import { useDict } from '@web/context/dict-context';
 
 export type AdminTopicTabKey = 'content' | 'media' | 'subtopics' | 'settings';
@@ -47,39 +47,25 @@ export function activeAdminTopicTab(pathname: string | null, topicId: string): A
 }
 
 /**
- * The topic shell's tab bar. Tabs are addresses, so this is a `<nav>` of
- * links with `aria-current="page"` on the active one — not an ARIA tablist.
- * Targets are 44 px tall and the bar scrolls sideways when labels do not fit.
+ * The topic shell's tab bar: the shared `TabBar` over the topic tab table.
+ * Only the tabs whose route exists are listed.
  */
 export function AdminTopicTabs({ topicId }: { topicId: string }) {
   const dict = useDict();
   const d = dict.admin.topics.tabs;
   const pathname = usePathname();
-  const active = activeAdminTopicTab(pathname, topicId);
+  const tabs: TabBarTab[] = ADMIN_TOPIC_TABS.filter((tab) => tab.routeExists).map((tab) => ({
+    key: tab.key,
+    href: adminTopicTabHref(topicId, tab.key),
+    label: d[tab.key],
+  }));
 
   return (
-    <nav
-      aria-label={d.navLabel}
-      className="-mb-px flex overflow-x-auto"
-      data-testid="admin-topic-tabs"
-    >
-      {ADMIN_TOPIC_TABS.filter((tab) => tab.routeExists).map((tab) => {
-        const selected = tab.key === active;
-        return (
-          <Link
-            key={tab.key}
-            href={adminTopicTabHref(topicId, tab.key)}
-            aria-current={selected ? 'page' : undefined}
-            className="flex min-h-11 flex-shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm font-semibold transition-colors duration-150 hover:text-[var(--aq-text)] sm:px-4"
-            style={{
-              borderColor: selected ? 'var(--aq-accent)' : 'transparent',
-              color: selected ? 'var(--aq-accent)' : 'var(--aq-text2)',
-            }}
-          >
-            {d[tab.key]}
-          </Link>
-        );
-      })}
-    </nav>
+    <TabBar
+      tabs={tabs}
+      activeKey={activeAdminTopicTab(pathname, topicId)}
+      navLabel={d.navLabel}
+      testId="admin-topic-tabs"
+    />
   );
 }

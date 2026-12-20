@@ -2,17 +2,16 @@
 
 import { useCallback, useState, type FormEvent } from 'react';
 import { TagCombobox, type TagChipValue } from '@web/components/admin/TagCombobox';
-import { MarkdownViewer } from '@web/components/catalog/MarkdownViewer';
-import { Button } from '@web/components/design-system';
+import { FIELD_CLASS, MarkdownField } from '@web/components/admin/shared/MarkdownField';
+import { SaveBar } from '@web/components/admin/shared/SaveBar';
+import { Toast, useToast } from '@web/components/admin/shared/Toast';
 import { useAdminTopics } from '@web/context/admin-topic-context';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import { useUnsavedChangesGuard } from '@web/hooks/use-unsaved-changes-guard';
 import type { TopicNode } from '@web/lib/admin-topics-api';
-import { Toast, useToast } from './Toast';
 
 const LABEL_CLASS = 'mb-1 block text-sm font-medium text-zinc-700 dark:text-zinc-300';
-const FIELD_CLASS = 'w-full rounded border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-50';
 
 /** What the tab owns and saves: nothing else ever travels in its `PATCH`. */
 type ContentValues = { title: string; content: string; tags: string[] };
@@ -51,7 +50,6 @@ function ContentFields({ topic }: { topic: TopicNode }) {
   const [title, setTitle] = useState(saved.title);
   const [content, setContent] = useState(saved.content);
   const [tags, setTags] = useState<TagChipValue[]>(() => saved.tags.map((name) => ({ name, isNew: false })));
-  const [mode, setMode] = useState<'write' | 'preview'>('write');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -102,21 +100,6 @@ function ContentFields({ topic }: { topic: TopicNode }) {
     }
   }
 
-  const modeButton = (value: 'write' | 'preview', label: string) => (
-    <button
-      type="button"
-      aria-pressed={mode === value}
-      onClick={() => setMode(value)}
-      className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150"
-      style={{
-        background: mode === value ? 'var(--aq-accent-glow)' : 'transparent',
-        color: mode === value ? 'var(--aq-accent)' : 'var(--aq-text2)',
-      }}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <form onSubmit={handleSave} className="flex min-w-0 flex-1 flex-col gap-5" noValidate>
       <div>
@@ -130,43 +113,17 @@ function ContentFields({ topic }: { topic: TopicNode }) {
         />
       </div>
 
-      {/* Takes the height the other fields leave, with a floor so it never collapses. */}
-      <div className="flex min-h-64 flex-1 flex-col">
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="tc-content" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-            {d.detail.contentLabel}
-          </label>
-          <div
-            role="group"
-            aria-label={d.content.modeLabel}
-            className="flex gap-1 rounded-lg border p-0.5"
-            style={{ borderColor: 'var(--aq-border2)' }}
-          >
-            {modeButton('write', d.content.write)}
-            {modeButton('preview', d.content.preview)}
-          </div>
-        </div>
-        {mode === 'write' ? (
-          <textarea
-            id="tc-content"
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            className={`min-h-48 flex-1 resize-none font-mono ${FIELD_CLASS}`}
-          />
-        ) : (
-          <div
-            className="min-h-48 flex-1 overflow-x-auto rounded border px-3 py-2"
-            style={{ borderColor: 'var(--aq-border2)' }}
-            data-testid="topic-content-preview"
-          >
-            {content.trim() ? (
-              <MarkdownViewer content={content} />
-            ) : (
-              <p className="text-sm" style={{ color: 'var(--aq-text3)' }}>{d.content.previewEmpty}</p>
-            )}
-          </div>
-        )}
-      </div>
+      <MarkdownField
+        id="tc-content"
+        label={d.detail.contentLabel}
+        value={content}
+        onChange={setContent}
+        modeLabel={d.content.modeLabel}
+        writeLabel={d.content.write}
+        previewLabel={d.content.preview}
+        previewEmpty={d.content.previewEmpty}
+        previewTestId="topic-content-preview"
+      />
 
       <div>
         <label htmlFor="tc-tags" className={LABEL_CLASS}>{d.detail.tagsLabel}</label>
@@ -177,22 +134,7 @@ function ContentFields({ topic }: { topic: TopicNode }) {
         <p role="alert" className="text-sm" style={{ color: 'var(--aq-error)' }}>{error}</p>
       )}
 
-      {/* Sticky inside the shell's scroll area, so the save control stays in view. */}
-      <div
-        className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t px-4 py-3 sm:-mx-6 sm:px-6"
-        style={{ borderColor: 'var(--aq-border)', background: 'var(--aq-bg)' }}
-      >
-        <span
-          role="status"
-          className="min-w-0 truncate text-sm font-medium"
-          style={{ color: 'var(--aq-accent)' }}
-        >
-          {dirty ? d.content.unsaved : ''}
-        </span>
-        <Button type="submit" variant="primary" size="md" className="min-h-11" disabled={saving || !dirty} isLoading={saving}>
-          {d.content.save}
-        </Button>
-      </div>
+      <SaveBar dirty={dirty} saving={saving} unsavedLabel={d.content.unsaved} saveLabel={d.content.save} />
 
       {toast && <Toast toast={toast} />}
     </form>
