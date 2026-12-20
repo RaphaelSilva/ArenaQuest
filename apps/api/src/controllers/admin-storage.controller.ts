@@ -85,14 +85,18 @@ export function classifyObject(
   const isReady = (r: StorageReference) =>
     (r.kind === 'media' && r.status === 'ready')
     || (r.kind === 'event-flyer' && r.flyerStatus === 'ready')
-    || (r.kind === 'submission' && r.status === 'ready');
+    || (r.kind === 'submission' && r.status === 'ready')
+    // A live profile photo has no status column: the key being there is the claim.
+    || r.kind === 'avatar';
   if (refs.some(isReady)) return { status: 'linked', stale: false, hint: null };
 
   // A live flyer column that is not `ready` is an upload in flight.
   const isPending = (r: StorageReference) =>
     (r.kind === 'media' && r.status === 'pending')
     || r.kind === 'event-flyer'
-    || (r.kind === 'submission' && r.status === 'pending');
+    || (r.kind === 'submission' && r.status === 'pending')
+    // Presigned, not finalized (RFC 0031 §6).
+    || r.kind === 'avatar-pending';
   if (refs.some(isPending)) {
     return { status: 'pending', stale: now - object.lastModified.getTime() > ORPHAN_GRACE_MS, hint: null };
   }
@@ -112,6 +116,10 @@ export function classifyObject(
   } else if (parsed.kind === 'submission') {
     // The submission row is what is gone; the hint vocabulary has no
     // "author gone" case, so the author is not looked up.
+    hint = 'row-gone';
+  } else if (parsed.kind === 'avatar') {
+    // No profile column holds the key any more; the user is not looked up,
+    // for the reason the submission author is not.
     hint = 'row-gone';
   } else {
     hint = 'unknown-shape';

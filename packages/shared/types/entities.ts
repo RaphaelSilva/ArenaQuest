@@ -323,13 +323,31 @@ export namespace Entities {
             timezone: string;
         }
 
+        /** The stored photo of a profile (RFC 0031 section 6): a storage key, never a URL. */
+        export interface ProfileAvatar {
+            key: string;
+            type: string;
+            sizeBytes: number;
+        }
+
+        /**
+         * A user's profile (RFC 0031 section 4): what `user_profiles` holds.
+         * `name` and `email` stay on {@link User}. A user who never wrote a
+         * profile reads as the empty one — `phone: null`, both marks `false`,
+         * `bio: ''`, `avatar: null`, `updatedAt: null`.
+         */
         export interface Profile {
-            id: string;
-            user: User;
+            userId: string;
+            /** Digits only, 10 to 15, or `null`. */
+            phone: string | null;
+            /** Where the number answers. Always `false` without a phone. */
+            phoneWhatsapp: boolean;
+            phoneTelegram: boolean;
+            /** Markdown source, sanitised, at most `PROFILE_BIO_MAX` characters. */
             bio: string;
-            avatarUrl: string;
-            createdAt: Date;
-            updatedAt: Date;
+            avatar: ProfileAvatar | null;
+            /** Last write, as stored; `null` when the profile was never written. */
+            updatedAt: string | null;
         }
 
         export interface UserGroup {

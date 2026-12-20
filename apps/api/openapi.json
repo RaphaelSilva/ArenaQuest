@@ -334,6 +334,59 @@
         ],
         "type": "object"
       },
+      "AvatarStorageReference": {
+        "properties": {
+          "contentType": {
+            "example": "image/jpeg",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "key": {
+            "example": "avatars/3f2c…/9a1b…-photo.jpg",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`avatar`: the live profile photo. `avatar-pending`: an upload presigned but not yet finalized.",
+            "enum": [
+              "avatar",
+              "avatar-pending"
+            ],
+            "example": "avatar",
+            "type": "string"
+          },
+          "user": {
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "userId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "userId",
+          "user",
+          "contentType"
+        ],
+        "type": "object"
+      },
       "BillingAgingBucket": {
         "properties": {
           "bucket": {
@@ -5505,6 +5558,79 @@
         ],
         "type": "object"
       },
+      "Profile": {
+        "properties": {
+          "avatarUrl": {
+            "description": "Presigned GET of the photo (1 h), or null",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bio": {
+            "description": "Markdown source, sanitised, at most 500 characters",
+            "example": "Faixa preta, **2º dan**.",
+            "type": "string"
+          },
+          "email": {
+            "example": "ana@example.com",
+            "type": "string"
+          },
+          "hasPassword": {
+            "description": "False for an account created through Google and never given a password",
+            "example": true,
+            "type": "boolean"
+          },
+          "id": {
+            "example": "a1b2c3d4-e5f6-7890-1234-567890abcdef",
+            "type": "string"
+          },
+          "name": {
+            "example": "Ana Souza",
+            "type": "string"
+          },
+          "pendingEmail": {
+            "description": "An e-mail change waiting for its confirmation link, or null",
+            "example": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phone": {
+            "description": "Digits only, 10 to 15, or null",
+            "example": "5511987654321",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneTelegram": {
+            "description": "The number answers on Telegram; always false without a phone",
+            "example": false,
+            "type": "boolean"
+          },
+          "phoneWhatsapp": {
+            "description": "The number answers on WhatsApp; always false without a phone",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone",
+          "phoneWhatsapp",
+          "phoneTelegram",
+          "bio",
+          "avatarUrl",
+          "hasPassword",
+          "pendingEmail"
+        ],
+        "type": "object"
+      },
       "ReconcilePaymentsRun": {
         "properties": {
           "error": {
@@ -6456,6 +6582,9 @@
           },
           {
             "$ref": "#/components/schemas/SubmissionStorageReference"
+          },
+          {
+            "$ref": "#/components/schemas/AvatarStorageReference"
           }
         ]
       },
@@ -7139,6 +7268,38 @@
               "string",
               "null"
             ]
+          }
+        },
+        "type": "object"
+      },
+      "UpdateProfileBody": {
+        "additionalProperties": false,
+        "properties": {
+          "bio": {
+            "description": "Markdown. Sanitised (image syntax becomes its alt text, raw HTML tags are removed), then at most 500 characters",
+            "example": "Faixa preta, **2º dan**.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Trimmed, 2 to 80 characters",
+            "example": "Ana Souza",
+            "type": "string"
+          },
+          "phone": {
+            "description": "`null` or `\"\"` clears it (and both marks); otherwise 10 to 15 digits once everything else is stripped",
+            "example": "+55 (11) 98765-4321",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "phoneTelegram": {
+            "description": "`true` needs a number: the one in this body, or the stored one when `phone` is absent",
+            "type": "boolean"
+          },
+          "phoneWhatsapp": {
+            "description": "`true` needs a number: the one in this body, or the stored one when `phone` is absent",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -19425,6 +19586,117 @@
         "summary": "List my notes",
         "tags": [
           "me:notes"
+        ]
+      }
+    },
+    "/v1/me/profile": {
+      "get": {
+        "description": "The caller's own profile. A user who never saved one reads as the empty profile (`phone: null`, both marks `false`, `bio: \"\"`); reading never creates a row. Sent with `Cache-Control: private, no-store`.",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "The profile"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`NotFound` — the token names a user that no longer exists"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get my profile",
+        "tags": [
+          "me:profile"
+        ]
+      },
+      "patch": {
+        "description": "Writes the fields present, and only those. The body is **strict**: an unknown key (`email`, `status`, `roles`) is a `400`, never silently dropped, and an empty body is a `400`. A body that clears `phone` stores both marks as `false`. A refusal is `400 BadRequest` with `field` naming the offending field when there is one (`name`, `phone`, `phoneWhatsapp`, `phoneTelegram`, `bio`) and writes nothing. Sent with `Cache-Control: private, no-store`.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Profile"
+                }
+              }
+            },
+            "description": "The profile after the write"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`BadRequest` — `field` names the offending field when there is one; `detail` is a fixed code"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "additionalProperties": {}
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "`NotFound` — the token names a user that no longer exists"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Update my profile",
+        "tags": [
+          "me:profile"
         ]
       }
     },

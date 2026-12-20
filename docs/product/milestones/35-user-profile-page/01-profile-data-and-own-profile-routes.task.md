@@ -1,6 +1,6 @@
 # Task 01 — Backend: Profile data and own-profile routes (Phase 1)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [35 — User profile page](./milestone.md)
 **RFC:** [RFC 0031](../../RFCs/0031-user-profile-page-personal-data-photo-bio-and-account-access.md)
 **Team:** Backend API
@@ -22,7 +22,8 @@ Gives the product a profile the caller can read and write. A new `user_profiles`
   - `packages/shared/ports/i-user-profile-repository.ts` (new) and the ports index.
   - `apps/api/src/adapters/db/d1-user-profile-repository.ts` (new).
   - `apps/api/src/controllers/profile.controller.ts`, `apps/api/src/routes/me/profile.ts` (new), `apps/api/src/routes/me/index.ts`, `apps/api/src/container.ts`.
-  - `apps/api/src/openapi/components/entities.ts` — the `Profile` schema.
+  - `apps/api/src/openapi/components/entities.ts` — the `Profile` schema; `apps/api/openapi.json` regenerated.
+  - `packages/shared/domain/storage/key-owners.ts`, `packages/shared/ports/i-storage-reference-repository.ts`, `apps/api/src/adapters/db/d1-storage-reference-repository.ts` — the two avatar key columns registered, the `avatars/` prefix and the `avatar` / `avatar-pending` reference kinds with their readers. The migration creates those columns, and the registry coverage test refuses an unregistered `*_key` column.
   - `apps/api/test/**` — the specs for the above.
 - **Ports & Adapters.** The profile belongs to `IUserProfileRepository`; the name is written through the existing `IUserRepository.update`, which already refuses the `system` user. No D1 or R2 symbol appears in a port or in the controller.
 - **Cloud-agnostic.** No provider SDK call outside `apps/api/src/adapters/`.
@@ -41,6 +42,7 @@ In:
 - `GET` and `PATCH /v1/me/profile` behind the `/me` auth guard, for any role, with `Cache-Control: private, no-store`.
 - `hasPassword` derived from the stored password hash being non-empty.
 - Field errors carrying `meta.field` so the page can place them.
+- The storage key registry entries and reference readers for the avatar columns (no route uses them yet).
 - Unit tests for the two shared helpers; adapter and route specs for every branch below.
 
 Out:
@@ -50,18 +52,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] Migration 0035 applies on a fresh local D1 and passes the migration lint.
-- [ ] `GET /v1/me/profile` without a token is `401`; for a user with no profile row it returns `phone: null`, both marks `false`, `bio: ''`, and creates no row.
-- [ ] `PATCH` with `{ "email": "x@y.z" }` is `400` and changes nothing; `PATCH` with `{}` is `400`.
-- [ ] A 1-character and an 81-character name are `400` with `meta.field = 'name'`.
-- [ ] A 9-digit and a 16-digit phone are `400`; `+55 (11) 98765-4321` is stored and returned as `5511987654321`; `null` and `''` clear it.
-- [ ] `{ "phoneWhatsapp": true }` with no phone stored or sent is `400`; a body clearing `phone` stores both marks as `0`; a number can hold both, one or none.
-- [ ] A bio of 501 characters after sanitising is `400`; one of 500 is stored. `![x](https://example.com/p.png)` is stored as `x`; `<b>bold</b>` is stored without its tags.
-- [ ] `hasPassword` is `false` for an account whose password hash is empty.
-- [ ] Every response carries `Cache-Control: private, no-store`.
-- [ ] No provider-specific (D1/R2) import leaks into a port or controller.
-- [ ] Changed files lint clean; `make test-api` green for the affected specs.
-- [ ] No diff outside the scope guardrail.
+- [x] Migration 0035 applies on a fresh local D1 and passes the migration lint.
+- [x] `GET /v1/me/profile` without a token is `401`; for a user with no profile row it returns `phone: null`, both marks `false`, `bio: ''`, and creates no row.
+- [x] `PATCH` with `{ "email": "x@y.z" }` is `400` and changes nothing; `PATCH` with `{}` is `400`.
+- [x] A 1-character and an 81-character name are `400` with `meta.field = 'name'`.
+- [x] A 9-digit and a 16-digit phone are `400`; `+55 (11) 98765-4321` is stored and returned as `5511987654321`; `null` and `''` clear it.
+- [x] `{ "phoneWhatsapp": true }` with no phone stored or sent is `400`; a body clearing `phone` stores both marks as `0`; a number can hold both, one or none.
+- [x] A bio of 501 characters after sanitising is `400`; one of 500 is stored. `![x](https://example.com/p.png)` is stored as `x`; `<b>bold</b>` is stored without its tags.
+- [x] `hasPassword` is `false` for an account whose password hash is empty.
+- [x] Every response carries `Cache-Control: private, no-store`.
+- [x] The storage key registry coverage spec passes with `user_profiles.avatar_key` and `avatar_pending_key` registered.
+- [x] No provider-specific (D1/R2) import leaks into a port or controller.
+- [x] Changed files lint clean; `make test-api` green for the affected specs.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

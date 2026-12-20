@@ -1,5 +1,6 @@
 import { JwtAuthAdapter } from '@api/adapters/auth';
 import { D1UserRepository } from '@api/adapters/db/d1-user-repository';
+import { D1UserProfileRepository } from '@api/adapters/db/d1-user-profile-repository';
 import { D1RefreshTokenRepository } from '@api/adapters/db/d1-refresh-token-repository';
 import { D1TopicNodeRepository } from '@api/adapters/db/d1-topic-node-repository';
 import { D1TagRepository } from '@api/adapters/db/d1-tag-repository';
@@ -62,6 +63,7 @@ import { EventChargeService } from '@api/core/billing/event-charge-service';
 import { buildRegistrationMailHandler } from '@api/core/registration/registration-mail-handler';
 import { PasswordController } from '@api/controllers/password.controller';
 import { AccountController } from '@api/controllers/account.controller';
+import { ProfileController } from '@api/controllers/profile.controller';
 import { GoogleOAuthController } from '@api/controllers/google-oauth.controller';
 import { RegisterController } from '@api/controllers/register.controller';
 import { ActivateController } from '@api/controllers/activate.controller';
@@ -71,6 +73,7 @@ import type {
   IRateLimiter,
   IRefreshTokenRepository,
   IUserRepository,
+  IUserProfileRepository,
   ITopicNodeRepository,
   ITagRepository,
   IMediaRepository,
@@ -108,6 +111,8 @@ import type {
 
 export interface IdentityContext {
   users: IUserRepository;
+  /** Phone, marks, bio and photo columns of a user (RFC 0031 §4). */
+  userProfiles: IUserProfileRepository;
   tokens: IRefreshTokenRepository;
   activationTokens: IActivationTokenRepository;
   passwordResetTokens: IPasswordResetTokenRepository;
@@ -275,6 +280,7 @@ export interface BuildContainerOptions {
 export interface ControllersContext {
   passwordController: PasswordController;
   accountController: AccountController;
+  profileController: ProfileController;
   googleOAuthController: GoogleOAuthController;
   registerController: RegisterController;
   activateController: ActivateController;
@@ -346,6 +352,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
 
   // Identity repos
   const users = new D1UserRepository(env.DB);
+  const userProfiles = new D1UserProfileRepository(env.DB);
   const tokens = new D1RefreshTokenRepository(env.DB);
   const activationTokens = new D1ActivationTokenRepository(env.DB, users);
   const passwordResetTokens = new D1PasswordResetTokenRepository(env.DB);
@@ -565,6 +572,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
     env.WEB_BASE_URL || 'http://localhost:3000',
   );
   const accountController = new AccountController(auth, users, tokens);
+  const profileController = new ProfileController(userProfiles, users);
   const googleOAuthController = new GoogleOAuthController(
     {
       clientId: env.GOOGLE_CLIENT_ID,
@@ -581,7 +589,7 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
   const activateController = new ActivateController(activationTokens);
 
   return {
-    identity: { users, tokens, activationTokens, passwordResetTokens, oauthAccounts, authService, userGroups },
+    identity: { users, userProfiles, tokens, activationTokens, passwordResetTokens, oauthAccounts, authService, userGroups },
     content: { topics, tags, media, storage, storageReferences },
     engagement: {
       taskRepo,
@@ -623,6 +631,6 @@ export function buildContainer(env: Env, options: BuildContainerOptions = {}): A
       cookies: { sameSite: parseCookieSameSite(env.COOKIE_SAMESITE) },
       jobRuns,
     },
-    controllers: { passwordController, accountController, googleOAuthController, registerController, activateController },
+    controllers: { passwordController, accountController, profileController, googleOAuthController, registerController, activateController },
   };
 }
