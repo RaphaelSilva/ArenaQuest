@@ -1,6 +1,6 @@
 # Task 05 — Frontend: Start screen and create dialog; the old screens are removed (Phase 4)
 
-**Status:** 📝 Open
+**Status:** ✅ Done
 **Milestone:** [36 — Events backoffice redesign: one page per event](./milestone.md)
 **RFC:** [RFC 0032](../../RFCs/0032-events-backoffice-redesign-one-page-per-event.md)
 **Team:** Frontend Web
@@ -52,19 +52,19 @@ Out:
 
 ## Acceptance Criteria
 
-- [ ] With 120 events stubbed, the screen requests offsets 0 and 100, lists 120 rows and shows a count of 120.
-- [ ] Search matches title, location and slug, ignoring case and accents; the status filter narrows the loaded list without a request.
-- [ ] A past event shows *Realizado* and a future one does not, with and without `endsAt`.
-- [ ] The row menu offers *Renomear*, *Arquivar* and *Copiar ID* and no *Publicar*; *Arquivar* sends nothing until confirmed.
-- [ ] Archived events are dimmed, after the live ones, and the toggle hides them and is remembered on the device.
-- [ ] The create dialog sends `POST /admin/events` with the typed title, start and timezone, the slug, audience `restricted` and the same WhatsApp prefills as the old form, and lands on `/admin/events/{newId}`; a `SlugConflict` keeps the dialog open with its message.
-- [ ] `/admin/events/new` shows the start screen with the dialog open.
-- [ ] A failed load shows the error with a retry, not the empty state.
-- [ ] `EventForm.tsx` and the old list and create markup no longer exist.
-- [ ] Usable at 390 px with no horizontal scroll.
-- [ ] No hardcoded user-facing string; keys are identical in `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
-- [ ] Changed files lint clean; `make test-web` green.
-- [ ] No diff outside the scope guardrail.
+- [x] With 120 events stubbed, the screen requests offsets 0 and 100, lists 120 rows and shows a count of 120.
+- [x] Search matches title, location and slug, ignoring case and accents; the status filter narrows the loaded list without a request.
+- [x] A past event shows *Realizado* and a future one does not, with and without `endsAt`.
+- [x] The row menu offers *Renomear*, *Arquivar* and *Copiar ID* and no *Publicar*; *Arquivar* sends nothing until confirmed.
+- [x] Archived events are dimmed, after the live ones, and the toggle hides them and is remembered on the device.
+- [x] The create dialog sends `POST /admin/events` with the typed title, start and timezone, the slug, audience `restricted` and the same WhatsApp prefills as the old form, and lands on `/admin/events/{newId}`; a `SlugConflict` keeps the dialog open with its message.
+- [x] `/admin/events/new` shows the start screen with the dialog open.
+- [x] A failed load shows the error with a retry, not the empty state.
+- [x] `EventForm.tsx` and the old list and create markup no longer exist.
+- [x] Usable at 390 px with no horizontal scroll.
+- [x] No hardcoded user-facing string; keys are identical in `dict-en.ts` and `dict-pt.ts`; `check-i18n-coverage.js` passes.
+- [x] Changed files lint clean; `make test-web` green.
+- [x] No diff outside the scope guardrail.
 
 ## Verification Plan
 

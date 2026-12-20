@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from 'react';
 import type { ShowToast } from '@web/components/admin/shared/Toast';
 import { Button } from '@web/components/design-system';
-import { useAdminEvent } from '@web/context/admin-event-context';
 import { useApiClient } from '@web/context/auth-context';
 import { useDict } from '@web/context/dict-context';
 import type { AdminEvent } from '@web/lib/admin-events-api';
@@ -12,16 +11,17 @@ type RenameEventDialogProps = {
   event: Pick<AdminEvent, 'id' | 'title'>;
   onClose: () => void;
   showToast: ShowToast;
+  /** Receives the renamed event the API returned. */
+  onRenamed: (event: AdminEvent) => void;
 };
 
 /**
  * *Renomear*: one field, one `PATCH /admin/events/{id}` whose body is the
- * title alone, then the returned event goes to the shell. An unchanged title
+ * title alone, then the returned event goes to `onRenamed`. An unchanged title
  * closes without a request.
  */
-export function RenameEventDialog({ event, onClose, showToast }: RenameEventDialogProps) {
+export function RenameEventDialog({ event, onClose, showToast, onRenamed }: RenameEventDialogProps) {
   const client = useApiClient();
-  const { replace } = useAdminEvent();
   const dict = useDict();
   const d = dict.admin.events;
 
@@ -44,7 +44,7 @@ export function RenameEventDialog({ event, onClose, showToast }: RenameEventDial
     setError('');
     setSaving(true);
     try {
-      replace(await client.adminEvents.update(event.id, { title: next }));
+      onRenamed(await client.adminEvents.update(event.id, { title: next }));
       showToast(d.actions.eventRenamed, 'success');
       onClose();
     } catch {
