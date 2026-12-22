@@ -343,8 +343,10 @@ Rules:
 - **Password again, for credentials only.** `PUT …/credentials/{name}` carries `currentPassword`;
   a wrong one is `403 PASSWORD_CONFIRMATION_FAILED` and nothing is verified or stored. Wrong
   attempts have **their own bucket** (`rl:payment-settings-password:<adminId>`, 5 per 15 minutes) and
-  never touch the login limiter, so a typo here cannot lock the admin out of signing in. What an
-  admin with no password (a Google-only account) does is Open Decision 1. Switching on, pausing and changing methods need the session only.
+  never touch the login limiter, so a typo here cannot lock the admin out of signing in. An admin
+  with no password (a Google-only account) gets `409 PASSWORD_CONFIRMATION_UNAVAILABLE` and the
+  screen tells them to set a password first, through the existing password-reset flow — the same
+  treatment the e-mail change gives those accounts. Switching on, pausing and changing methods need the session only.
 - **Rate limit:** credential writes are limited per admin (`rl:payment-settings:`, 10/h).
 - **Every change writes a `payment_settings_events` row** with names only.
 - **Logging:** the request body of the credential route is never logged, by the route or by any
@@ -419,8 +421,9 @@ CREATE TABLE payment_contact_settings (
   numbers the web would refuse to render (`400`).
 - `PUT /v1/admin/billing/payment-contact` (`admin`, `{ whatsapp: string | null }`) writes it and
   records an event; `GET /v1/admin/billing/payment-providers` returns it with the providers.
-- There is **one number**. It serves *Pagar pelo WhatsApp* in the student area; the landing page
-  is written below as following it too, pending Open Decision 2.
+- There is **one number**. It serves *Pagar pelo WhatsApp* in the student area; and the landing page's
+  WhatsApp cards. The pre-filled contact of a new event is **not** changed: it keeps the brand's
+  build-time number.
 - **Never saved and cleared are different.** No row means the tenant never touched the setting, and
   the build-time `NEXT_PUBLIC_BRAND_WHATSAPP` is used, so nothing changes on the day this ships. A
   row with `whatsapp = NULL` means an admin cleared it: there is no payments number and the build
@@ -447,8 +450,7 @@ webhook, not under `routes/public/` (that directory means "non-admin, authentica
 - **The landing page** (`apps/web/src/app/page.tsx`) is static build output today — it declares no
   runtime and does no request-time work. It stays static, rendered with the build value, and a small
   client component refreshes the WhatsApp cards from this route after load. The page keeps its SEO
-  shell, and when the API is unreachable the build value simply remains. Which surfaces follow the
-  payments number is Open Decision 2.
+  shell, and when the API is unreachable the build value simply remains. The pre-filled contact of a new event keeps the brand's build-time number.
 
 ### 10. Operations and documentation
 
@@ -581,18 +583,7 @@ secrets from `wrangler.jsonc` and from the Workers.
 
 ### Open Decisions
 
-1. **An admin who signs in only with Google has no password.** Replacing a credential asks for the
-   password again (resolved), and a Google-only account has none (`google-oauth.controller.ts:162`).
-   - (a) Such an admin must set a password before configuring payments; the route answers
-     `409 PASSWORD_CONFIRMATION_UNAVAILABLE`, as the e-mail change does for the same accounts.
-   - (b) The confirmation is skipped for an account with no password.
-   - (c) A different confirmation for those accounts (a fresh Google sign-in) — more scope.
-2. **Which surfaces follow the payments WhatsApp number?** It is confirmed for *Pagar pelo WhatsApp*
-   in the student area. Two other places use the brand's build-time number today:
-   - the landing page's WhatsApp cards;
-   - the pre-filled contact of a new event (`CreateEventDialog.tsx`, `EventAudienceForm.tsx`).
-   Options: (a) payments only — both keep the build value; (b) payments and the landing page (§9 as
-   written); (c) all three.
+None.
 
 ### Resolved Decisions
 
@@ -618,10 +609,13 @@ secrets from `wrangler.jsonc` and from the Workers.
 - **`PAYMENTS_PROVIDERS` becomes a ceiling and a kill switch** — the database decides inside what
   the var allows, and `none` turns payments off. — product owner, 2026-12-22.
 - **One WhatsApp number, for payment matters, edited on the payments tab.** — product owner,
-  2026-12-22. Which other surfaces follow it is Open Decision 2.
+  2026-12-22. It also feeds the landing page's WhatsApp cards; the pre-filled contact of a new event keeps the
+  brand's build-time number. — product owner, 2026-12-22.
 - **A public route may expose payment information** needed to draw a payment button, the WhatsApp
   number included. — product owner, 2026-12-22. *Technical, conductor:* it is
   `GET /v1/payments/info`, limited to the number, availability and method names.
+- **An admin with no password must set one before replacing a credential**; the confirmation is
+  not skipped for Google-only accounts. — product owner, 2026-12-22.
 - **On a phone, the "what the student sees" preview sits at the end of the page.** — product owner,
   2026-12-22.
 - **The page must work on a phone.** — product owner, 2026-12-22.
