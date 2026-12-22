@@ -21,6 +21,8 @@
 - `apps/web/src/app/(protected)/admin/billing/page.tsx`, `payment-methods-tab.tsx` (new — the *Meios de pagamento* tab)
 - `apps/web/src/lib/admin-billing-api.ts` (the new calls), `apps/web/src/lib/api-types.gen.ts` (regenerated)
 - `apps/web/src/components/billing/pay-action.tsx`, `apps/web/src/components/dashboard/PaymentDueCard.tsx` (WhatsApp fallback)
+- `apps/api/src/core/auth/` and the credential route (password re-confirmation on credential replacement)
+- `apps/web/src/lib/brand.ts`, `apps/web/src/app/page.tsx` (the WhatsApp number is read from a setting; the build var becomes the fallback)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (new keys, identical in both)
 - `CLAUDE.md`, `docs/operations/payments.md`, `docs/operations/payments-mercadopago.md`, `docs/operations/backup-restore.md`, `docs/onboarding.md` (the secret contract and the runbooks)
 
@@ -75,6 +77,7 @@ and every scheduled backup (RFC 0025 §4), so it must not be readable there.
 - **Encrypting any other existing data.** The cipher is built to be reused; no current column is
   migrated to it here.
 - **A managed key service (KMS).** The port allows a later adapter; none is written.
+- **A general settings area for the tenant.** Only the WhatsApp number moves into the backoffice.
 - **Changing what the gateway does with money.** Checkout, webhook, refund and reconcile behaviour
   (RFC 0026) is untouched; only where their configuration comes from changes.
 
@@ -273,7 +276,7 @@ All under `/v1/admin/billing/payment-providers`, `requireRole(ADMIN)`, `Cache-Co
 |---|---|
 | `GET /` | Every provider the deployment knows: state, methods, ceiling, key mode, application name, per credential `{ name, set, hint, updatedAt, updatedBy }`, `verifiedAt`, `rejectedAt`, the webhook URL to paste in the provider's panel, the last 10 events |
 | `PATCH /{provider}` | `enabled`, `methods`, `keyMode`, `applicationName` (strict body) |
-| `PUT /{provider}/credentials/{name}` | `{ value }` — verify, then store |
+| `PUT /{provider}/credentials/{name}` | `{ value, currentPassword }` — confirm the password, verify, then store |
 | `POST /{provider}/verify` | Run `verifyCredentials` with the stored values |
 
 Rules:
@@ -286,6 +289,9 @@ Rules:
 - **Enabling needs a complete provider:** `409 PAYMENTS_PROVIDER_INCOMPLETE` when a required
   credential is missing, `409 PAYMENTS_PROVIDER_BLOCKED` when the ceiling excludes it.
 - **Unknown provider or credential name:** `404`.
+- **Password again, for credentials only.** `PUT …/credentials/{name}` carries `currentPassword`;
+  a wrong one is `403 PASSWORD_CONFIRMATION_FAILED`, counted by the login rate limiter's rules, and
+  nothing is verified or stored. Switching on, pausing and changing methods need the session only.
 - **Rate limit:** credential writes are limited per admin (`rl:payment-settings:`, 10/h).
 - **Every change writes a `payment_provider_events` row** with names only.
 - **Logging:** the request body of the credential route is never logged, by the route or by any
@@ -324,7 +330,25 @@ amount. The decision is made in the web app from `payOptions`, `pendingCheckout`
 `brand.whatsapp`; the API contract of the statement does not change. The student is never told why
 online payment is unavailable. `PaymentDueCard` follows the same table.
 
-### 9. Operations and documentation
+### 9. The WhatsApp number becomes a setting
+
+The owner decided the tenant's WhatsApp number is edited in the backoffice instead of being fixed at
+build time. This is the part of the RFC with the most open shape (Open Decisions 3 and 4); what is
+settled:
+
+- The number is **not a secret**: it is stored in plain text, normalised on write with the shared
+  `normalizeWhatsapp` (`packages/shared/domain/contact/whatsapp.ts`), so the API refuses exactly the
+  numbers the web would refuse to render.
+- Editing it is `admin` only and writes an event row like the other settings.
+- The authenticated student area reads it from the API, so a change needs no deploy.
+- `NEXT_PUBLIC_BRAND_WHATSAPP` stays as the **fallback** when no number was saved, so no tenant
+  loses its landing-page cards on the day this ships.
+
+What is not settled is how the **public landing page** learns the number. It is server-rendered and
+anonymous, so reading a setting at request time means a new anonymous read — the API has exactly two
+anonymous surfaces today (the events board and the payment webhook), each added deliberately.
+
+### 10. Operations and documentation
 
 - `provision-label.mjs` generates `MASTER_ENCRYPTION_KEY`; `ONLY=secrets` adds it to the existing
   labels. `infra-check` reports it by name and stops listing `PAYMENTS_<PROVIDER>_*`.
@@ -360,7 +384,7 @@ online payment is unavailable. `PaymentDueCard` follows the same table.
 
 ## Implementation Plan
 
-About 8 dev days in six phases; each leaves the product working.
+About 9 dev days in six phases; each leaves the product working.
 
 ### Phase 0 — Cipher and master key (~1 day)
 `ISecretCipher`, the AES-GCM adapter, `master-key.ts`, the provisioner and `make setup` generating
@@ -378,8 +402,8 @@ The four routes, verify-before-store, events, rate limit, OpenAPI components.
 ### Phase 3 — Backoffice tab (~2 days)
 The tab, desktop and phone, dictionaries, tests.
 
-### Phase 4 — WhatsApp fallback (~0.5 day)
-`pay-action.tsx` and `PaymentDueCard.tsx`. Independent of Phases 1–3; can ship first.
+### Phase 4 — WhatsApp setting and fallback (~1.5 days)
+The number as a setting (§9), then `pay-action.tsx` and `PaymentDueCard.tsx`.
 
 ### Phase 5 — Operations (~1 day)
 `infra-check`, runbooks, `CLAUDE.md`, the budo staging migration, removal of the retired vars and
@@ -391,7 +415,7 @@ secrets from `wrangler.jsonc` and from the Workers.
 |---|---|
 | The master key is lost | Credentials become unreadable, not money: the admin pastes them again. Custody outside Cloudflare is a documented operator duty |
 | Someone who can deploy the Worker or read its secrets can decrypt | Same exposure as today's Worker secrets; the design improves the database-dump case and worsens none |
-| An admin account is taken over | It can replace a credential (redirecting *future* payments to another account) but cannot read the current one; every change is in `payment_provider_events`. See Open Decision 2 |
+| An admin account is taken over | Replacing a credential needs the password again; it cannot read the current one; every change is in `payment_provider_events` |
 | A wrong credential is saved | Verify-before-store for the access token; the webhook secret is confirmed by the first signed delivery and a bad signature already surfaces in *Payment exceptions* |
 | Payments wiring now costs a D1 read | One indexed query per request that touches payments, memoised; no decryption on statement reads |
 | Two sources of truth during the migration | None: the env secrets stop being read in Phase 1; budo staging (sandbox only) is re-entered by hand |
@@ -429,16 +453,17 @@ secrets from `wrangler.jsonc` and from the Workers.
    - (b) **Kill switch only:** the var is `none` or `on`; the database decides everything else.
    - (c) **Removed:** the database is the only source. A candidate preview then needs another way to
      stay off, and there is no operator switch outside the backoffice.
-2. **Does replacing a credential ask for the admin's password again?**
-   - (a) Yes, for credential replacement only. (b) Yes, for every change on the tab. (c) No.
-3. **Does the tenant's WhatsApp number stay a build-time value?**
-   - (a) Stays `NEXT_PUBLIC_BRAND_WHATSAPP` (this RFC as written). (b) Moves to a setting editable in
-     the backoffice — more scope: a new settings surface and the landing page reading it at request
-     time.
-4. **When online payment is available, does the student also see the secondary *Falar no WhatsApp*
-   link?** (a) Yes (designed). (b) No — WhatsApp appears only as the fallback.
-5. **On a phone, where does the "what the student sees" preview sit?** (a) At the end, after the
+2. **On a phone, where does the "what the student sees" preview sit?** (a) At the end, after the
    card (as designed). (b) Right under the master switch. (c) Hidden on a phone.
+3. **Is the WhatsApp number one value or two?** (a) One brand number, used by the landing page and
+   by *Pagar pelo WhatsApp*. (b) A separate "payments" number, falling back to the brand number.
+4. **How does the public landing page read the number?**
+   - (a) A new anonymous, IP-rate-limited read (`GET /v1/brand/contact`) answering only the public
+     number — a third anonymous surface.
+   - (b) The landing page keeps the build-time value; only the logged-in area uses the setting. A
+     change of number then reaches the landing page at the next web deploy.
+5. **Where is the number edited?** (a) On the *Meios de pagamento* tab, as "contact when online
+   payment is unavailable". (b) On a new general *Settings* page of the backoffice.
 
 ### Resolved Decisions
 
@@ -453,6 +478,12 @@ secrets from `wrangler.jsonc` and from the Workers.
   tied to the credentials. — product owner, 2026-12-22.
 - **WhatsApp is the fallback of the *Pay* action** when online payment is not available. — product
   owner, 2026-12-22.
+- **Replacing a credential asks for the admin's password again; no other change on the tab does.** —
+  product owner, 2026-12-22.
+- **The tenant's WhatsApp number becomes a backoffice setting** instead of a build-time value. —
+  product owner, 2026-12-22.
+- **With online payment available, the student still sees a secondary *Falar no WhatsApp* link.** —
+  product owner, 2026-12-22.
 - **The page must work on a phone.** — product owner, 2026-12-22.
 - **Paying for a plan from the landing page is out of this RFC.** — proposed by the conductor,
   2026-12-22; the owner asked for the recommendation and did not object.
