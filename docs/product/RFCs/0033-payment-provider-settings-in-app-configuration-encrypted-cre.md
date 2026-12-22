@@ -7,7 +7,7 @@
 - `packages/shared/ports/i-secret-cipher.ts` (new — `ISecretCipher`, the reusable encrypt/decrypt contract)
 - `apps/api/src/adapters/crypto/aes-gcm-secret-cipher.ts` (new — AES-256-GCM over Web Crypto, HKDF-derived subkeys)
 - `apps/api/src/core/crypto/master-key.ts` (new — reads and validates `MASTER_ENCRYPTION_KEY` / `MASTER_ENCRYPTION_KEY_PREVIOUS`)
-- `apps/api/migrations/0037_create_payment_provider_settings.sql` (new — `payment_provider_settings`, `payment_provider_credentials`, `payment_provider_events`)
+- `apps/api/migrations/0037_create_payment_provider_settings.sql` (new — `payment_provider_settings`, `payment_provider_credentials`, `payment_provider_events`, `payment_contact_settings`)
 - `packages/shared/ports/i-payment-provider-settings-repository.ts` (new), `apps/api/src/adapters/db/d1-payment-provider-settings-repository.ts` (new)
 - `packages/shared/ports/i-payment-gateway.ts` (a provider *descriptor*: its credential names and a `verifyCredentials` call)
 - `apps/api/src/core/payments/config.ts`, `gateway-registry.ts` (the provider list and the two secrets stop coming from `env`; `PAYMENTS_PROVIDERS` becomes a ceiling)
@@ -15,6 +15,7 @@
 - `apps/api/src/container.ts` (payments wiring becomes lazy and asynchronous)
 - `apps/api/src/adapters/payment/mercadopago-gateway-adapter.ts` (descriptor + credential verification)
 - `apps/api/src/routes/admin/billing*.ts`, `apps/api/src/controllers/` (new admin routes under `/v1/admin/billing/payment-providers`)
+- `apps/api/src/routes/payments-info.router.ts` (new — the anonymous `GET /v1/payments/info`), `apps/api/src/routes/index.ts`
 - `apps/api/src/jobs/reconcile-payments.ts` (reads the stored settings; reports the declared key mode from them)
 - `apps/api/wrangler.jsonc` (`PAYMENTS_PROVIDERS` re-read as a ceiling; `PAYMENTS_KEY_MODE` and the per-provider secrets retired)
 - `scripts/cloudflare/provision-label.mjs`, `scripts/create-secrets.sh` (generate `MASTER_ENCRYPTION_KEY` per label and environment; stop reporting the provider secrets)
@@ -77,7 +78,8 @@ and every scheduled backup (RFC 0025 §4), so it must not be readable there.
 - **Encrypting any other existing data.** The cipher is built to be reused; no current column is
   migrated to it here.
 - **A managed key service (KMS).** The port allows a later adapter; none is written.
-- **A general settings area for the tenant.** Only the WhatsApp number moves into the backoffice.
+- **A general settings area for the tenant.** Only the payments WhatsApp number moves into the
+  backoffice, on the payments tab.
 - **Changing what the gateway does with money.** Checkout, webhook, refund and reconcile behaviour
   (RFC 0026) is untouched; only where their configuration comes from changes.
 
@@ -242,7 +244,7 @@ first correctly signed delivery, which the screen reports as "last signed notifi
 A provider or method that is not in it cannot be enabled from the screen, and `none` (or an absent
 var) turns payments off whatever the database says — the operator's kill switch, and the reason a
 candidate preview (whose `previews.vars` carries no list) stays off while reading staging's database.
-*(Pending Open Decision 1.)*
+
 
 A provider's state is computed, never stored:
 
@@ -311,10 +313,12 @@ A seventh tab, *Meios de pagamento*, on the billing page (design: the canvas in 
 - **Estas credenciais são de:** *Teste* / *Produção* — the admin's declaration.
 - **Conexão:** last verification, the account label the provider returned, *Testar*.
 - **Side column:** a live preview of what a student sees in the current state, and the last changes.
+- **Contato para pagamento:** the WhatsApp number of §9, with the note that it is shown to students
+  when online payment is unavailable and on the landing page.
 - **Paused notice:** no new payment can start; the ones already open still settle; credentials are kept.
 
-On a phone the tab strip scrolls sideways, the side column drops below the card and each action
-button wraps under its field. Every string goes through the dictionaries.
+On a phone the tab strip scrolls sideways, the side column — preview included — drops to the end of
+the page, below the card, and each action button wraps under its field. Every string goes through the dictionaries.
 
 ### 8. The student's *Pay* action
 
@@ -330,23 +334,50 @@ amount. The decision is made in the web app from `payOptions`, `pendingCheckout`
 `brand.whatsapp`; the API contract of the statement does not change. The student is never told why
 online payment is unavailable. `PaymentDueCard` follows the same table.
 
-### 9. The WhatsApp number becomes a setting
+### 9. The payments contact and the public payment information route
 
-The owner decided the tenant's WhatsApp number is edited in the backoffice instead of being fixed at
-build time. This is the part of the RFC with the most open shape (Open Decisions 3 and 4); what is
-settled:
+The owner decided that the WhatsApp number used for payment matters is edited in the backoffice, on
+the *Meios de pagamento* tab, and that a public route may expose what a page needs to draw a payment
+button.
 
-- The number is **not a secret**: it is stored in plain text, normalised on write with the shared
+**Storage.** One row, not tied to a provider:
+
+```sql
+CREATE TABLE payment_contact_settings (
+  id          INTEGER PRIMARY KEY CHECK (id = 1),
+  whatsapp    TEXT,                                  -- wa.me digits, or NULL
+  updated_by  TEXT NOT NULL REFERENCES users(id),
+  updated_at  TEXT NOT NULL
+);
+```
+
+- The number is **not a secret**: plain text, normalised on write with the shared
   `normalizeWhatsapp` (`packages/shared/domain/contact/whatsapp.ts`), so the API refuses exactly the
-  numbers the web would refuse to render.
-- Editing it is `admin` only and writes an event row like the other settings.
-- The authenticated student area reads it from the API, so a change needs no deploy.
-- `NEXT_PUBLIC_BRAND_WHATSAPP` stays as the **fallback** when no number was saved, so no tenant
+  numbers the web would refuse to render (`400`).
+- `PUT /v1/admin/billing/payment-contact` (`admin`, `{ whatsapp: string | null }`) writes it and
+  records an event; `GET /v1/admin/billing/payment-providers` returns it with the providers.
+- There is **one number**. It serves *Pagar pelo WhatsApp* in the student area and the landing
+  page's WhatsApp cards.
+- `NEXT_PUBLIC_BRAND_WHATSAPP` stays as the **fallback** while no number was saved, so no tenant
   loses its landing-page cards on the day this ships.
 
-What is not settled is how the **public landing page** learns the number. It is server-rendered and
-anonymous, so reading a setting at request time means a new anonymous read — the API has exactly two
-anonymous surfaces today (the events board and the payment webhook), each added deliberately.
+**`GET /v1/payments/info` — the third anonymous route.** Mounted beside `/events` and the payment
+webhook, not under `routes/public/` (that directory means "non-admin, authenticated"):
+
+```json
+{ "contact": { "whatsapp": "5519999991155" },
+  "online": { "available": true, "methods": ["pix", "card"] } }
+```
+
+- It answers **only** what a page needs to draw a payment button: the public number (or `null`) and
+  whether online payment is currently offered, with its method names. Never a provider name, a
+  state reason (`paused`, `blocked`, a refused credential), the key mode, the application name or
+  anything about credentials. An invalid payments configuration answers `available: false`, not an
+  error — the route must not be an oracle for the deployment's health.
+- IP-keyed `KvRateLimiter` (60 rpm, the events board's limit), `Cache-Control: public, max-age=60`.
+- No token is read; the answer is the same for every caller.
+- The landing page (`apps/web/src/app/page.tsx`, server-rendered) and the logged-in area both read
+  it; `brand.whatsapp` becomes "the setting, else the build value".
 
 ### 10. Operations and documentation
 
@@ -403,7 +434,7 @@ The four routes, verify-before-store, events, rate limit, OpenAPI components.
 The tab, desktop and phone, dictionaries, tests.
 
 ### Phase 4 — WhatsApp setting and fallback (~1.5 days)
-The number as a setting (§9), then `pay-action.tsx` and `PaymentDueCard.tsx`.
+The contact setting and `GET /v1/payments/info` (§9), the landing page reading it, then `pay-action.tsx` and `PaymentDueCard.tsx`.
 
 ### Phase 5 — Operations (~1 day)
 `infra-check`, runbooks, `CLAUDE.md`, the budo staging migration, removal of the retired vars and
@@ -419,7 +450,8 @@ secrets from `wrangler.jsonc` and from the Workers.
 | A wrong credential is saved | Verify-before-store for the access token; the webhook secret is confirmed by the first signed delivery and a bad signature already surfaces in *Payment exceptions* |
 | Payments wiring now costs a D1 read | One indexed query per request that touches payments, memoised; no decryption on statement reads |
 | Two sources of truth during the migration | None: the env secrets stop being read in Phase 1; budo staging (sandbox only) is re-entered by hand |
-| The ceiling still needs a deploy to open a new label | One-time operator step per label; see Open Decision 1 |
+| The ceiling still needs a deploy to open a new label | One-time operator step per label, accepted by the owner for the kill switch it buys |
+| A third anonymous route | It returns a number the tenant already publishes and one boolean with method names; rate-limited, cacheable, no token read, no state reason |
 | A restore of production into the local replica | Carries envelopes the local master key cannot open — intended: production credentials never reach a workstation |
 | The declared key mode is wrong | Unchanged from RFC 0026: it is a declaration; the reconcile run and the screen report it |
 
@@ -440,6 +472,10 @@ secrets from `wrangler.jsonc` and from the Workers.
   new writes use the new one. *(Phase 0)*
 - A payable invoice with nothing offered and a tenant WhatsApp number shows *Pagar pelo WhatsApp*
   with the receivable in the message; without a number it shows nothing. *(Phase 4)*
+- `GET /v1/payments/info` answers without a token, and its body is identical for a paused provider,
+  an unconfigured one and an invalid configuration (`available: false`). *(Phase 4)*
+- Changing the number in the backoffice changes the landing page and the student area with no
+  deploy. *(Phase 4)*
 - The tab is usable at 390 px wide without horizontal page scroll. *(Phase 3)*
 - `dict-en.ts` and `dict-pt.ts` keep identical keys; `check-i18n-coverage` passes. *(Phases 3–4)*
 
@@ -447,23 +483,7 @@ secrets from `wrangler.jsonc` and from the Workers.
 
 ### Open Decisions
 
-1. **What does `PAYMENTS_PROVIDERS` become?**
-   - (a) A **ceiling and kill switch** (proposed in §5): the database decides inside what the var
-     allows; `none` forces payments off. Every label's var is set once to the providers it may use.
-   - (b) **Kill switch only:** the var is `none` or `on`; the database decides everything else.
-   - (c) **Removed:** the database is the only source. A candidate preview then needs another way to
-     stay off, and there is no operator switch outside the backoffice.
-2. **On a phone, where does the "what the student sees" preview sit?** (a) At the end, after the
-   card (as designed). (b) Right under the master switch. (c) Hidden on a phone.
-3. **Is the WhatsApp number one value or two?** (a) One brand number, used by the landing page and
-   by *Pagar pelo WhatsApp*. (b) A separate "payments" number, falling back to the brand number.
-4. **How does the public landing page read the number?**
-   - (a) A new anonymous, IP-rate-limited read (`GET /v1/brand/contact`) answering only the public
-     number — a third anonymous surface.
-   - (b) The landing page keeps the build-time value; only the logged-in area uses the setting. A
-     change of number then reaches the landing page at the next web deploy.
-5. **Where is the number edited?** (a) On the *Meios de pagamento* tab, as "contact when online
-   payment is unavailable". (b) On a new general *Settings* page of the backoffice.
+None.
 
 ### Resolved Decisions
 
@@ -484,6 +504,16 @@ secrets from `wrangler.jsonc` and from the Workers.
   product owner, 2026-12-22.
 - **With online payment available, the student still sees a secondary *Falar no WhatsApp* link.** —
   product owner, 2026-12-22.
+- **`PAYMENTS_PROVIDERS` becomes a ceiling and a kill switch** — the database decides inside what
+  the var allows, and `none` turns payments off. — product owner, 2026-12-22.
+- **One WhatsApp number, for payment matters, edited on the payments tab.** — product owner,
+  2026-12-22. *Conductor's reading:* the same number feeds the landing page's WhatsApp cards, with
+  the build-time value as fallback.
+- **A public route may expose payment information** needed to draw a payment button, the WhatsApp
+  number included. — product owner, 2026-12-22. *Technical, conductor:* it is
+  `GET /v1/payments/info`, limited to the number, availability and method names.
+- **On a phone, the "what the student sees" preview sits at the end of the page.** — product owner,
+  2026-12-22.
 - **The page must work on a phone.** — product owner, 2026-12-22.
 - **Paying for a plan from the landing page is out of this RFC.** — proposed by the conductor,
   2026-12-22; the owner asked for the recommendation and did not object.
