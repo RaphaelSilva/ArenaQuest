@@ -3,7 +3,7 @@
 **Date:** 2026-12-22
 **Status:** Draft
 **Author:** raphaelsilva
-**Supersedes:** RFC 0026 decisions R6 ("no configuration screen") and R13 (provider secrets and key mode in the deployment config), and RFC 0026 §7's rule that the *Pay* action and the dashboard card render nothing when no method is offered
+**Supersedes:** RFC 0026 decisions R6 ("no configuration screen") and R13 (provider secrets and key mode in the deployment config), and — only for a tenant that saved a payments number — RFC 0026 §7's rule that the *Pay* action and the dashboard card render nothing when no method is offered
 **Affected:**
 - `packages/shared/ports/i-secret-cipher.ts` (new — `ISecretCipher`, the reusable encrypt/decrypt contract)
 - `apps/api/src/adapters/crypto/aes-gcm-secret-cipher.ts` (new — AES-256-GCM over Web Crypto, HKDF-derived subkeys)
@@ -428,10 +428,10 @@ the page, below the card, and each action button wraps under its field. Every st
 
 | State | What the student sees on a payable receivable | Today |
 |---|---|---|
-| Something is offered | The existing pay buttons, plus a secondary *Falar no WhatsApp* link | Buttons only |
+| Something is offered | The existing pay buttons, plus a secondary *Falar no WhatsApp* link when a number was saved | Buttons only |
 | Nothing offered, a checkout is still open | *Continuar pagamento* | Nothing — the action returns before it looks at the attempt (`pay-action.tsx:200`) |
-| Nothing offered, a payments WhatsApp number exists | *Pagar pelo WhatsApp* as the primary action | Nothing |
-| Nothing offered, no number | Nothing | Nothing |
+| Nothing offered, a payments WhatsApp number was saved in the backoffice | *Pagar pelo WhatsApp* as the primary action | Nothing |
+| Nothing offered, no saved number | Nothing | Nothing |
 
 The pay buttons themselves are not redesigned: today there is one per offered option, labelled with
 its methods, and that stays. The canvas's "Pagar com Pix / Pagar com cartão" pair is illustrative.
@@ -449,7 +449,7 @@ Two changes make the second row real:
   be answered **only while its provider is bound** (`paused` or `active`, valid configuration), so
   the web never shows *Continuar pagamento* for an attempt that cannot be reopened and falls through
   to WhatsApp instead. The statement also gains one additive field, `payContact: { whatsapp }` (the
-  resolved payments number or `null`), so the statement page and the dashboard's `PaymentDueCard` —
+  saved payments number or `null` — never the build-time value), so the statement page and the dashboard's `PaymentDueCard` —
   which issues no request of its own — need no extra call.
 - **Backoffice.** `payment-link.tsx` shows the open checkout's link for a paused provider instead of
   rendering nothing.
@@ -483,9 +483,12 @@ CREATE TABLE payment_contact_settings (
 - There is **one number**. It serves *Pagar pelo WhatsApp* in the student area; and the landing page's
   WhatsApp cards. The pre-filled contact of a new event is **not** changed: it keeps the brand's
   build-time number.
-- **Never saved and cleared are different.** No row means the tenant never touched the setting, and
-  the build-time `NEXT_PUBLIC_BRAND_WHATSAPP` is used, so nothing changes on the day this ships. A
-  row with `whatsapp = NULL` means an admin cleared it: there is no payments number and the build
+- **The student's WhatsApp action is opt-in.** It uses the saved number only — never the build-time
+  `NEXT_PUBLIC_BRAND_WHATSAPP`. A tenant that never saved one (budo production today) shows students
+  exactly what it shows now, and the school decides when the action starts by saving a number.
+- **Never saved and cleared differ for the landing page only.** No row means the tenant never
+  touched the setting, and the landing page keeps its build-time number, so nothing changes there
+  either on the day this ships. A row with `whatsapp = NULL` means an admin cleared it: the build
   value is **not** brought back.
 
 **`GET /v1/payments/info` — the third anonymous route.** Mounted beside `/events` and the payment
@@ -631,12 +634,12 @@ secrets from `wrangler.jsonc` and from the Workers.
 - After `POST …/reencrypt` with a new master key, removing `…_PREVIOUS` leaves checkouts working. *(Phase 2)*
 - While paused, a student with an open checkout gets *Continuar pagamento* and reaches the hosted
   page; a student without one cannot create a checkout. *(Phase 4)*
-- Clearing the number in the backoffice on a tenant that has a build-time number leaves the student
-  with no WhatsApp action. *(Phase 4)*
+- A tenant with a build-time number and no saved one shows the student no WhatsApp action, before
+  and after this ships; clearing a saved number removes the action again. *(Phase 4)*
 - An envelope moved to another `(provider, name)` row fails to decrypt. *(Phase 0)*
 - With `MASTER_ENCRYPTION_KEY_PREVIOUS` set, envelopes written under the old key still decrypt and
   new writes use the new one. *(Phase 0)*
-- A payable invoice with nothing offered and a tenant WhatsApp number shows *Pagar pelo WhatsApp*
+- A payable invoice with nothing offered and a **saved** payments number shows *Pagar pelo WhatsApp*
   with the receivable in the message; without a number it shows nothing. *(Phase 4)*
 - `GET /v1/payments/info` answers without a token, and its `online` object is identical for a paused provider,
   an unconfigured one and an invalid configuration (`available: false`). *(Phase 4)*
@@ -657,14 +660,7 @@ secrets from `wrangler.jsonc` and from the Workers.
 
 ### Open Decisions
 
-1. **Does the WhatsApp action appear for a tenant that never enabled online payment?** With §8 as
-   written, a tenant whose build carries a WhatsApp number (budo production today, with
-   `PAYMENTS_PROVIDERS = none`) shows *Pagar pelo WhatsApp* on every payable invoice and on the
-   dashboard card from the first deploy, pointing at its general contact number, with no admin
-   action. RFC 0026 §7 says those render nothing in that case.
-   - (a) Yes, from the first deploy, using the build-time number until one is saved.
-   - (b) Opt-in: the action appears only after an admin saves a payments number in the backoffice;
-     the build-time number is never used for it.
+None.
 
 ### Resolved Decisions
 
@@ -695,6 +691,8 @@ secrets from `wrangler.jsonc` and from the Workers.
 - **A public route may expose payment information** needed to draw a payment button, the WhatsApp
   number included. — product owner, 2026-12-22. *Technical, conductor:* it is
   `GET /v1/payments/info`, limited to the number, availability and method names.
+- **The student's WhatsApp action is opt-in:** it appears only after an admin saves a payments
+  number, and never uses the build-time number. — product owner, 2026-12-22.
 - **An admin with no password must set one before replacing a credential**; the confirmation is
   not skipped for Google-only accounts. — product owner, 2026-12-22.
 - **On a phone, the "what the student sees" preview sits at the end of the page.** — product owner,
