@@ -39,6 +39,7 @@ it lives in the linked milestone, and is summarised in
 | [0030](./0030-tasks-backoffice-redesign-one-page-per-task.md) | Tasks backoffice redesign: one page per task | ✅ Approved | [M34](../milestones/34-tasks-backoffice-redesign-one-page-per-task/milestone.md) | 2026-12-19 |
 | [0031](./0031-user-profile-page-personal-data-photo-bio-and-account-access.md) | User profile page: personal data, photo, bio and account access in one place | 📝 Draft | [M35](../milestones/35-user-profile-page/milestone.md) | 2026-12-19 |
 | [0032](./0032-events-backoffice-redesign-one-page-per-event.md) | Events backoffice redesign: one page per event | Proposed | [M36](../milestones/36-events-backoffice-redesign-one-page-per-event/milestone.md) | 2026-12-20 |
+| [0033](./0033-payment-provider-settings-in-app-configuration-encrypted-cre.md) | Payment provider settings: in-app configuration, encrypted credentials and WhatsApp fallback | 📝 Draft | — | 2026-12-22 |
 
 Milestones 1–7 predate this process and derive directly from
 [`../specification.md`](../specification.md).
