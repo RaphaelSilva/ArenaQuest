@@ -3,7 +3,7 @@
 **Date:** 2026-12-22
 **Status:** Draft
 **Author:** raphaelsilva
-**Supersedes:** RFC 0026 decisions R6 ("no configuration screen") and R13 (provider secrets and key mode in the deployment config)
+**Supersedes:** RFC 0026 decisions R6 ("no configuration screen") and R13 (provider secrets and key mode in the deployment config), and RFC 0026 §7's rule that the *Pay* action and the dashboard card render nothing when no method is offered
 **Affected:**
 - `packages/shared/ports/i-secret-cipher.ts` (new — `ISecretCipher`, the reusable encrypt/decrypt contract)
 - `apps/api/src/adapters/crypto/aes-gcm-secret-cipher.ts` (new — AES-256-GCM over Web Crypto, HKDF-derived subkeys)
@@ -23,7 +23,6 @@
 - `apps/web/src/app/(protected)/admin/billing/page.tsx`, `payment-methods-tab.tsx` (new — the *Meios de pagamento* tab)
 - `apps/web/src/lib/admin-billing-api.ts` (the new calls), `apps/web/src/lib/api-types.gen.ts` (regenerated)
 - `apps/web/src/components/billing/pay-action.tsx`, `apps/web/src/components/dashboard/PaymentDueCard.tsx` (WhatsApp fallback)
-- `apps/api/src/core/auth/` and the credential route (password re-confirmation on credential replacement)
 - `apps/web/src/lib/brand.ts`, `apps/web/src/app/page.tsx` (the WhatsApp number is read from a setting; the build var becomes the fallback)
 - `apps/web/src/i18n/dict-en.ts`, `dict-pt.ts` (new keys, identical in both)
 - `config/deployment.schema.jsonc` (the payment vars, the per-provider secrets and their `requiredWhen` go; `MASTER_ENCRYPTION_KEY` is declared)
@@ -32,6 +31,9 @@
 - `apps/api/src/core/billing/accounting-service.ts`, `billing-service.ts` (`payOptions` and `statementPayLink` become awaited)
 - `apps/api/src/core/payments/gateway-service.ts`, `apps/api/src/controllers/payments-webhook.controller.ts`, `apps/api/src/routes/webhooks/payments.router.ts`, `apps/api/src/index.ts` (the asynchronous wiring; reopening an open checkout of a paused provider)
 - `apps/web/src/app/(protected)/billing/page.tsx` (the note shown when nothing is offered)
+- `apps/web/src/app/(protected)/admin/billing/payment-link.tsx` (shows the open checkout of a paused provider)
+- `apps/api/src/openapi/components/payments.ts`, `apps/api/openapi.json` (the new routes and the statement's `payContact`)
+- `apps/api/src/controllers/profile.controller.ts` (its current-password check is extracted and shared with the credential routes)
 - `docs/product/RFCs/0026-*.md` (a pointer to this RFC beside R6 and R13)
 - `CLAUDE.md`, `docs/operations/payments.md`, `docs/operations/payments-mercadopago.md`, `docs/operations/backup-restore.md`, `docs/onboarding.md` (the secret contract and the runbooks)
 
@@ -176,17 +178,39 @@ handful of values per year.
 - **Custody.** The operator keeps that copy outside Cloudflare (a password manager), and
   `docs/operations/backup-restore.md` lists it as part of a restore. Losing it loses no money and no
   ledger row — the admin pastes the credentials again.
-- **Rotation.** The operator generates a new key the same way, sets the old one (from their copy) as
-  `MASTER_ENCRYPTION_KEY_PREVIOUS`, deploys, and runs `POST …/payment-providers/reencrypt` (§6), which
-  decrypts every stored envelope and writes it again under the current key — no plaintext leaves the
-  Worker and no admin has to fetch a value from the provider again. Then `…_PREVIOUS` is removed.
+- **Rotation** is the one case where a set key is replaced, and it has its own command so the
+  ordinary provisioning rule ("a set secret is kept") stays intact:
+  `make set-new-label LABEL=x ONLY=rotate-master-key` (one environment, TTY only). In this order:
+  1. it asks the operator for the **current** key (hidden prompt, from their copy), checks it against
+     the `keyId` the API reports, and sets it as `MASTER_ENCRYPTION_KEY_PREVIOUS`;
+  2. it generates the new key, shows it once, waits for the confirmation, and sets it as
+     `MASTER_ENCRYPTION_KEY`;
+  3. the operator (as an admin) runs `POST …/payment-providers/reencrypt` (§6), which writes every
+     stored envelope again under the current key — no plaintext leaves the Worker and no school has
+     to fetch a value from the provider again;
+  4. `ONLY=drop-previous-master-key` removes `…_PREVIOUS`, and refuses while the API still reports an
+     envelope under the previous `keyId`.
+
+  A secret change takes effect without a deploy, so *previous first* is what keeps every envelope
+  readable at each step.
 - **Missing, malformed or wrong.** `core/crypto/master-key.ts` checks, without decrypting anything,
-  that the key is 32 bytes of base64 and that every stored envelope names the `keyId` of the current
-  or the previous key. Any failure is an **invalid payments configuration**, with exactly today's
+  that the key is 32 bytes of base64 and that every stored envelope **of a provider the ceiling names**
+  carries the `keyId` of the current or the previous key (a leftover row of a provider outside the
+  ceiling is ignored). Any failure is an **invalid payments configuration**, with exactly today's
   consequences: the payment routes answer `500 PAYMENTS_CONFIG_INVALID`, statements answer
   `payOptions: []` (so the student gets the WhatsApp fallback, not a button that fails), the
   reconcile run records a failed row, and the admin tab says the stored credentials cannot be read.
-  Never a silent "payments off", and never an offered method that cannot work.
+  Never a silent "payments off".
+- **What the cheap check cannot see.** A tampered or moved envelope with a valid `keyId` is found
+  only when it is decrypted — by a checkout, a webhook or the reconcile run. That failure is the same
+  invalid configuration at that point: `500 PAYMENTS_CONFIG_INVALID` for a checkout, a `500` to the
+  provider (which redelivers), a failed reconcile row; and it sets `unreadable_at` on the provider's
+  settings row, so the next statement offers nothing and the tab shows the problem.
+- **Not required by the deploy preflight.** `MASTER_ENCRYPTION_KEY` is declared in
+  `deployment.schema.jsonc` as optional and is exempt on Preview base configs, so a label on `none`
+  deploys without it and the automatic staging deploy is unaffected. A label whose committed ceiling
+  names a provider and has no key is a gap `infra-check` reports with its fix command, and at run
+  time an invalid configuration.
 - **Local and preview.** `make setup` writes a generated key to `.dev.vars`. A candidate preview
   receives no secret and no provider list, so §5 leaves payments fully off there and nothing is
   decrypted.
@@ -202,6 +226,8 @@ CREATE TABLE payment_provider_settings (
   application_name  TEXT,                             -- free note, optional, not a secret
   verified_at       TEXT,                             -- last successful credential check
   rejected_at       TEXT,                             -- last time the provider refused the credentials
+  account_ref       TEXT,                             -- the provider's stable account id at the last verification (not a secret)
+  unreadable_at     TEXT,                             -- a stored envelope failed to decrypt at use
   account_label     TEXT,                             -- the account's display name, as the provider returned it at the last verification
   updated_by        TEXT NOT NULL REFERENCES users(id),
   updated_at        TEXT NOT NULL
@@ -241,7 +267,8 @@ The cipher context for a credential is `{ purpose: 'payment-credentials', bindin
 
 ### 4. The provider descriptor
 
-`IPaymentGateway` gains what the screen and the save path need, so neither hardcodes a provider:
+Each provider publishes a descriptor with what the screen and the save path need, so neither
+hardcodes a provider:
 
 ```ts
 export interface PaymentProviderDescriptor {
@@ -249,15 +276,19 @@ export interface PaymentProviderDescriptor {
   /** Every credential the adapter needs to work, in display order. */
   credentials: ReadonlyArray<{ name: string; required: true }>;
   methods: ReadonlyArray<PaymentMethodName>;
+  /**
+   * Takes candidate values, so one credential can be checked before the others exist. Resolves
+   * when the provider accepts them; throws a refusal or a retryable error. `null` when the values
+   * given cannot be checked actively.
+   */
+  verifyCredentials(
+    values: Readonly<Record<string, string>>,
+  ): Promise<{ accountRef: string; accountLabel: string | null } | null>;
 }
-
-/**
- * On the descriptor, not on a built gateway: it takes candidate values, so one credential can be
- * checked before the others exist. Resolves when the provider accepts them; throws a refusal or a
- * retryable error. `null` when the values given cannot be checked actively.
- */
-verifyCredentials(values: Readonly<Record<string, string>>): Promise<{ accountLabel: string | null } | null>;
 ```
+
+The descriptor is registered beside each factory in `gateway-registry.ts`; `IPaymentGateway` itself
+does not change.
 
 Mercado Pago declares `access_token` and `webhook_secret`. `verifyCredentials` makes one read-only
 authenticated call with the access token; which endpoint is an implementation detail checked against
@@ -292,9 +323,16 @@ A provider's state is computed, never stored:
 | State | Condition | Bound | Offers methods | Settles open checkouts |
 |---|---|---|---|---|
 | `off` | the ceiling is `none` or does not name the provider | no | no | no |
-| `not_configured` | named, but a required credential is missing | no | no | no |
+| `not_configured` | named, but a required credential is missing | no | no | no — see below |
 | `paused` | named, credentials complete, `enabled = 0` | yes | no | **yes** |
 | `active` | named, credentials complete, `enabled = 1` | yes | the enabled methods the ceiling allows | yes |
+
+**`not_configured` is quiet, and that is a change.** Today a provider named in the list without its
+secrets is an invalid configuration, because an operator who named it meant to bind it. Under a
+ceiling, "named and not yet configured" is the normal resting state of every label that is *allowed*
+a provider, so it offers nothing and fails nothing. The loud case is kept where it matters: a
+provider that is `not_configured` or `off` **while it has open checkouts** fails the reconcile run,
+as RFC 0026 already does for an unbound provider.
 
 On top of these, an unusable master key or an envelope it cannot open makes the whole payments
 configuration **invalid** (§2), which overrides every state.
@@ -312,10 +350,10 @@ provider or verifies a webhook; a statement read needs the settings row but no d
 `payOptions` becomes an awaited call in `accounting-service.ts`, and so does `statementPayLink` in
 `billing-service.ts` (the reminder e-mails' pay line).
 
-**Runtime refusal.** When a provider call fails with an authentication refusal, the adapter's caller
-stamps `rejected_at`; the screen shows the provider as *with a problem* until a successful
-verification clears it. The provider is not paused automatically — a transient refusal must not
-switch a school's payments off.
+**No automatic "refused" flag from runtime calls.** A provider answers `401`/`403` for reasons that
+are not bad credentials (the runbooks record both for valid sandbox credentials), so no checkout,
+refund or reconcile call marks a provider as refused. `rejected_at` is written only by an explicit
+verification — on save, or the *Testar* button — and cleared by a successful one.
 
 ### 6. Admin API
 
@@ -328,6 +366,7 @@ All under `/v1/admin/billing/payment-providers`, `requireRole(ADMIN)`, `Cache-Co
 | `PUT /{provider}/credentials/{name}` | `{ value, currentPassword }` — confirm the password, verify, then store |
 | `POST /{provider}/verify` | Run `verifyCredentials` with the stored values |
 | `POST /reencrypt` | Write every stored envelope again under the current master key (§2); answers counts only |
+| `DELETE /{provider}/credentials/{name}` | Remove a stored credential; `currentPassword` required |
 | `PUT /v1/admin/billing/payment-contact` | The payments contact of §9 |
 
 Rules:
@@ -337,11 +376,20 @@ Rules:
 - **Verify before store, where a check exists.** `PUT …/credentials/access_token` calls the
   descriptor's `verifyCredentials` with the candidate value; a refusal is `422 PAYMENTS_CREDENTIAL_REJECTED` and the stored
   value is untouched. A credential with no active check (the webhook secret) is stored as given. A retryable provider error is `503 PAYMENTS_PROVIDER_BUSY`, nothing written.
+- **A different provider account is a guarded change.** Verification returns the provider's stable
+  account id, stored as `account_ref`. Replacing the access token with one of **another account**
+  is refused with `409 PAYMENTS_OPEN_CHECKOUTS` while that provider has an open checkout (pause,
+  wait for them to settle or expire, then replace), and otherwise needs `confirmAccountChange: true`
+  (`409 PAYMENTS_ACCOUNT_CHANGED` without it). The screen states the consequence before asking:
+  payments received in the previous account can no longer be refunded from ArenaQuest.
+- **Removing a credential** is refused with `409` while the provider is enabled or has an open
+  checkout.
 - **Enabling needs a complete provider:** `409 PAYMENTS_PROVIDER_INCOMPLETE` when a required
   credential is missing, `409 PAYMENTS_PROVIDER_OFF` when the ceiling does not name it or does not allow the method.
 - **Unknown provider or credential name:** `404`.
 - **Password again, for credentials only.** `PUT …/credentials/{name}` carries `currentPassword`;
-  a wrong one is `403 PASSWORD_CONFIRMATION_FAILED` and nothing is verified or stored. Wrong
+  a wrong one is `400 InvalidCurrentPassword` — the answer the e-mail change already gives, from the
+  same extracted check — and nothing is verified or stored. Wrong
   attempts have **their own bucket** (`rl:payment-settings-password:<adminId>`, 5 per 15 minutes) and
   never touch the login limiter, so a typo here cannot lock the admin out of signing in. An admin
   with no password (a Google-only account) gets `409 PASSWORD_CONFIRMATION_UNAVAILABLE` and the
@@ -356,7 +404,10 @@ Rules:
 
 A seventh tab, *Meios de pagamento*, on the billing page (design: the canvas in *References*).
 
-- **Provider card:** name, state chip (*Recebendo* / *Pausado* / *Com problema* / *Não configurado*),
+- **Provider card:** name, state chip — *Recebendo* (`active` with a method on), *Sem formas ativas* (`active`,
+  no method on), *Pausado*, *Não configurado*, *Desligado pelo operador* (`off`, switch disabled),
+  and *Com problema* over any of them when the last verification failed, an envelope is unreadable
+  or the configuration is invalid —
   one master switch.
 - **Formas aceitas:** one switch per method the descriptor and the ceiling allow.
 - **Credenciais:** the optional *application name* note, then one row per credential the descriptor
@@ -393,7 +444,15 @@ Two changes make the second row real:
   open checkout of a receivable. Today it refuses with `400` when no provider offers a method, before
   it looks for one (`gateway-service.ts`). It will look first: an **open checkout of a bound
   provider is handed back even when that provider offers nothing**; creating a *new* one still needs
-  an offered method. The statement's shape does not change.
+  an offered method.
+- **Statement.** `pendingCheckout` is built from the database alone today, whatever is bound. It will
+  be answered **only while its provider is bound** (`paused` or `active`, valid configuration), so
+  the web never shows *Continuar pagamento* for an attempt that cannot be reopened and falls through
+  to WhatsApp instead. The statement also gains one additive field, `payContact: { whatsapp }` (the
+  resolved payments number or `null`), so the statement page and the dashboard's `PaymentDueCard` —
+  which issues no request of its own — need no extra call.
+- **Backoffice.** `payment-link.tsx` shows the open checkout's link for a paused provider instead of
+  rendering nothing.
 
 The WhatsApp link reuses `whatsappLink` with a pre-filled message naming the receivable and its
 amount. The student is never told why online payment is unavailable. `PaymentDueCard` and the note
@@ -446,11 +505,15 @@ webhook, not under `routes/public/` (that directory means "non-admin, authentica
 - No token is read; the answer is the same for every caller.
 - `contact.configured` is `false` only while the setting was never saved; the web then uses its
   build value. `configured: true` with `whatsapp: null` means "no number".
-- **The logged-in area** reads it with the statement page.
-- **The landing page** (`apps/web/src/app/page.tsx`) is static build output today — it declares no
-  runtime and does no request-time work. It stays static, rendered with the build value, and a small
-  client component refreshes the WhatsApp cards from this route after load. The page keeps its SEO
-  shell, and when the API is unreachable the build value simply remains. The pre-filled contact of a new event keeps the brand's build-time number.
+- **The logged-in area** does not call this route: it reads `payContact` from the statement (§8).
+- **The landing page** (`apps/web/src/app/page.tsx`) is static build output today and chooses its
+  whole section at build time: the WhatsApp cards when the build has a number, the placeholder plans
+  otherwise. It stays static, rendered from the build value, and a small client component applies
+  the same rule to this route's answer after load: a number → the WhatsApp cards with that number;
+  `configured: true` with no number → the placeholder plans; `configured: false` or an unreachable
+  API → what the build rendered. A tenant whose build and setting disagree sees the section change
+  once after load; that is accepted for a page that changes rarely. The pre-filled contact of a new
+  event keeps the brand's build-time number.
 
 ### 10. Operations and documentation
 
@@ -460,8 +523,10 @@ webhook, not under `routes/public/` (that directory means "non-admin, authentica
   *Produção*, switch on"; rotating a provider key is *Substituir*; rotating the master key is the four steps of §2.
 - `CLAUDE.md` replaces the RFC 0026 secret contract paragraph and the *Payments* command notes.
 - **Release order** (per label and environment): provision `MASTER_ENCRYPTION_KEY`
-  (`ONLY=secrets`, on a terminal) → deploy → paste the credentials in the screen → delete the two old
-  Worker secrets. No code reads both sources.
+  (`ONLY=secrets`, on a terminal) → deploy → paste the credentials in the screen → keep the two old Worker secrets
+  until the next release has been confirmed in that environment, then delete them. No code reads both
+  sources; the old secrets are kept only so that rolling the Worker back to the previous version
+  still finds what that version reads.
 - **Budo staging** is the only environment with a provider bound today, with sandbox credentials.
   Between the deploy and the paste its sandbox payments are unavailable and open sandbox checkouts do
   not settle; this is accepted because no real money is involved.
@@ -502,11 +567,11 @@ webhook, not under `routes/public/` (that directory means "non-admin, authentica
 
 ## Implementation Plan
 
-About 10 dev days in six phases. Phases 1–3 are **one release**: Phase 1 alone would leave a
+About 11 dev days in six phases. Phases 1–3 are **one release**: Phase 1 alone would leave a
 provider with no way to receive its credentials, so they reach `main` together.
 
 ### Phase 0 — Cipher and master key (~1 day)
-`ISecretCipher`, the AES-GCM adapter, `master-key.ts`, the provisioner (show-once on a TTY) and `make setup`
+`ISecretCipher`, the AES-GCM adapter, `master-key.ts`, the provisioner (show-once on a TTY, the two rotation commands) and `make setup`
 generating the key, unit tests (round trip, wrong binding, wrong purpose, tampered envelope, previous-key
 decrypt, malformed key).
 
@@ -515,12 +580,13 @@ Migration 0037, the repository, the provider descriptor, `provider-settings-serv
 asynchronous wiring, the ceiling semantics of `PAYMENTS_PROVIDERS`, the computed state. After this
 phase the gateway reads its configuration from D1; nothing can be edited yet except by tests.
 
-### Phase 2 — Admin API (~2 days)
+### Phase 2 — Admin API (~2.5 days)
 The provider routes and `reencrypt`, verify-before-store, password confirmation, events, rate
 limits, OpenAPI components.
 
 ### Phase 3 — Backoffice tab (~2 days)
-The tab, desktop and phone, dictionaries, tests.
+The tab, desktop and phone, dictionaries, tests. The *Contato para pagamento* field joins the tab in
+Phase 4, with its route.
 
 ### Phase 4 — WhatsApp setting and fallback (~1.5 days)
 The contact setting with its admin route and `GET /v1/payments/info` (§9), the landing page's
@@ -561,7 +627,7 @@ secrets from `wrangler.jsonc` and from the Workers.
 - With `PAYMENTS_PROVIDERS = none`, a complete and enabled row in the database offers nothing, the
   webhook answers `404` and the reconcile run records nothing. *(Phase 1)*
 - With a master key that does not match the stored envelopes, a statement answers `payOptions: []`,
-  `GET /v1/payments/info` answers `available: false` and the checkout route answers `500`. *(Phase 1)*
+  and the checkout route answers `500` *(Phase 1)*; `GET /v1/payments/info` answers `available: false` *(Phase 4)*.
 - After `POST …/reencrypt` with a new master key, removing `…_PREVIOUS` leaves checkouts working. *(Phase 2)*
 - While paused, a student with an open checkout gets *Continuar pagamento* and reaches the hosted
   page; a student without one cannot create a checkout. *(Phase 4)*
@@ -577,13 +643,28 @@ secrets from `wrangler.jsonc` and from the Workers.
 - Changing the number in the backoffice changes the student area, and the landing page on its next
   load, with no deploy. *(Phase 4)*
 - The tab is usable at 390 px wide without horizontal page scroll. *(Phase 3)*
+- Replacing a credential with a wrong password answers `400` and stores nothing; six wrong attempts
+  are limited without affecting the login limiter; a Google-only admin gets `409`. *(Phase 2)*
+- With a method offered, the student sees the pay buttons and the secondary WhatsApp link. *(Phase 4)*
+- A token of a different provider account is refused while a checkout is open, and needs the
+  explicit confirmation otherwise. *(Phase 2)*
+- A refund refused by the provider does not change the provider's chip. *(Phase 2)*
+- With `PAYMENTS_PROVIDERS = none` and an open checkout in the database, the statement answers no
+  `pendingCheckout` and the student gets the WhatsApp action. *(Phase 4)*
 - `dict-en.ts` and `dict-pt.ts` keep identical keys; `check-i18n-coverage` passes. *(Phases 3–4)*
 
 ## Open Questions
 
 ### Open Decisions
 
-None.
+1. **Does the WhatsApp action appear for a tenant that never enabled online payment?** With §8 as
+   written, a tenant whose build carries a WhatsApp number (budo production today, with
+   `PAYMENTS_PROVIDERS = none`) shows *Pagar pelo WhatsApp* on every payable invoice and on the
+   dashboard card from the first deploy, pointing at its general contact number, with no admin
+   action. RFC 0026 §7 says those render nothing in that case.
+   - (a) Yes, from the first deploy, using the build-time number until one is saved.
+   - (b) Opt-in: the action appears only after an admin saves a payments number in the backoffice;
+     the build-time number is never used for it.
 
 ### Resolved Decisions
 
@@ -621,7 +702,10 @@ None.
 - **The page must work on a phone.** — product owner, 2026-12-22.
 - **Paying for a plan from the landing page is out of this RFC.** — proposed by the conductor,
   2026-12-22; the owner asked for the recommendation and did not object.
-- *Technical, conductor:* the master key is shown once on a terminal at generation and rotated with a
+- *Technical, conductor:* a provider the ceiling names but nobody configured is quiet instead of an
+  invalid configuration (loud only with open checkouts); no runtime call flags credentials as refused;
+  a token of another provider account is a guarded change; `MASTER_ENCRYPTION_KEY` does not gate a
+  deploy; the statement carries the payments contact; the master key is shown once on a terminal at generation and rotated with a
   re-encrypt action; a paused provider still hands back its open checkout; never-saved and cleared
   contact are distinct; the landing page stays static and refreshes the number client-side; per-purpose keys are derived with HKDF; the envelope is a single versioned
   string carrying a key id; pause maps to RFC 0026's retired state; provider state is computed, not
